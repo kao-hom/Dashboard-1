@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Funnel Analysis — crm_lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#0f1117;--card:#1a1d27;--border:#2a2d3e;--text:#e2e8f0;--muted:#8892a4;--track:rgba(255,255,255,.05);--header-from:#1a0d2e;--header-to:#0f172a;--acc:#a855f7;--acc2:#c084fc}
+    body.light{--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--track:rgba(0,0,0,.06);--header-from:#f3e8ff;--header-to:#fdf4ff}
+    .t-en{display:none}.t-th{display:inline}
+    body.lang-en .t-th{display:none}body.lang-en .t-en{display:inline}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Noto Sans Thai',Arial,sans-serif;font-size:14px;line-height:1.6;transition:background .25s,color .25s}
+    #loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity .4s}
+    #loading.hide{opacity:0;pointer-events:none}
+    .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading p{color:var(--muted);font-size:13px}
+    .ri-spin{display:none;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    .btn-refreshing .ri-icon{display:none}.btn-refreshing .ri-spin{display:block}
+    .btn-refreshing .lbl-normal{display:none}.btn-refreshing .lbl-loading{display:inline}
+    .lbl-loading{display:none}.ctrl-btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+    header{background:linear-gradient(135deg,var(--header-from),var(--header-to));border-bottom:1px solid var(--border);padding:24px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;transition:background .25s}
+    header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
+    header h1 span{color:var(--acc)}
+    .header-subtitle{color:var(--muted);font-size:13px;margin-top:3px}
+    .header-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .header-meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.7}
+    .header-meta strong{color:var(--text)}
+    .controls{display:flex;gap:8px}
+    .ctrl-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:background .15s,transform .1s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+    .ctrl-btn:hover{opacity:.85;transform:translateY(-1px)}
+    .back-btn{color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);transition:color .15s,border-color .15s;margin-bottom:10px}
+    .back-btn:hover{color:var(--text);border-color:var(--muted)}
+    main{padding:32px 40px;max-width:1400px;margin:0 auto}
+    .section-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .mb-32{margin-bottom:32px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px}
+    .card h3{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:16px}
+    /* Funnel stages */
+    .funnel-wrap{display:flex;flex-direction:column;gap:8px}
+    .funnel-stage{display:grid;grid-template-columns:140px 1fr 80px 70px;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:10px}
+    .fstage-label{font-size:12px;font-weight:700}
+    .fstage-bar-wrap{background:var(--track);border-radius:4px;height:12px;overflow:hidden}
+    .fstage-bar{height:100%;border-radius:4px;transition:width .6s ease}
+    .fstage-count{font-size:14px;font-weight:800;text-align:right}
+    .fstage-rate{font-size:12px;color:var(--muted);text-align:right}
+    /* Dropoff cards */
+    .drop-card{background:var(--card);border:1px solid var(--border);border-left:3px solid #ef4444;border-radius:0 12px 12px 0;padding:16px 18px}
+    .drop-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+    .drop-lost{font-size:20px;font-weight:800;color:#ef4444}
+    .drop-rate{font-size:12px;color:var(--muted)}
+    .conclusion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+    .concl-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:0 12px 12px 0;padding:18px 20px}
+    .concl-icon{font-size:20px;margin-bottom:8px;display:block}
+    .concl-title{font-size:13px;font-weight:700;margin-bottom:6px}
+    .concl-body{font-size:12px;color:var(--muted);line-height:1.7}
+    .concl-highlight{color:var(--acc);font-weight:700}
+    .concl-highlight[data-tooltip]{position:relative;cursor:help;border-bottom:1px dotted currentColor}
+    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:240px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
+    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
+    .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
+    body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
+    body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .next-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px}
+    .next-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+    .next-list{list-style:none;display:flex;flex-direction:column;gap:12px}
+    .next-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
+    .next-num{font-weight:700;font-size:11px;opacity:.7}
+    footer{margin-top:40px;padding:24px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    @media(max-width:900px){main{padding:20px}header{padding:20px}.grid-2,.grid-4{grid-template-columns:1fr 1fr}.header-right{align-items:flex-start}.funnel-stage{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}}
+    @media(max-width:600px){.grid-2,.grid-4,.next-grid{grid-template-columns:1fr}.funnel-stage{grid-template-columns:1fr}}
+  
+    /* SVG icon sizing */
+    .cmp-icon{display:flex;align-items:center;flex-shrink:0;margin-top:2px}
+    .cmp-icon svg{width:28px;height:28px;display:block}
+    .concl-icon svg{width:20px;height:20px;display:block}
+    .ri-icon svg{width:14px;height:14px;display:block}
+    .mtype-emoji svg{width:2em;height:2em;display:block;margin:0 auto}
+    .seg-emoji svg{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.2em}
+    .p-icon svg{width:1.5em;height:1.5em;display:block}
+    .insight-icon svg{width:1.5em;height:1.5em;display:block}
+    .ctrl-btn svg{width:13px;height:13px;flex-shrink:0}
+    </style>
+</head>
+<body>
+<script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
+<div id="loading"><div class="spinner"></div><p><span class="t-th">กำลังวิเคราะห์ Funnel…</span><span class="t-en">Analyzing conversion funnel…</span></p></div>
+
+<header>
+  <div>
+    <a class="back-btn" href="/">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+    <h1>Funnel <span>Analysis</span></h1>
+    <div class="header-subtitle">
+      <span class="t-th">วิเคราะห์การแปลงสมาชิก — ตั้งแต่สมัครจนถึงชำระเงิน</span>
+      <span class="t-en">Conversion Funnel — From Registration to Payment</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="controls">
+      <button class="ctrl-btn" onclick="toggleLang()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English</button>
+      <button class="ctrl-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light</button>
+      <button class="ctrl-btn" id="refresh-btn" onclick="refreshData()">
+        <span class="ri-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span><span class="ri-spin"></span>
+        <span class="lbl-normal"><span class="t-th">รีเฟรช</span><span class="t-en">Refresh</span></span>
+        <span class="lbl-loading"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></span>
+      </button>
+    </div>
+    <div class="header-meta">
+      <strong>Database: crm_lab</strong><br>
+      <span class="t-th">อัปเดตล่าสุด:</span><span class="t-en">Last updated:</span> <span id="last-updated">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Funnel Stages -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ขั้นตอน Funnel ทั้งหมด</span><span class="t-en">Full Conversion Funnel</span></div>
+    <div class="funnel-wrap" id="funnel-stages"></div>
+  </div>
+
+  <!-- Drop-off Points -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">จุดที่สมาชิกหายไป (Drop-off)</span><span class="t-en">Drop-off Points</span></div>
+    <div class="grid-4" id="dropoff-cards"></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="mb-32">
+    <div class="grid-2">
+      <div class="card">
+        <h3><span class="t-th">การสมัครรายเดือน</span><span class="t-en">Monthly Registrations</span></h3>
+        <canvas id="chart-reg" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h3><span class="t-th">ผู้ชำระเงินรายเดือน</span><span class="t-en">Monthly New Payers</span></h3>
+        <canvas id="chart-conv" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why Funnel -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ทำไม Funnel Analysis สำคัญ</span><span class="t-en">Why Funnel Analysis Matters</span></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> <span class="t-th">มองเห็นจุดรั่ว</span><span class="t-en">Identify the Leak</span></h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75">
+          <span class="t-th">Funnel Analysis แสดงให้เห็นว่าสมาชิกหายไปที่ขั้นตอนไหนมากที่สุด แทนที่จะแก้ปัญหาทุกอย่างพร้อมกัน เราโฟกัสที่ขั้นตอนที่ drop-off สูงที่สุดก่อน เพื่อให้ได้ผลลัพธ์สูงสุดจากงบที่มี</span>
+          <span class="t-en">Funnel Analysis reveals exactly where members are lost. Instead of fixing everything at once, focus on the highest drop-off stage first — that's where the same budget produces the greatest improvement.</span>
+        </p>
+      </div>
+      <div class="card">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> <span class="t-th">วัด ROI ได้แม่นยำ</span><span class="t-en">Precise ROI Measurement</span></h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75">
+          <span class="t-th">การรู้ Conversion rate แต่ละ stage ทำให้คำนวณได้ว่า ถ้าปรับ stage นั้น 1% จะสร้างรายได้เพิ่มเท่าไร ทำให้ pitch budget campaign ได้อย่างมีข้อมูลรองรับ</span>
+          <span class="t-en">Knowing each stage's conversion rate lets you calculate: if we improve this stage by 1%, how much additional revenue does that generate? This makes budget pitches data-backed rather than intuitive.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conclusion -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">สรุปผลและข้อเสนอแนะ</span><span class="t-en">Conclusion & Recommendations</span></div>
+    <div class="conclusion-grid">
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
+        <div class="concl-title"><span class="t-th">Registered → Activated</span><span class="t-en">Registered → Activated</span></div>
+        <div class="concl-body" id="concl-reg-act"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></span>
+        <div class="concl-title"><span class="t-th">เปิดใช้งาน → รับโปรโมชั่น</span><span class="t-en">Activated → Promo Engaged</span></div>
+        <div class="concl-body" id="concl-promo"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
+        <div class="concl-title"><span class="t-th">Promo → Converted</span><span class="t-en">Promo → Converted</span></div>
+        <div class="concl-body" id="concl-conv"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>
+        <div class="concl-title"><span class="t-th">แปลงเป็นลูกค้า → รักษาไว้</span><span class="t-en">Converted → Retained</span></div>
+        <div class="concl-body" id="concl-ret"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Next Steps -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
+      <span class="t-en">Next Steps · Developer & Sales Team</span>
+    </div>
+
+  
+  </div>
+</main>
+
+<footer>
+  <div>crm_lab · Funnel Analysis · <span class="t-th">สร้างโดย</span><span class="t-en">by</span> John Oracle</div>
+  <span><a href="/" style="color:var(--muted);text-decoration:none">← Analytics Hub</a></span>
+</footer>
+
+<script>
+  let chartReg, chartConv;
+  const STAGE_COLORS = ['#a855f7','#3b82f6','#10b981','#f59e0b','#ef4444'];
+  const STAGE_LABELS_TH = ['สมัครสมาชิก','เริ่มใช้งาน','รับโปรโมชั่น','ชำระเงิน','ยังใช้งานอยู่'];
+
+  function fmt(n){ return Number(n||0).toLocaleString(); }
+  function toggleLang(){ document.body.classList.toggle('lang-en'); localStorage.setItem('crm_lang',document.body.classList.contains('lang-en')?'en':'th'); }
+  function toggleTheme(){ document.body.classList.toggle('light'); localStorage.setItem('crm_theme',document.body.classList.contains('light')?'light':'dark'); }
+  if(localStorage.getItem('crm_lang')==='en') document.body.classList.add('lang-en');
+
+  async function refreshData(){
+    const btn=document.getElementById('refresh-btn');
+    btn.classList.add('btn-refreshing');btn.disabled=true;
+    await loadData(true);
+    btn.classList.remove('btn-refreshing');btn.disabled=false;
+  }
+
+  async function loadData(fresh=false){
+    const d=await fetch('/api/funnel'+(fresh?'?refresh=1':'')).then(r=>r.json());
+    render(d);
+  }
+
+  function render(d){
+    document.getElementById('last-updated').textContent=new Date(d.updated_at).toLocaleString('th-TH');
+    const registered=d.stages[0]?.count||1;
+
+    // Funnel stages
+    const fw=document.getElementById('funnel-stages');
+    fw.innerHTML='';
+    d.stages.forEach((st,i)=>{
+      const w=Math.round(st.count/registered*100);
+      const div=document.createElement('div');
+      div.className='funnel-stage';
+      div.innerHTML=`<div class="fstage-label" style="color:${STAGE_COLORS[i]}">${st.stage}<br><small style="color:var(--muted);font-size:10px">${STAGE_LABELS_TH[i]||''}</small></div>
+        <div class="fstage-bar-wrap"><div class="fstage-bar" style="width:${w}%;background:${STAGE_COLORS[i]}"></div></div>
+        <div class="fstage-count" style="color:${STAGE_COLORS[i]}">${fmt(st.count)}</div>
+        <div class="fstage-rate">${st.rate}%</div>`;
+      fw.appendChild(div);
+    });
+
+    // Dropoff cards
+    const dc=document.getElementById('dropoff-cards');
+    dc.innerHTML='';
+    d.dropoff.forEach(dr=>{
+      const div=document.createElement('div');
+      div.className='drop-card';
+      div.innerHTML=`<div class="drop-label">${dr.from}</div>
+        <div class="drop-lost">-${fmt(dr.lost)}</div>
+        <div class="drop-rate">${dr.drop_rate}% <span class="t-th">หาย</span><span class="t-en">dropped</span></div>`;
+      dc.appendChild(div);
+    });
+
+    // Conclusions
+    const stages=d.stages;
+    const reg=stages[0]?.count||0, act=stages[1]?.count||0, promo=stages[2]?.count||0, conv=stages[3]?.count||0, ret=stages[4]?.count||0;
+    const actRate=reg>0?Math.round(act/reg*100):0;
+    const convRate=reg>0?Math.round(conv/reg*100):0;
+    const retRate=conv>0?Math.round(ret/conv*100):0;
+    const promoConvRate=promo>0?Math.round(conv/promo*100):0;
+
+    document.getElementById('concl-reg-act').innerHTML=
+      `<span class="t-th"><span class="concl-highlight" data-tooltip="Activated ÷ Registered × 100\nActivated = earned ≥ 1 point (funnel stage 2)\nRegistered = total members in stage 1">${actRate}%</span> ของสมาชิกที่สมัครเริ่มใช้งานจริง ถ้าอัตรานี้ต่ำ → ปรับ onboarding flow ให้ง่ายขึ้น หรือส่ง welcome message ทันที</span>
+       <span class="t-en"><span class="concl-highlight" data-tooltip="Activated ÷ Registered × 100\nActivated = earned ≥ 1 point (funnel stage 2)\nRegistered = total members in stage 1">${actRate}%</span> of registered members activated. If this rate is low, simplify the onboarding flow or send an immediate welcome message.</span>`;
+    document.getElementById('concl-promo').innerHTML=
+      `<span class="t-th"><span class="concl-highlight" data-tooltip="Members who received ≥ 1 promotion\nFunnel stage 3 of 5\nSource: /api/funnel stages[2].count">${fmt(promo)}</span> สมาชิกรับโปรโมชั่นแล้ว โปรโมชั่นคือ bridge ที่สำคัญ — สมาชิกที่รับโปรโมชั่นมีโอกาส convert สูงกว่ามาก</span>
+       <span class="t-en"><span class="concl-highlight" data-tooltip="Members who received ≥ 1 promotion\nFunnel stage 3 of 5\nSource: /api/funnel stages[2].count">${fmt(promo)}</span> members engaged with promotions. Promos are a critical bridge — members who use promotions convert at a significantly higher rate.</span>`;
+    document.getElementById('concl-conv').innerHTML=
+      `<span class="t-th">ใน <span class="concl-highlight" data-tooltip="Members who received ≥ 1 promotion\nFunnel stage 3 of 5\nSource: /api/funnel stages[2].count">${fmt(promo)}</span> ที่รับโปรโมชั่น มี <span class="concl-highlight" data-tooltip="Converted (paid) ÷ Promo recipients × 100\nConverted = stage 4 (topup completed)\nPromo recipients = stage 3 count">${promoConvRate}%</span> ที่จ่ายเงิน กลุ่ม promo-not-converted คือ pool ที่มี ROI สูงที่สุดสำหรับ campaign ถัดไป</span>
+       <span class="t-en">Of <span class="concl-highlight" data-tooltip="Members who received ≥ 1 promotion\nFunnel stage 3 of 5\nSource: /api/funnel stages[2].count">${fmt(promo)}</span> promo users, <span class="concl-highlight" data-tooltip="Converted (paid) ÷ Promo recipients × 100\nConverted = stage 4 (topup completed)\nPromo recipients = stage 3 count">${promoConvRate}%</span> converted to paying. The promo-not-converted pool is the highest-ROI target for the next campaign.</span>`;
+    document.getElementById('concl-ret').innerHTML=
+      `<span class="t-th"><span class="concl-highlight" data-tooltip="Still active within 90 days ÷ Converted × 100\nActive = last login ≤ 90 days after first payment\nSource: /api/funnel stages[3,4]">${retRate}%</span> ของผู้จ่ายเงิน ยังคง active ใน 90 วัน retention rate นี้บอกว่า loyalty program ทำงานได้ดีแค่ไหนหลัง conversion</span>
+       <span class="t-en"><span class="concl-highlight" data-tooltip="Still active within 90 days ÷ Converted × 100\nActive = last login ≤ 90 days after first payment\nSource: /api/funnel stages[3,4]">${retRate}%</span> of paying members remain active within 90 days. This retention rate reveals how well your loyalty program performs post-conversion.</span>`;
+
+    // Charts
+    const months=(d.monthly_registrations||[]).map(r=>r.month);
+    const regs=(d.monthly_registrations||[]).map(r=>Number(r.registered));
+    const gr=document.getElementById('chart-reg').getContext('2d');
+    if(chartReg)chartReg.destroy();
+    chartReg=new Chart(gr,{type:'bar',data:{labels:months,datasets:[{label:'Registrations',data:regs,backgroundColor:'rgba(168,85,247,.6)',borderColor:'#a855f7',borderWidth:1}]},
+      options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,maxRotation:0},grid:{color:'rgba(255,255,255,.05)'}},y:{ticks:{color:'#8892a4'},grid:{color:'rgba(255,255,255,.05)'}}}}});
+
+    const convMonths=(d.monthly_conversions||[]).map(r=>r.month);
+    const convVals=(d.monthly_conversions||[]).map(r=>Number(r.new_payers));
+    const gc2=document.getElementById('chart-conv').getContext('2d');
+    if(chartConv)chartConv.destroy();
+    chartConv=new Chart(gc2,{type:'line',data:{labels:convMonths,datasets:[{label:'New Payers',data:convVals,borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.12)',fill:true,tension:.4,pointRadius:3,borderWidth:2}]},
+      options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,maxRotation:0},grid:{color:'rgba(255,255,255,.05)'}},y:{ticks:{color:'#8892a4'},grid:{color:'rgba(255,255,255,.05)'}}}}});
+
+    document.getElementById('loading').classList.add('hide');
+  }
+
+  loadData();
+</script>
+</body>
+</html>

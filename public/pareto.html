@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Pareto Analysis — crm_lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#0f1117;--card:#1a1d27;--border:#2a2d3e;--text:#e2e8f0;--muted:#8892a4;--track:rgba(255,255,255,.05);--header-from:#1a1000;--header-to:#0f172a;--acc:#f97316;--acc2:#fb923c}
+    body.light{--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--track:rgba(0,0,0,.06);--header-from:#ffedd5;--header-to:#fff7ed}
+    .t-en{display:none}.t-th{display:inline}
+    body.lang-en .t-th{display:none}body.lang-en .t-en{display:inline}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Noto Sans Thai',Arial,sans-serif;font-size:14px;line-height:1.6;transition:background .25s,color .25s}
+    #loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity .4s}
+    #loading.hide{opacity:0;pointer-events:none}
+    .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading p{color:var(--muted);font-size:13px}
+    .ri-spin{display:none;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    .btn-refreshing .ri-icon{display:none}.btn-refreshing .ri-spin{display:block}
+    .btn-refreshing .lbl-normal{display:none}.btn-refreshing .lbl-loading{display:inline}
+    .lbl-loading{display:none}.ctrl-btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+    header{background:linear-gradient(135deg,var(--header-from),var(--header-to));border-bottom:1px solid var(--border);padding:24px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;transition:background .25s}
+    header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
+    header h1 span{color:var(--acc)}
+    .header-subtitle{color:var(--muted);font-size:13px;margin-top:3px}
+    .header-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .header-meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.7}
+    .header-meta strong{color:var(--text)}
+    .controls{display:flex;gap:8px}
+    .ctrl-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:background .15s,transform .1s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+    .ctrl-btn:hover{opacity:.85;transform:translateY(-1px)}
+    .back-btn{color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);transition:color .15s,border-color .15s;margin-bottom:10px}
+    .back-btn:hover{color:var(--text);border-color:var(--muted)}
+    main{padding:32px 40px;max-width:1400px;margin:0 auto}
+    .section-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .mb-32{margin-bottom:32px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px}
+    .card h3{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:16px}
+    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;border-top:3px solid var(--acc)}
+    .stat-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+    .stat-value{font-size:28px;font-weight:800;color:var(--acc);line-height:1}
+    .stat-sub{font-size:12px;color:var(--muted);margin-top:5px}
+    .pareto-big{text-align:center;padding:32px 20px;background:var(--card);border:1px solid var(--border);border-radius:12px;border-top:4px solid var(--acc)}
+    .pareto-fraction{font-size:48px;font-weight:900;color:var(--acc);line-height:1}
+    .pareto-label{font-size:14px;color:var(--muted);margin-top:8px}
+    .conclusion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+    .concl-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:0 12px 12px 0;padding:18px 20px}
+    .concl-icon{font-size:20px;margin-bottom:8px;display:block}
+    .concl-title{font-size:13px;font-weight:700;margin-bottom:6px}
+    .concl-body{font-size:12px;color:var(--muted);line-height:1.7}
+    .concl-highlight{color:var(--acc);font-weight:700}
+    .concl-highlight[data-tooltip]{position:relative;cursor:help;border-bottom:1px dotted currentColor}
+    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:240px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
+    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
+    .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
+    body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
+    body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .next-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px}
+    .next-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+    .next-list{list-style:none;display:flex;flex-direction:column;gap:12px}
+    .next-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
+    .next-num{font-weight:700;font-size:11px;opacity:.7}
+    footer{margin-top:40px;padding:24px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    @media(max-width:900px){main{padding:20px}header{padding:20px}.grid-3,.grid-2{grid-template-columns:1fr 1fr}.header-right{align-items:flex-start}}
+    @media(max-width:600px){.grid-3,.grid-2,.next-grid{grid-template-columns:1fr}}
+  
+    /* SVG icon sizing */
+    .cmp-icon{display:flex;align-items:center;flex-shrink:0;margin-top:2px}
+    .cmp-icon svg{width:28px;height:28px;display:block}
+    .concl-icon svg{width:20px;height:20px;display:block}
+    .ri-icon svg{width:14px;height:14px;display:block}
+    .mtype-emoji svg{width:2em;height:2em;display:block;margin:0 auto}
+    .seg-emoji svg{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.2em}
+    .p-icon svg{width:1.5em;height:1.5em;display:block}
+    .insight-icon svg{width:1.5em;height:1.5em;display:block}
+    .ctrl-btn svg{width:13px;height:13px;flex-shrink:0}
+    </style>
+</head>
+<body>
+<script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
+<div id="loading"><div class="spinner"></div><p><span class="t-th">กำลังคำนวณ Pareto…</span><span class="t-en">Calculating Pareto distribution…</span></p></div>
+
+<header>
+  <div>
+    <a class="back-btn" href="/">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+    <h1>Pareto <span>80/20</span></h1>
+    <div class="header-subtitle">
+      <span class="t-th">วิเคราะห์ว่า 20% ของสมาชิก/ร้านค้าสร้าง 80% ของรายได้</span>
+      <span class="t-en">Identify which 20% of members or shops drive 80% of revenue</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="controls">
+      <button class="ctrl-btn" onclick="toggleLang()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English</button>
+      <button class="ctrl-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light</button>
+      <button class="ctrl-btn" id="refresh-btn" onclick="refreshData()">
+        <span class="ri-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span><span class="ri-spin"></span>
+        <span class="lbl-normal"><span class="t-th">รีเฟรช</span><span class="t-en">Refresh</span></span>
+        <span class="lbl-loading"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></span>
+      </button>
+    </div>
+    <div class="header-meta">
+      <strong>Database: crm_lab</strong><br>
+      <span class="t-th">อัปเดตล่าสุด:</span><span class="t-en">Last updated:</span> <span id="last-updated">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Pareto Headlines -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ผลลัพธ์ Pareto หลัก</span><span class="t-en">Key Pareto Results</span></div>
+    <div class="grid-3">
+      <div class="pareto-big">
+        <div class="pareto-fraction" id="member-pareto-pct">—</div>
+        <div class="pareto-label"><span class="t-th">% ของสมาชิก = 80% รายได้</span><span class="t-en">% of members = 80% of revenue</span></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px" id="members-for-80">—</div>
+      </div>
+      <div class="pareto-big">
+        <div class="pareto-fraction" id="shop-pareto-pct">—</div>
+        <div class="pareto-label"><span class="t-th">% ของร้านค้า = 80% สมาชิก</span><span class="t-en">% of shops = 80% of members</span></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px" id="shops-for-80">—</div>
+      </div>
+      <div class="pareto-big">
+        <div class="pareto-fraction" id="top10-pct">—</div>
+        <div class="pareto-label"><span class="t-th">% รายได้จาก Top 10% สมาชิก</span><span class="t-en">% revenue from Top 10% members</span></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px" id="total-revenue-display">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ตัวเลขรวม</span><span class="t-en">Summary Numbers</span></div>
+    <div class="grid-3">
+      <div class="stat-card">
+        <div class="stat-label"><span class="t-th">สมาชิกที่ชำระเงิน</span><span class="t-en">Paying Members</span></div>
+        <div class="stat-value" id="paying-members">—</div>
+        <div class="stat-sub"><span class="t-th">มีประวัติ transaction</span><span class="t-en">With transaction history</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="t-th">รายได้รวม</span><span class="t-en">Total Revenue</span></div>
+        <div class="stat-value" id="total-revenue">—</div>
+        <div class="stat-sub"><span class="t-th">จาก topup ทั้งหมด</span><span class="t-en">From all valid topups</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="t-th">ร้านค้าทั้งหมด</span><span class="t-en">Total Shops</span></div>
+        <div class="stat-value" id="total-shops">—</div>
+        <div class="stat-sub"><span class="t-th">ที่มีสมาชิก</span><span class="t-en">With members</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pareto Curve Chart -->
+  <div class="mb-32">
+    <div class="grid-2">
+      <div class="card">
+        <h3><span class="t-th">Pareto Curve — % สมาชิก vs % รายได้</span><span class="t-en">Pareto Curve — % Members vs % Revenue</span></h3>
+        <canvas id="chart-pareto" height="260"></canvas>
+      </div>
+      <div class="card">
+        <h3><span class="t-th">กลุ่มสมาชิกที่ Active ที่สุด</span><span class="t-en">Most Active Member Groups</span></h3>
+        <canvas id="chart-groups" height="260"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why Pareto -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ทำไม Pareto Analysis สำคัญ</span><span class="t-en">Why Pareto Analysis Matters</span></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">โฟกัสทรัพยากรได้ถูกที่</span><span class="t-en">Focus Resources Where It Counts</span></h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75">
+          <span class="t-th">กฎ 80/20 บอกว่า 20% ของสมาชิกสร้าง 80% ของรายได้ การรู้ว่ากลุ่มไหนคือ top 20% ทำให้ allocate AM time, campaign budget และ exclusive rewards ได้ถูกที่ แทนที่จะกระจายไปเท่ากันทุกคน</span>
+          <span class="t-en">The 80/20 rule tells us 20% of members generate 80% of revenue. Knowing which group is the top 20% lets you allocate AM time, campaign budget, and exclusive rewards precisely — instead of spreading everything equally.</span>
+        </p>
+      </div>
+      <div class="card">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> <span class="t-th">Shop-level Pareto</span><span class="t-en">Shop-level Pareto</span></h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75">
+          <span class="t-th">ร้านค้าก็มี Pareto เช่นกัน — ร้านส่วนน้อยสร้างสมาชิกส่วนใหญ่ การ identify ร้าน high-performer ช่วยให้รู้ว่าควรลงทุนกับร้านไหน และใช้เป็น case study สอนร้านที่ performance ต่ำกว่า</span>
+          <span class="t-en">Shops have their own Pareto too — a few shops generate most members. Identifying high-performing shops tells you where to invest, and provides case studies to coach lower-performing shops.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conclusion -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">สรุปผลและข้อเสนอแนะ</span><span class="t-en">Conclusion & Recommendations</span></div>
+    <div class="conclusion-grid">
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+        <div class="concl-title"><span class="t-th">ปกป้อง Revenue Core</span><span class="t-en">Protect the Revenue Core</span></div>
+        <div class="concl-body"><span class="t-th">สมาชิก <span class="concl-highlight" id="c-members-for-80" data-tooltip="Members sorted by lifetime spend DESC\nCount until cumulative revenue ≥ 80% of total\nSource: /api/pareto member_pareto_count">—</span> คน สร้าง 80% รายได้ — นี่คือ core ที่ต้องรักษาไว้ก่อนทุกอย่าง ใช้ exclusive tier + dedicated service สำหรับกลุ่มนี้โดยเฉพาะ</span><span class="t-en">Just <span class="concl-highlight" id="c-members-for-802" data-tooltip="Members sorted by lifetime spend DESC\nCount until cumulative revenue ≥ 80% of total\nSource: /api/pareto member_pareto_count">—</span> members generate 80% of revenue — protect this core above all else. Exclusive tier + dedicated service for this group specifically.</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+        <div class="concl-title"><span class="t-th">ร้านค้าชั้นนำ</span><span class="t-en">High-Performer Shops</span></div>
+        <div class="concl-body"><span class="t-th">ร้านส่วนน้อยสร้างสมาชิกส่วนใหญ่ ใช้ data นี้ระบุ top shops แล้วนำ best practice ของพวกเขามาสร้างเป็น playbook สำหรับร้านอื่น</span><span class="t-en">A minority of shops generate most members. Use this data to identify top shops and turn their best practices into a playbook for lower-performing shops.</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+        <div class="concl-title"><span class="t-th">ขยายกลุ่มกลาง</span><span class="t-en">Grow the Middle</span></div>
+        <div class="concl-body"><span class="t-th">สมาชิกใน 20-60th percentile คือ next tier ที่สามารถยกให้กลายเป็น top earners ได้ Upsell campaigns + spending milestones ช่วย move curve ขึ้น</span><span class="t-en">Members in the 20-60th percentile are the next tier that can be elevated into top earners. Upsell campaigns + spending milestones help move the curve up.</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+        <div class="concl-title"><span class="t-th">ตรวจสอบ Concentration Risk</span><span class="t-en">Check Concentration Risk</span></div>
+        <div class="concl-body"><span class="t-th">ถ้า Pareto ratio แคบมาก (เช่น 5% สร้าง 80%) → concentration risk สูง การสูญเสียสมาชิกกลุ่มเล็กนี้จะกระทบรายได้อย่างหนัก ต้องกระจาย base ให้กว้างขึ้น</span><span class="t-en">If the Pareto ratio is very narrow (e.g. 5% → 80%) → high concentration risk. Losing this small group would severely impact revenue. Broaden the contributing base.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Next Steps -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
+      <span class="t-en">Next Steps · Developer & Sales Team</span>
+    </div>
+
+  
+  </div>
+</main>
+
+<footer>
+  <div>crm_lab · Pareto 80/20 · <span class="t-th">สร้างโดย</span><span class="t-en">by</span> John Oracle</div>
+  <span><a href="/" style="color:var(--muted);text-decoration:none">← Analytics Hub</a></span>
+</footer>
+
+<script>
+  let chartPareto, chartGroups;
+  function fmt(n){return Number(n||0).toLocaleString();}
+  function fmtB(n){return '฿'+Number(n||0).toLocaleString();}
+  function toggleLang(){document.body.classList.toggle('lang-en');localStorage.setItem('crm_lang',document.body.classList.contains('lang-en')?'en':'th');}
+  function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('crm_theme',document.body.classList.contains('light')?'light':'dark');}
+  if(localStorage.getItem('crm_lang')==='en')document.body.classList.add('lang-en');
+
+  async function refreshData(){
+    const btn=document.getElementById('refresh-btn');
+    btn.classList.add('btn-refreshing');btn.disabled=true;
+    await loadData(true);
+    btn.classList.remove('btn-refreshing');btn.disabled=false;
+  }
+
+  async function loadData(fresh=false){
+    const d=await fetch('/api/pareto'+(fresh?'?refresh=1':'')).then(r=>r.json());
+    render(d);
+  }
+
+  function render(d){
+    const s=d.summary;
+    document.getElementById('last-updated').textContent=new Date(d.updated_at).toLocaleString('th-TH');
+    document.getElementById('member-pareto-pct').textContent=s.member_pareto_pct+'%';
+    document.getElementById('members-for-80').textContent=fmt(s.members_for_80pct)+' '+(document.body.classList.contains('lang-en')?'members':'สมาชิก');
+    document.getElementById('shop-pareto-pct').textContent=s.shop_pareto_pct+'%';
+    document.getElementById('shops-for-80').textContent=fmt(s.shops_for_80pct)+' '+(document.body.classList.contains('lang-en')?'shops':'ร้านค้า');
+    document.getElementById('top10-pct').textContent=s.top10_revenue_pct+'%';
+    document.getElementById('total-revenue-display').textContent='Total: '+fmtB(s.total_revenue);
+    document.getElementById('paying-members').textContent=fmt(s.total_paying_members);
+    document.getElementById('total-revenue').textContent=fmtB(s.total_revenue);
+    document.getElementById('total-shops').textContent=fmt(s.total_shops);
+    document.getElementById('c-members-for-80').textContent=fmt(s.members_for_80pct);
+    document.getElementById('c-members-for-802').textContent=fmt(s.members_for_80pct);
+
+    // Pareto curve
+    const curve=d.member_curve||[];
+    const gp=document.getElementById('chart-pareto').getContext('2d');
+    if(chartPareto)chartPareto.destroy();
+    chartPareto=new Chart(gp,{type:'line',data:{
+      labels:curve.map(r=>r.pct_members+'%'),
+      datasets:[
+        {label:'Actual',data:curve.map(r=>r.pct_revenue),borderColor:'#f97316',backgroundColor:'rgba(249,115,22,.15)',fill:true,tension:.4,pointRadius:3,borderWidth:2},
+        {label:'Perfect equality',data:curve.map(r=>r.pct_members),borderColor:'rgba(136,146,164,.4)',borderDash:[4,4],borderWidth:1,pointRadius:0,fill:false},
+      ]},options:{responsive:true,plugins:{legend:{labels:{color:'#8892a4',font:{size:11}}}},
+        scales:{x:{title:{display:true,text:'% Members',color:'#8892a4'},ticks:{color:'#8892a4'},grid:{color:'rgba(255,255,255,.05)'}},
+                y:{title:{display:true,text:'% Revenue',color:'#8892a4'},ticks:{color:'#8892a4',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.05)'}}}}});
+
+    // Groups bar
+    const groups=d.top_groups||[];
+    const gg=document.getElementById('chart-groups').getContext('2d');
+    if(chartGroups)chartGroups.destroy();
+    chartGroups=new Chart(gg,{type:'bar',data:{
+      labels:groups.map(g=>g.name),
+      datasets:[{label:'Members',data:groups.map(g=>Number(g.count)),backgroundColor:'rgba(249,115,22,.6)',borderColor:'#f97316',borderWidth:1}]},
+      options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+        scales:{x:{ticks:{color:'#8892a4'},grid:{color:'rgba(255,255,255,.05)'}},y:{ticks:{color:'#8892a4'},grid:{color:'rgba(255,255,255,.05)'}}}}});
+
+    document.getElementById('loading').classList.add('hide');
+  }
+
+  loadData();
+</script>
+</body>
+</html>

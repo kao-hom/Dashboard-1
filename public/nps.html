@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>NPS จากพฤติกรรม — crm_lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#0f1117;--card:#1a1d27;--border:#2a2d3e;--text:#e2e8f0;--muted:#8892a4;--track:rgba(255,255,255,.05);--header-from:#001a14;--header-to:#0f172a;--acc:#06b6d4;--acc2:#22d3ee}
+    body.light{--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--track:rgba(0,0,0,.06);--header-from:#cffafe;--header-to:#ecfeff}
+    .t-en{display:none}.t-th{display:inline}
+    body.lang-en .t-th{display:none}body.lang-en .t-en{display:inline}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Noto Sans Thai',Arial,sans-serif;font-size:14px;line-height:1.6;transition:background .25s,color .25s}
+    #loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity .4s}
+    #loading.hide{opacity:0;pointer-events:none}
+    .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading p{color:var(--muted);font-size:13px}
+    .ri-spin{display:none;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    .btn-refreshing .ri-icon{display:none}.btn-refreshing .ri-spin{display:block}
+    .btn-refreshing .lbl-normal{display:none}.btn-refreshing .lbl-loading{display:inline}
+    .lbl-loading{display:none}.ctrl-btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+    header{background:linear-gradient(135deg,var(--header-from),var(--header-to));border-bottom:1px solid var(--border);padding:24px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;transition:background .25s}
+    header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
+    header h1 span{color:var(--acc)}
+    .header-subtitle{color:var(--muted);font-size:13px;margin-top:3px}
+    .header-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .header-meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.7}
+    .header-meta strong{color:var(--text)}
+    .controls{display:flex;gap:8px}
+    .ctrl-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:background .15s,transform .1s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+    .ctrl-btn:hover{opacity:.85;transform:translateY(-1px)}
+    .back-btn{color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);transition:color .15s,border-color .15s;margin-bottom:10px}
+    .back-btn:hover{color:var(--text);border-color:var(--muted)}
+    main{padding:32px 40px;max-width:1400px;margin:0 auto}
+    .section-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .mb-32{margin-bottom:32px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px}
+    .card h3{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:16px}
+    /* NPS Score */
+    .nps-score-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;background:var(--card);border:1px solid var(--border);border-radius:16px;border-top:4px solid var(--acc)}
+    .nps-score{font-size:72px;font-weight:900;line-height:1}
+    .nps-label{font-size:13px;color:var(--muted);margin-top:8px}
+    .nps-gauge{width:200px;height:6px;background:var(--track);border-radius:3px;margin-top:16px;overflow:hidden}
+    .nps-gauge-fill{height:100%;border-radius:3px;transition:width .6s ease}
+    /* Segment bars */
+    .seg-row{display:flex;flex-direction:column;gap:12px}
+    .seg-bar-item{display:grid;grid-template-columns:100px 1fr 60px;align-items:center;gap:10px}
+    .seg-bar-label{font-size:12px;font-weight:700}
+    .seg-bar-wrap{background:var(--track);border-radius:4px;height:14px;overflow:hidden}
+    .seg-bar-fill{height:100%;border-radius:4px;transition:width .6s ease}
+    .seg-bar-pct{font-size:12px;font-weight:700;text-align:right}
+    /* Member type cards */
+    .mtype-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+    .mtype-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+    .mtype-emoji{font-size:22px;margin-bottom:8px;display:block}
+    .mtype-name{font-size:12px;font-weight:700;margin-bottom:4px}
+    .mtype-count{font-size:26px;font-weight:800;line-height:1}
+    .mtype-pct{font-size:11px;color:var(--muted);margin-top:4px}
+    .mtype-desc{font-size:10px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--track);line-height:1.5}
+    .conclusion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+    .concl-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:0 12px 12px 0;padding:18px 20px}
+    .concl-icon{font-size:20px;margin-bottom:8px;display:block}
+    .concl-title{font-size:13px;font-weight:700;margin-bottom:6px}
+    .concl-body{font-size:12px;color:var(--muted);line-height:1.7}
+    .concl-highlight{color:var(--acc);font-weight:700}
+    .concl-highlight[data-tooltip]{position:relative;cursor:help;border-bottom:1px dotted currentColor}
+    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:240px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
+    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
+    .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
+    body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
+    body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .next-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px}
+    .next-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+    .next-list{list-style:none;display:flex;flex-direction:column;gap:12px}
+    .next-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
+    .next-num{font-weight:700;font-size:11px;opacity:.7}
+    footer{margin-top:40px;padding:24px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    @media(max-width:900px){main{padding:20px}header{padding:20px}.grid-4,.grid-2{grid-template-columns:1fr 1fr}.header-right{align-items:flex-start}}
+    @media(max-width:600px){.grid-4,.grid-2,.next-grid{grid-template-columns:1fr}}
+  
+    /* SVG icon sizing */
+    .cmp-icon{display:flex;align-items:center;flex-shrink:0;margin-top:2px}
+    .cmp-icon svg{width:28px;height:28px;display:block}
+    .concl-icon svg{width:20px;height:20px;display:block}
+    .ri-icon svg{width:14px;height:14px;display:block}
+    .mtype-emoji svg{width:2em;height:2em;display:block;margin:0 auto}
+    .seg-emoji svg{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.2em}
+    .p-icon svg{width:1.5em;height:1.5em;display:block}
+    .insight-icon svg{width:1.5em;height:1.5em;display:block}
+    .ctrl-btn svg{width:13px;height:13px;flex-shrink:0}
+    </style>
+</head>
+<body>
+<script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
+<div id="loading"><div class="spinner"></div><p><span class="t-th">กำลังคำนวณ NPS จากพฤติกรรม…</span><span class="t-en">Calculating NPS proxy score…</span></p></div>
+
+<header>
+  <div>
+    <a class="back-btn" href="/">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+    <h1>NPS <span>Proxy</span></h1>
+    <div class="header-subtitle">
+      <span class="t-th">วัด Loyalty สมาชิกจากพฤติกรรมจริง — Behavioral Net Promoter Score</span>
+      <span class="t-en">Measure member loyalty from real behavior — Behavioral Net Promoter Score</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="controls">
+      <button class="ctrl-btn" onclick="toggleLang()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English</button>
+      <button class="ctrl-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light</button>
+      <button class="ctrl-btn" id="refresh-btn" onclick="refreshData()">
+        <span class="ri-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span><span class="ri-spin"></span>
+        <span class="lbl-normal"><span class="t-th">รีเฟรช</span><span class="t-en">Refresh</span></span>
+        <span class="lbl-loading"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></span>
+      </button>
+    </div>
+    <div class="header-meta">
+      <strong>Database: crm_lab</strong><br>
+      <span class="t-th">อัปเดตล่าสุด:</span><span class="t-en">Last updated:</span> <span id="last-updated">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- NPS Score + Segments -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">NPS จากพฤติกรรม Score และกลุ่มสมาชิก</span><span class="t-en">Behavioral NPS Score & Member Groups</span></div>
+    <div style="display:grid;grid-template-columns:280px 1fr;gap:20px">
+      <div class="nps-score-wrap">
+        <div class="nps-score" id="nps-score" style="color:#06b6d4">—</div>
+        <div class="nps-label"><span class="t-th">NPS จากพฤติกรรม Score</span><span class="t-en">Behavioral NPS Score</span></div>
+        <div class="nps-label" style="font-size:11px;margin-top:4px" id="nps-interpret">—</div>
+        <div class="nps-gauge">
+          <div class="nps-gauge-fill" id="nps-gauge-fill" style="width:50%;background:#06b6d4"></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">-100 → 0 → +100</div>
+      </div>
+      <div class="card" style="align-self:start">
+        <h3><span class="t-th">สัดส่วนกลุ่มสมาชิก</span><span class="t-en">Member Group Distribution</span></h3>
+        <div class="seg-row">
+          <div class="seg-bar-item">
+            <div class="seg-bar-label" style="color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 3 4 3 4-3 4-3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg> Promoters</div>
+            <div class="seg-bar-wrap"><div class="seg-bar-fill" id="bar-promoters" style="background:#10b981"></div></div>
+            <div class="seg-bar-pct" id="pct-promoters" style="color:#10b981">—</div>
+          </div>
+          <div class="seg-bar-item">
+            <div class="seg-bar-label" style="color:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg> Passives</div>
+            <div class="seg-bar-wrap"><div class="seg-bar-fill" id="bar-passives" style="background:#f59e0b"></div></div>
+            <div class="seg-bar-pct" id="pct-passives" style="color:#f59e0b">—</div>
+          </div>
+          <div class="seg-bar-item">
+            <div class="seg-bar-label" style="color:#ef4444"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-3-4-3-4 3-4 3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg> Detractors</div>
+            <div class="seg-bar-wrap"><div class="seg-bar-fill" id="bar-detractors" style="background:#ef4444"></div></div>
+            <div class="seg-bar-pct" id="pct-detractors" style="color:#ef4444">—</div>
+          </div>
+        </div>
+        <div style="margin-top:16px;font-size:11px;color:var(--muted);line-height:1.6;padding:12px;background:var(--track);border-radius:8px">
+          <strong><span class="t-th">วิธีคำนวณ NPS จากพฤติกรรม:</span><span class="t-en">How Behavioral NPS is calculated:</span></strong><br>
+          <span class="t-th">Promoters = ใช้งาน 90 วัน + ซื้อ ≥3 ครั้ง | Detractors = Inactive >365 วัน | NPS = (Promoters% − Detractors%)</span>
+          <span class="t-en">Promoters = Active 90d + ≥3 purchases | Detractors = Inactive >365d | NPS = (Promoters% − Detractors%)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Member Type Cards -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">รายละเอียดแต่ละกลุ่ม</span><span class="t-en">Group Details</span></div>
+    <div class="grid-4" style="grid-template-columns:repeat(3,1fr)">
+      <div class="mtype-card" id="mc-promo" style="--c:#10b981"><style>#mc-promo::before{background:#10b981}</style>
+        <span class="mtype-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 3 4 3 4-3 4-3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
+        <div class="mtype-name" style="color:#10b981">Promoters</div>
+        <div class="mtype-count" style="color:#10b981" id="n-promoters">—</div>
+        <div class="mtype-pct" id="p-promoters">—</div>
+        <div class="mtype-desc"><span class="t-th">ใช้งานใน 90 วัน + ซื้อ ≥3 ครั้ง — สมาชิกที่ภักดีและมีพฤติกรรมดี ปกป้องและให้รางวัลกลุ่มนี้ก่อน</span><span class="t-en">Active 90d + ≥3 purchases — loyal, engaged members. Protect and reward this group first.</span></div>
+      </div>
+      <div class="mtype-card" id="mc-pass" style="--c:#f59e0b"><style>#mc-pass::before{background:#f59e0b}</style>
+        <span class="mtype-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
+        <div class="mtype-name" style="color:#f59e0b">Passives</div>
+        <div class="mtype-count" style="color:#f59e0b" id="n-passives">—</div>
+        <div class="mtype-pct" id="p-passives">—</div>
+        <div class="mtype-desc"><span class="t-th">ใช้งานบ้างแต่ไม่สม่ำเสมอ — ยกระดับด้วย engagement campaigns เพื่อผลักให้กลายเป็น Promoters</span><span class="t-en">Occasionally active but inconsistent — elevate with engagement campaigns to push them into Promoters.</span></div>
+      </div>
+      <div class="mtype-card" id="mc-det" style="--c:#ef4444"><style>#mc-det::before{background:#ef4444}</style>
+        <span class="mtype-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-3-4-3-4 3-4 3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
+        <div class="mtype-name" style="color:#ef4444">Detractors</div>
+        <div class="mtype-count" style="color:#ef4444" id="n-detractors">—</div>
+        <div class="mtype-pct" id="p-detractors">—</div>
+        <div class="mtype-desc"><span class="t-th">ไม่ใช้งาน >365 วัน — ส่งแคมเปญดึงกลับที่มีแรงจูงใจสูงก่อนที่จะสูญเสียตลอดไป</span><span class="t-en">Inactive >365 days — send a high-incentive win-back campaign to re-activate before they're permanently lost.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="mb-32">
+    <div class="grid-2">
+      <div class="card">
+        <h3><span class="t-th">สมาชิกใหม่รายเดือน</span><span class="t-en">New Members Monthly</span></h3>
+        <canvas id="chart-trend" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h3><span class="t-th">กลุ่มสมาชิกปัจจุบัน</span><span class="t-en">Active Member Groups</span></h3>
+        <canvas id="chart-groups" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why NPS -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ทำไม NPS สำคัญ</span><span class="t-en">Why NPS Matters</span></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> <span class="t-th">NPS จากพฤติกรรม คืออะไร</span><span class="t-en">What is Behavioral NPS</span></h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75">
+          <span class="t-th">เนื่องจากไม่มีข้อมูลการสำรวจความพึงพอใจโดยตรง dashboard นี้ใช้ข้อมูลพฤติกรรมแทน ได้แก่ ความถี่ในการซื้อ, วันล่าสุดที่ใช้งาน, และการรับโปรโมชั่น เพื่อจำแนกสมาชิกเป็น Promoters / Passives / Detractors</span>
+          <span class="t-en">Since direct survey data isn't available, this dashboard uses behavioral signals instead: purchase frequency, recent activity, and promotion use to classify members as Promoters / Passives / Detractors.</span>
+        </p>
+      </div>
+      <div class="card">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">ใช้ NPS จากพฤติกรรม อย่างไร</span><span class="t-en">How to Use Behavioral NPS</span></h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75">
+          <span class="t-th">NPS ช่วยติดตามความภักดีของสมาชิกทั้งหมดตลอดเวลา ถ้า Promoters ลดลง → ต้องปรับวิธีดูแลสมาชิก ถ้า Detractors เพิ่ม → ต้องเร่งป้องกันสมาชิกหาย</span>
+          <span class="t-en">Behavioral NPS helps track the loyalty trend</span> of your member base over time. If Promoters decrease → adjust engagement strategy. If Detractors grow → accelerate churn intervention.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conclusion -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">สรุปผลและข้อเสนอแนะ</span><span class="t-en">Conclusion & Recommendations</span></div>
+    <div class="conclusion-grid">
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 3 4 3 4-3 4-3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
+        <div class="concl-title"><span class="t-th">Promoters — รักษาความสัมพันธ์</span><span class="t-en">Promoters — Nurture the Relationship</span></div>
+        <div class="concl-body" id="concl-promoters"><span class="t-th">กำลังโหลด…</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
+        <div class="concl-title"><span class="t-th">Passives — เพิ่มความถี่</span><span class="t-en">Passives — Increase Frequency</span></div>
+        <div class="concl-body" id="concl-passives"><span class="t-th">กำลังโหลด…</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-3-4-3-4 3-4 3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
+        <div class="concl-title"><span class="t-th">Detractors — ดึงกลับทันที</span><span class="t-en">Detractors — Win-back Now</span></div>
+        <div class="concl-body" id="concl-detractors"><span class="t-th">กำลังโหลด…</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+        <div class="concl-title"><span class="t-th">เป้าหมาย NPS</span><span class="t-en">NPS Target</span></div>
+        <div class="concl-body"><span class="t-th">เป้าหมาย NPS > 0 คือ baseline ที่ดี NPS > 20 บ่งบอกว่า loyalty program ทำงานได้ดี ติดตาม trend รายเดือนมากกว่า absolute score เดี่ยวๆ</span><span class="t-en">NPS > 0 is a solid baseline. NPS > 20 signals a healthy loyalty program. Track the monthly trend more than any single absolute score.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Next Steps -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
+      <span class="t-en">Next Steps · Developer & Sales Team</span>
+    </div>
+    <div class="next-grid">
+      <div class="next-card" style="border-top:3px solid #818cf8">
+        <div class="next-label" style="color:#818cf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Developer</div>
+        <ul class="next-list">
+          <li><span class="next-num" style="color:#818cf8">01</span><span><span class="t-th">สร้าง monthly NPS snapshot: บันทึก score ทุกเดือนเพื่อ trend analysis ย้อนหลัง 12 เดือน</span><span class="t-en">Build a monthly NPS snapshot: record the score every month to enable 12-month trend analysis.</span></span></li>
+          <li><span class="next-num" style="color:#818cf8">02</span><span><span class="t-th">เพิ่ม in-app survey ง่ายๆ (1 คำถาม): "คุณจะแนะนำ loyalty program นี้ให้เพื่อนไหม?" เพื่อได้ true NPS จริงๆ</span><span class="t-en">Add a simple in-app survey (1 question): "Would you recommend this loyalty program to a friend?" to get a true NPS score.</span></span></li>
+          <li><span class="next-num" style="color:#818cf8">03</span><span><span class="t-th">NPS alert: ถ้า Detractor % สูงขึ้น >3% MoM → auto-trigger win-back campaign สำหรับกลุ่มนั้นทันที</span><span class="t-en">NPS alert: if Detractor % grows >3% month-over-month → auto-trigger a win-back campaign for that group immediately.</span></span></li>
+        </ul>
+      </div>
+      <div class="next-card" style="border-top:3px solid #10b981">
+        <div class="next-label" style="color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Sales Team</div>
+        <ul class="next-list">
+          <li><span class="next-num" style="color:#10b981">01</span><span><span class="t-th">Promoters → Referral program: สมาชิกกลุ่มนี้ satisfy มากพอที่จะ recommend ให้คนอื่น ใช้ refer-a-friend campaign ที่ให้ reward ทั้งคู่</span><span class="t-en">Promoters → Referral program: this group is satisfied enough to recommend others. Use a refer-a-friend campaign with dual rewards.</span></span></li>
+          <li><span class="next-num" style="color:#10b981">02</span><span><span class="t-th">Passives → Habit-building campaign: ส่ง personalized offer 1-2 ครั้ง/เดือน เพื่อสร้าง routine การซื้อ ไม่ใช่แค่ discount ครั้งเดียว</span><span class="t-en">Passives → Habit-building campaign: send personalized offers 1-2x/month to build a purchase routine — not just a one-time discount.</span></span></li>
+          <li><span class="next-num" style="color:#10b981">03</span><span><span class="t-th">Detractors → Win-back ด้วย high-value offer ภายใน 60 วัน: bonus coins หรือ exclusive gift ที่ทำให้รู้สึกว่าคุณเห็นคุณค่าพวกเขาอีกครั้ง</span><span class="t-en">Detractors → Win-back with a high-value offer within 60 days: bonus coins or an exclusive gift that makes them feel valued again.</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Campaign Suggestions ── -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">แคมเปญที่แนะนำสำหรับลูกค้า · จาก NPS Score</span>
+      <span class="t-en">Client Campaign Recommendations · NPS Segment Actions</span>
+    </div>
+    <div>
+      <div class="cmp-card">
+        <div class="cmp-header">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <div>
+            <div class="cmp-name"><span class="t-th">แคมเปญอ้างอิง Promoters · ชวนเพื่อน</span><span class="t-en">Promoter Referral · Bring a Friend</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อ: กลุ่ม Promoters — NPS score 9–10</span><span class="t-en">Trigger: Promoters — NPS score 9 or 10</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">ROI สูง</span><span class="t-en">High ROI</span></span>
+        </div>
+        <div class="cmp-desc"><span class="t-th">ชวนเฉพาะ Promoters คะแนน 9–10 เท่านั้น — ลูกค้าที่ถูกชักชวนมีมูลค่า LTV สูงกว่า 16% และ retention สูงกว่า 37% เทียบกับช่องทางอื่น (Shopify) ส่งผ่าน LINE Share เพื่อให้แชร์ใน LINE group ได้ง่ายที่สุด ทั้งคู่ได้รับรางวัล เช่น LINE credit ฿100 หรือของแถมฟรี <strong style="color:#ef4444;">⚠ อย่าส่ง referral ให้ Detractors</strong> — พวกเขาจะแชร์ประสบการณ์แย่แทนที่จะแนะนำ</span><span class="t-en">Gate referrals to Promoters (score 9–10) only — referred customers have 16% higher LTV and 37% higher retention than other channels (Shopify). Deliver via LINE Share — easiest path to group sharing. Both parties rewarded (e.g. ฿100 LINE credit or free sample). <strong style="color:#ef4444;">⚠ Never send referral asks to Detractors</strong> — they will share negative experience instead of recommendations.</span></div>
+        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE · App</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Ongoing</span></div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-header">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+          <div>
+            <div class="cmp-name"><span class="t-th">สอนคุณค่าของบริการ</span><span class="t-en">Value Education</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อ: Passives (กลุ่มกลาง)</span><span class="t-en">Trigger: Passives — neutral group</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium</span></span>
+        </div>
+        <div class="cmp-desc"><span class="t-th">Passives ยังไม่ตัดสินใจ — ส่ง content "คุณค่าที่กำลัง miss" ทุก 2 สัปดาห์ via LINE OA ใช้ format: ก่อน/หลัง, ตัวเลขจริง, หรือ success story จากสมาชิกคนอื่น Social proof มีประสิทธิภาพมากกว่า discount สำหรับกลุ่มนี้ — Passive ที่เห็น social proof มักเปลี่ยนเป็น Promoter ใน 30–45 วัน</span><span class="t-en">Passives are undecided — send value content bi-weekly via LINE OA. Use before/after formats, real numbers, or member success stories. Social proof outperforms discounts for this group. Thai consumers who see peer validation (สังคม) convert from Passive to Promoter within 30–45 days.</span></div>
+        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE OA</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ทุก 2 สัปดาห์ / Bi-weekly</span></div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-header">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <div>
+            <div class="cmp-name"><span class="t-th">แก้ไขปัญหาบริการ</span><span class="t-en">Service Recovery</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อ: Detractors (เสี่ยง Churn)</span><span class="t-en">Trigger: Detractors — churn risk group</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
+        </div>
+        <div class="cmp-desc"><span class="t-th">Detractors ต้องได้รับ personal outreach ใน 48 ชั่วโมง — ไม่ใช่ automated message แต่เป็นข้อความจากเจ้าของ/หัวหน้าโดยตรง คนไทยให้คุณค่ากับ ความสัมพันธ์ สูงมาก ขอโทษด้วยความจริงใจ + แก้ไข + ชดเชยที่ fair ก่อนที่พวกเขาจะ share ประสบการณ์แย่ใน LINE group ครอบครัว</span><span class="t-en">Detractors need personal outreach within 48 hours — not automated messages, but a direct message from the owner. Thai consumers value ความสัมพันธ์ (relationships) deeply; a genuine personal apology changes outcomes. Resolve + compensate before they share negative experiences in family LINE groups.</span></div>
+        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Direct / Phone</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ภายใน 48 ชั่วโมง / Within 48hrs</span></div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-header">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
+          <div>
+            <div class="cmp-name"><span class="t-th">วงจรข้อเสนอแนะ</span><span class="t-en">Feedback Loop</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อ: สมาชิกทั้งหมด / All members</span><span class="t-en">Trigger: All members — monthly pulse check</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">แนวทาง</span><span class="t-en">Strategy</span></span>
+        </div>
+        <div class="cmp-desc"><span class="t-th">1 คำถามใน app: "คุณจะแนะนำให้เพื่อนไหม?" feed ผลกลับเข้า NPS dashboard เพื่อ track trend</span><span class="t-en">One in-app question: "Would you recommend us?" Feed results back into NPS dashboard to track trends.</span></div>
+        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> App · LINE</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> รายเดือน / Monthly</span></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div>crm_lab · NPS จากพฤติกรรม · <span class="t-th">สร้างโดย</span><span class="t-en">by</span> John Oracle</div>
+  <span><a href="/" style="color:var(--muted);text-decoration:none">← Analytics Hub</a></span>
+</footer>
+
+<script>
+  let chartTrend, chartGroups;
+  function fmt(n){return Number(n||0).toLocaleString();}
+  function toggleLang(){document.body.classList.toggle('lang-en');localStorage.setItem('crm_lang',document.body.classList.contains('lang-en')?'en':'th');}
+  function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('crm_theme',document.body.classList.contains('light')?'light':'dark');}
+  if(localStorage.getItem('crm_lang')==='en')document.body.classList.add('lang-en');
+
+  async function refreshData(){
+    const btn=document.getElementById('refresh-btn');
+    btn.classList.add('btn-refreshing');btn.disabled=true;
+    await loadData(true);
+    btn.classList.remove('btn-refreshing');btn.disabled=false;
+  }
+
+  async function loadData(fresh=false){
+    const d=await fetch('/api/nps'+(fresh?'?refresh=1':'')).then(r=>r.json());
+    render(d);
+  }
+
+  function render(d){
+    const s=d.summary;
+    document.getElementById('last-updated').textContent=new Date(d.updated_at).toLocaleString('th-TH');
+
+    const nps=s.proxy_nps;
+    const scoreEl=document.getElementById('nps-score');
+    scoreEl.textContent=(nps>0?'+':'')+nps;
+    scoreEl.style.color=nps>20?'#10b981':nps>0?'#06b6d4':nps>-20?'#f59e0b':'#ef4444';
+
+    const interpret=nps>50?'Excellent':nps>20?'Good':nps>0?'Fair':nps>-20?'Needs work':'Critical';
+    document.getElementById('nps-interpret').textContent=interpret;
+    const gaugeW=Math.round((nps+100)/200*100);
+    document.getElementById('nps-gauge-fill').style.width=gaugeW+'%';
+
+    document.getElementById('pct-promoters').textContent=s.promoter_pct+'%';
+    document.getElementById('bar-promoters').style.width=s.promoter_pct+'%';
+    document.getElementById('pct-passives').textContent=s.passive_pct+'%';
+    document.getElementById('bar-passives').style.width=s.passive_pct+'%';
+    document.getElementById('pct-detractors').textContent=s.detractor_pct+'%';
+    document.getElementById('bar-detractors').style.width=s.detractor_pct+'%';
+
+    document.getElementById('n-promoters').textContent=fmt(s.promoters);
+    document.getElementById('p-promoters').textContent=s.promoter_pct+'% of total';
+    document.getElementById('n-passives').textContent=fmt(s.passives);
+    document.getElementById('p-passives').textContent=s.passive_pct+'% of total';
+    document.getElementById('n-detractors').textContent=fmt(s.detractors);
+    document.getElementById('p-detractors').textContent=s.detractor_pct+'% of total';
+
+    document.getElementById('concl-promoters').innerHTML=
+      `<span class="t-th">คุณมี <span class="concl-highlight" data-tooltip="last_login ≤ 90 days from 2026-04-01\nAND topup_count ≥ 3 (repeat buyer)\nActive + loyal behaviour = Promoter proxy">${fmt(s.promoters)}</span> Promoters — กลุ่มนี้คือ word-of-mouth engine ที่ดีที่สุด ลงทุน referral program และ exclusive rewards เพื่อรักษาพวกเขาไว้</span>
+       <span class="t-en">You have <span class="concl-highlight" data-tooltip="last_login ≤ 90 days from 2026-04-01\nAND topup_count ≥ 3 (repeat buyer)\nActive + loyal behaviour = Promoter proxy">${fmt(s.promoters)}</span> Promoters — this is your best word-of-mouth engine. Invest in referral programs and exclusive rewards to keep them loyal.</span>`;
+    document.getElementById('concl-passives').innerHTML=
+      `<span class="t-th"><span class="concl-highlight" data-tooltip="last_login ≤ 90 days\nAND (topup ≥ 1 OR promo_used ≥ 2)\nEngaged but not yet loyal enough for Promoter">${fmt(s.passives)}</span> Passives อยู่ตรงกลาง — เพิ่มความถี่ด้วย personalized offers ทุกเดือน การซื้อซ้ำ 3-5 ครั้งจะเปลี่ยนให้เป็น Promoter ได้</span>
+       <span class="t-en"><span class="concl-highlight" data-tooltip="last_login ≤ 90 days\nAND (topup ≥ 1 OR promo_used ≥ 2)\nEngaged but not yet loyal enough for Promoter">${fmt(s.passives)}</span> Passives are on the fence — increase frequency with monthly personalized offers. 3-5 repeat purchases transforms them into Promoters.</span>`;
+    document.getElementById('concl-detractors').innerHTML=
+      `<span class="t-th"><span class="concl-highlight" data-tooltip="last_login > 365 days or NULL\nNo recent activity = Detractor proxy\nInactive over 1 year from 2026-04-01">${fmt(s.detractors)}</span> Detractors inactive >1 ปี — ส่ง win-back campaign ที่มี high-value offer ทันที ทุกคนที่กลับมาซื้อคือ Revenue ที่กู้คืนได้โดยไม่ต้องหาลูกค้าใหม่</span>
+       <span class="t-en"><span class="concl-highlight" data-tooltip="last_login > 365 days or NULL\nNo recent activity = Detractor proxy\nInactive over 1 year from 2026-04-01">${fmt(s.detractors)}</span> Detractors inactive >1 year — send a high-value win-back campaign now. Every returning member is revenue recovered without acquiring a new customer.</span>`;
+
+    // Trend chart
+    const months=(d.monthly_new||[]).map(r=>r.month);
+    const vals=(d.monthly_new||[]).map(r=>Number(r.new_members));
+    const gt=document.getElementById('chart-trend').getContext('2d');
+    if(chartTrend)chartTrend.destroy();
+    chartTrend=new Chart(gt,{type:'line',data:{labels:months,datasets:[{label:'New Members',data:vals,borderColor:'#06b6d4',backgroundColor:'rgba(6,182,212,.12)',fill:true,tension:.4,pointRadius:3,borderWidth:2}]},
+      options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,maxRotation:0},grid:{color:'rgba(255,255,255,.05)'}},y:{ticks:{color:'#8892a4'},grid:{color:'rgba(255,255,255,.05)'}}}}});
+
+    // Groups chart
+    const groups=d.groups||[];
+    const gg=document.getElementById('chart-groups').getContext('2d');
+    if(chartGroups)chartGroups.destroy();
+    chartGroups=new Chart(gg,{type:'doughnut',data:{
+      labels:groups.map(g=>g.name),
+      datasets:[{data:groups.map(g=>Number(g.count)),backgroundColor:['#06b6d4','#3b82f6','#a855f7','#10b981','#f59e0b','#ef4444','#8892a4','#f97316'],borderWidth:2,borderColor:'#1a1d27'}]},
+      options:{responsive:true,plugins:{legend:{position:'right',labels:{color:'#8892a4',padding:12,font:{size:11}}}}}});
+
+    document.getElementById('loading').classList.add('hide');
+  }
+
+  loadData();
+</script>
+</body>
+</html>

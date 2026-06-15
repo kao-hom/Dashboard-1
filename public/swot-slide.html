@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SWOT Analysis — crm_lab</title>
+  <style>
+    :root{
+      --blue:#1565c0;--blue2:#2196f3;--navy:#0d2543;
+      --bg:#080c18;--white:#ffffff;--text:#f1f5f9;--muted:#94a3b8;
+      --glass:rgba(255,255,255,.06);--glass-b:rgba(255,255,255,.1);--glow:rgba(21,101,192,.28);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#1a1a2e;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden;height:100vh;width:100vw}
+
+    /* ── Loading ── */
+    #loading{position:fixed;inset:0;background:#0d2543;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:200;transition:opacity .5s}
+    #loading.hide{opacity:0;pointer-events:none}
+    .sp{width:30px;height:30px;border:2px solid rgba(255,255,255,.1);border-top-color:#1565c0;border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading p{color:rgba(255,255,255,.35);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+
+    /* ── Deck ── */
+    #deck{position:relative;width:100vw;height:100vh;overflow:hidden}
+    .slide{position:absolute;inset:0;opacity:0;transform:translateX(36px);transition:opacity .38s ease,transform .38s ease;pointer-events:none;display:flex;flex-direction:column;background:radial-gradient(ellipse at 20% 30%,#0d1a30 0%,#080c18 55%,#050811 100%)}
+    .slide::before{content:'';position:absolute;top:-120px;left:-80px;width:420px;height:420px;background:radial-gradient(circle,rgba(21,101,192,.12) 0%,transparent 65%);pointer-events:none;z-index:0}
+    .slide.active{opacity:1;transform:none;pointer-events:all}
+    .slide.out{opacity:0;transform:translateX(-36px)}
+
+    /* ── Nav ── */
+    #nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(13,37,67,.85);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:40px;padding:7px 16px;z-index:100}
+    .nb{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:rgba(255,255,255,.5);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+    .nb:hover{background:rgba(21,101,192,.5);color:#fff}.nb:disabled{opacity:.2;cursor:default}
+    .dots{display:flex;gap:6px}
+    .dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2);cursor:pointer;transition:all .2s}
+    .dot.on{background:var(--blue2);width:16px;border-radius:3px}
+    #ctr{color:rgba(255,255,255,.3);font-size:11px;font-weight:700;min-width:28px;text-align:center}
+
+    /* ── Chrome ── */
+    #back{position:fixed;top:13px;left:14px;color:rgba(255,255,255,.35);font-size:11px;font-weight:700;text-decoration:none;background:rgba(13,37,67,.7);padding:5px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.1);z-index:100;letter-spacing:.5px;transition:color .15s}
+    #back:hover{color:#fff}
+    #fsBtn{position:fixed;top:13px;right:14px;color:rgba(255,255,255,.35);font-size:11px;font-weight:700;background:rgba(13,37,67,.7);padding:5px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.1);cursor:pointer;z-index:100;transition:color .15s}
+    #fsBtn:hover{color:#fff}
+
+    /* ── Shared components ── */
+
+    /* Dotted grid accent */
+    .dot-grid{position:absolute;background-image:radial-gradient(circle,rgba(33,150,243,.32) 1.5px,transparent 1.5px);background-size:10px 10px;border-radius:4px;pointer-events:none}
+
+    /* Blue label pill */
+    .blue-pill{display:inline-block;background:var(--blue);color:#fff;font-size:clamp(9px,.85vw,11px);font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:clamp(4px,.5vh,6px) clamp(10px,1.2vw,16px);border-radius:3px;box-shadow:0 0 18px rgba(21,101,192,.55)}
+
+    /* Two-color heading */
+    .h-blue{color:var(--blue2);font-weight:900;font-size:clamp(22px,3.8vw,52px);line-height:.95;letter-spacing:-1px}
+    .h-dark{color:#e2e8f0;font-weight:900;font-size:clamp(22px,3.8vw,52px);line-height:.95;letter-spacing:-1px}
+
+    /* Diamond icon container */
+    .diamond{display:flex;align-items:center;justify-content:center;transform:rotate(45deg);border-radius:clamp(3px,.4vw,5px);flex-shrink:0}
+    .diamond-inner{transform:rotate(-45deg);font-size:clamp(14px,1.6vw,20px);line-height:1}
+
+    /* Navy card */
+    .n-card{background:var(--glass);border:1px solid var(--glass-b);box-shadow:0 4px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(10px);border-radius:clamp(8px,.9vw,12px);padding:clamp(14px,1.8vw,22px) clamp(16px,2vw,24px);display:flex;gap:clamp(10px,1.3vw,16px);align-items:flex-start}
+    .n-card-body{flex:1;min-width:0}
+    .n-card-title{font-size:clamp(10px,1.05vw,14px);font-weight:900;color:#fff;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:clamp(5px,.7vh,9px)}
+    .n-card-pts{display:flex;flex-direction:column;gap:clamp(3px,.5vh,5px)}
+    .n-card-pt{font-size:clamp(10px,1vw,12.5px);color:rgba(255,255,255,.72);line-height:1.42;display:flex;gap:6px;align-items:flex-start}
+    .n-card-pt::before{content:'•';color:rgba(255,255,255,.3);flex-shrink:0;line-height:1.42}
+
+    /* Stat pill */
+    .stat-pill{background:var(--glass);border:1px solid var(--glass-b);box-shadow:0 4px 20px rgba(0,0,0,.4);border-radius:clamp(6px,.8vw,10px);padding:clamp(10px,1.3vw,16px) clamp(14px,1.8vw,22px);display:flex;align-items:center;gap:clamp(8px,1vw,14px)}
+    .stat-val{font-size:clamp(20px,2.8vw,36px);font-weight:900;color:#fff;line-height:1}
+    .stat-lbl{font-size:clamp(9px,.9vw,11px);font-weight:700;color:rgba(255,255,255,.45);letter-spacing:1.2px;text-transform:uppercase;line-height:1.3}
+
+    /* Corner geometric decor */
+    .geo-corner{position:absolute;pointer-events:none}
+    .geo-d{position:absolute;transform:rotate(45deg);border-radius:clamp(3px,.4vw,6px)}
+
+    /* ════════════════════════════════
+       SLIDE 1 — COVER
+    ════════════════════════════════ */
+    #s1{overflow:hidden}
+    #s1 .dot-grid.tl{top:14px;left:14px;width:80px;height:60px}
+    #s1 .dot-grid.tr{top:14px;right:14px;width:80px;height:60px}
+    #s1 .geo-corner.br{bottom:0;right:0;width:clamp(100px,14vw,180px);height:clamp(100px,14vw,180px)}
+    #s1 .geo-corner.br .geo-d:nth-child(1){width:55%;height:55%;background:var(--navy);bottom:-20%;right:-20%}
+    #s1 .geo-corner.br .geo-d:nth-child(2){width:45%;height:45%;background:var(--blue);bottom:10%;right:10%}
+    #s1 .geo-corner.br .geo-d:nth-child(3){width:32%;height:32%;background:rgba(33,150,243,.25);bottom:28%;right:28%}
+    #s1 .geo-corner.bl{bottom:0;left:0;width:clamp(60px,8vw,100px);height:clamp(60px,8vw,100px)}
+    #s1 .geo-corner.bl .geo-d:nth-child(1){width:70%;height:70%;background:var(--blue);bottom:-25%;left:-25%}
+    .s1-content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,4vw,60px) clamp(32px,5.5vw,80px);position:relative;z-index:1;gap:clamp(16px,2.5vh,28px)}
+    .s1-heading{display:flex;flex-direction:column;gap:4px}
+    .s1-stats{display:flex;gap:clamp(10px,1.5vw,16px);flex-wrap:wrap}
+    .s1-badge{margin-top:clamp(8px,1.2vh,14px);display:flex;align-items:center;gap:8px;font-size:clamp(10px,1vw,12px);color:var(--muted);font-weight:600}
+    .s1-live-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;animation:pulse 2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    .s1-sub{font-size:clamp(12px,1.3vw,16px);color:var(--muted);margin-top:2px}
+    /* Right side decorative photo diamonds */
+    .s1-right{position:absolute;right:clamp(20px,4vw,60px);top:50%;transform:translateY(-50%);display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1vw,14px);z-index:1}
+    .photo-diamond{transform:rotate(45deg);border-radius:clamp(6px,.8vw,12px);overflow:hidden;background:var(--navy);display:flex;align-items:center;justify-content:center}
+    .photo-diamond.lg{width:clamp(80px,10vw,130px);height:clamp(80px,10vw,130px);background:linear-gradient(135deg,var(--blue),var(--navy))}
+    .photo-diamond.sm{width:clamp(55px,7vw,90px);height:clamp(55px,7vw,90px)}
+    .photo-diamond.sm.a{background:linear-gradient(135deg,var(--navy),#1a3a5e)}
+    .photo-diamond.sm.b{background:linear-gradient(135deg,#1a3a5e,var(--blue));margin-top:clamp(20px,2.5vw,36px)}
+    .photo-diamond-inner{transform:rotate(-45deg);font-size:clamp(24px,3vw,40px);opacity:.6}
+
+    /* ════════════════════════════════
+       SLIDE 2 — SWOT MATRIX
+    ════════════════════════════════ */
+    #s2{overflow:hidden}
+    #s2 .dot-grid.tr{top:16px;right:16px;width:72px;height:52px}
+    #s2 .geo-corner.br{bottom:0;right:0;width:clamp(80px,10vw,130px);height:clamp(80px,10vw,130px)}
+    #s2 .geo-corner.br .geo-d:nth-child(1){width:60%;height:60%;background:var(--navy);bottom:-22%;right:-22%}
+    #s2 .geo-corner.br .geo-d:nth-child(2){width:44%;height:44%;background:var(--blue);bottom:12%;right:12%}
+    .s2-inner{flex:1;display:flex;flex-direction:column;padding:clamp(18px,2.8vh,36px) clamp(32px,5vw,72px) clamp(16px,2.5vh,32px);gap:clamp(14px,2vh,22px);position:relative;z-index:1;min-height:0}
+    .s2-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-shrink:0}
+    .s2-heading{display:flex;flex-direction:column;gap:2px}
+    .s2-meta{font-size:clamp(10px,1vw,12px);color:var(--muted);font-weight:600;letter-spacing:.5px}
+    .s2-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:clamp(10px,1.4vw,16px);min-height:0}
+    .s2-card{background:var(--glass);border:1px solid var(--glass-b);box-shadow:0 4px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(10px);border-radius:clamp(8px,.9vw,12px);padding:clamp(14px,1.8vw,22px) clamp(16px,2vw,24px);display:flex;gap:clamp(10px,1.3vw,16px);align-items:flex-start;overflow:hidden;position:relative}
+    .s2-card-pts{display:flex;flex-direction:column;gap:clamp(4px,.6vh,7px);flex:1;min-width:0}
+    .s2-card-title{font-size:clamp(10px,1.05vw,14px);font-weight:900;color:#fff;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:clamp(5px,.7vh,9px)}
+    .s2-pt{font-size:clamp(9.5px,.98vw,12.5px);color:rgba(255,255,255,.72);line-height:1.42;display:flex;gap:6px;align-items:flex-start}
+    .s2-pt::before{content:'•';flex-shrink:0;line-height:1.42}
+
+    /* ════════════════════════════════
+       SLIDE 3 — ANALYSIS
+    ════════════════════════════════ */
+    #s3{overflow:hidden}
+    #s3 .dot-grid.tr{top:16px;right:16px;width:72px;height:52px}
+    #s3 .dot-grid.bl{bottom:16px;left:16px;width:52px;height:40px}
+    .s3-inner{flex:1;display:flex;flex-direction:column;padding:clamp(18px,2.8vh,32px) clamp(32px,5vw,72px) clamp(16px,2.5vh,28px);gap:clamp(12px,1.8vh,20px);position:relative;z-index:1;min-height:0}
+    .s3-top{flex-shrink:0}
+    .s3-body{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,24px);min-height:0;overflow:hidden}
+    .s3-col{display:flex;flex-direction:column;gap:clamp(8px,1vh,12px);overflow:hidden}
+    .s3-col-label{font-size:clamp(9px,.85vw,11px);font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding-bottom:clamp(5px,.7vh,8px);border-bottom:2px solid var(--blue);display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .s3-col-label span{background:var(--blue);color:#fff;font-size:9px;padding:2px 8px;border-radius:2px}
+    .s3-items{display:flex;flex-direction:column;gap:clamp(7px,1vh,10px);overflow:hidden}
+    .s3-item{background:var(--glass);border:1px solid var(--glass-b);box-shadow:0 2px 12px rgba(0,0,0,.35);backdrop-filter:blur(10px);border-radius:clamp(7px,.8vw,10px);padding:clamp(10px,1.3vw,16px) clamp(12px,1.5vw,18px);display:flex;gap:clamp(8px,1vw,12px);align-items:flex-start}
+    .s3-badge{font-size:clamp(9px,.85vw,11px);font-weight:900;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:1px;letter-spacing:.8px}
+    .s3-txt{font-size:clamp(10px,1vw,13px);font-weight:700;color:#fff;line-height:1.4}
+    .s3-detail{font-size:clamp(9px,.9vw,11px);color:rgba(255,255,255,.38);line-height:1.45;margin-top:2px}
+
+    /* ════════════════════════════════
+       SLIDE 4 — PITCH BLUEPRINT
+    ════════════════════════════════ */
+    #s4{overflow:hidden}
+    #s4 .dot-grid.tr{top:16px;right:16px;width:72px;height:52px}
+    #s4 .geo-corner.bl{bottom:0;left:0;width:clamp(70px,9vw,110px);height:clamp(70px,9vw,110px)}
+    #s4 .geo-corner.bl .geo-d:nth-child(1){width:65%;height:65%;background:var(--navy);bottom:-25%;left:-25%}
+    #s4 .geo-corner.bl .geo-d:nth-child(2){width:45%;height:45%;background:var(--blue);bottom:10%;left:10%}
+    .s4-inner{flex:1;display:flex;flex-direction:column;padding:clamp(18px,2.8vh,32px) clamp(32px,5vw,72px) clamp(16px,2.5vh,28px);gap:clamp(14px,2vh,22px);position:relative;z-index:1;min-height:0}
+    .s4-top{flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between}
+    .s4-count{font-size:clamp(32px,5vw,64px);font-weight:900;color:rgba(255,255,255,.05);line-height:1}
+    .s4-grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:clamp(8px,1.2vw,14px);min-height:0}
+    .s4-cell{background:var(--glass);border:1px solid var(--glass-b);box-shadow:0 4px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(10px);border-radius:clamp(8px,.9vw,12px);padding:clamp(12px,1.5vw,20px) clamp(14px,1.8vw,22px);display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
+    .s4-cell::before{content:attr(data-n);position:absolute;top:clamp(6px,.8vw,10px);right:clamp(8px,1vw,14px);font-size:clamp(22px,3vw,40px);font-weight:900;color:rgba(255,255,255,.06);line-height:1}
+    .s4-tag{font-size:clamp(8px,.8vw,10px);font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--blue2);margin-bottom:2px}
+    .s4-pt{font-size:clamp(11px,1.1vw,14px);font-weight:800;color:#fff;line-height:1.3}
+    .s4-why{font-size:clamp(9.5px,.95vw,12px);color:rgba(255,255,255,.45);line-height:1.5}
+
+    /* ════════════════════════════════
+       SLIDE 5 — PITCH FRAMEWORKS
+    ════════════════════════════════ */
+    #s5{overflow:hidden}
+    #s5 .dot-grid.tr{top:16px;right:16px;width:72px;height:52px}
+    #s5 .dot-grid.bl{bottom:16px;left:16px;width:52px;height:40px}
+    .s5-inner{flex:1;display:flex;flex-direction:column;padding:clamp(18px,2.8vh,32px) clamp(32px,5vw,72px) clamp(16px,2.5vh,28px);gap:clamp(14px,2vh,22px);position:relative;z-index:1;min-height:0}
+    .s5-top{flex-shrink:0}
+    .s5-grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.8vw,20px);min-height:0}
+    .s5-frame{background:var(--glass);border:1px solid var(--glass-b);border-left:4px solid transparent;box-shadow:0 4px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(10px);border-radius:clamp(8px,.9vw,12px);padding:clamp(14px,1.8vw,22px) clamp(16px,2vw,24px);display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px);position:relative;overflow:hidden}
+    .s5-frame-name{font-size:clamp(24px,3.2vw,44px);font-weight:900;color:#fff;letter-spacing:-1.5px;line-height:1}
+    .s5-frame-tag{font-size:clamp(8px,.8vw,10px);font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue2)}
+    .s5-steps{display:flex;flex-direction:column;gap:clamp(6px,.9vh,10px);flex:1}
+    .s5-step{display:flex;gap:clamp(8px,1vw,12px);align-items:flex-start}
+    .s5-step-n{width:clamp(18px,1.8vw,22px);height:clamp(18px,1.8vw,22px);border-radius:50%;background:rgba(21,101,192,.35);color:var(--blue2);font-size:clamp(9px,.9vw,11px);font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+    .s5-step-label{font-size:clamp(10px,1vw,13px);font-weight:800;color:#fff;line-height:1.3}
+    .s5-step-sub{font-size:clamp(9px,.9vw,11px);color:rgba(255,255,255,.55);line-height:1.4}
+    .s5-use{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:clamp(4px,.5vw,6px);padding:clamp(6px,.8vh,10px) clamp(8px,1vw,12px);font-size:clamp(9px,.88vw,11px);color:rgba(255,255,255,.62);margin-top:auto}
+    .s5-use strong{color:#fff;font-weight:800}
+    .s5-frame-icon{position:absolute;bottom:-10px;right:-4px;font-size:clamp(70px,9vw,110px);opacity:.07;line-height:1;pointer-events:none}
+
+    /* ── shared slide extras ── */
+    .s4-icon{font-size:clamp(20px,2.2vw,28px);line-height:1;margin-bottom:clamp(4px,.6vh,8px)}
+    .s4-sub,.s5-sub{font-size:clamp(11px,1.1vw,14px);color:var(--muted);margin-top:4px;font-weight:500;line-height:1.4}
+    .diamond-inner svg,.photo-diamond-inner svg,.photo-diamond div svg,.s4-icon svg,.s5-frame-icon svg{width:1em;height:1em;display:block}
+  </style>
+</head>
+<body>
+
+<div id="loading"><div class="sp"></div><p>Loading live data</p></div>
+<a id="back" href="/swot.html">← Dashboard</a>
+<button id="fsBtn" onclick="toggleFS()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:middle;margin-right:4px"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>Fullscreen</button>
+
+<div id="deck">
+
+  <!-- ══ SLIDE 1: COVER ══ -->
+  <section class="slide active" id="s1">
+    <div class="dot-grid tl"></div>
+    <div class="dot-grid tr"></div>
+    <div class="geo-corner br"><div class="geo-d"></div><div class="geo-d"></div><div class="geo-d"></div></div>
+    <div class="geo-corner bl"><div class="geo-d"></div></div>
+    <div class="s1-right">
+      <div style="grid-column:1/3;display:flex;justify-content:center">
+        <div class="photo-diamond lg"><div class="photo-diamond-inner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div></div>
+      </div>
+      <div class="photo-diamond sm a"><div style="transform:rotate(-45deg);font-size:clamp(18px,2.2vw,28px);opacity:.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div></div>
+      <div class="photo-diamond sm b"><div style="transform:rotate(-45deg);font-size:clamp(18px,2.2vw,28px);opacity:.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div></div>
+    </div>
+    <div class="s1-content">
+      <div class="blue-pill" style="width:fit-content">Data-Driven Strategy</div>
+      <div class="s1-heading">
+        <div class="h-blue">SWOT</div>
+        <div class="h-dark">ANALYSIS</div>
+        <div class="s1-sub">Strengths · Weaknesses · Opportunities · Threats</div>
+      </div>
+      <div class="s1-stats">
+        <div class="stat-pill"><div class="stat-val" id="s1-total">—</div><div class="stat-lbl">Total<br>Members</div></div>
+        <div class="stat-pill"><div class="stat-val" id="s1-line">—</div><div class="stat-lbl">LINE<br>Connected</div></div>
+        <div class="stat-pill"><div class="stat-val" id="s1-opp">—</div><div class="stat-lbl">Active<br>Non-Payers</div></div>
+        <div class="stat-pill"><div class="stat-val" id="s1-churn">—</div><div class="stat-lbl">Inactive<br>Members</div></div>
+      </div>
+      <div class="s1-badge">
+        <span class="s1-live-dot"></span>
+        crm_lab · Live data · Updated <span id="s1-date" style="color:var(--blue2);font-weight:700;margin-left:3px">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 2: SWOT MATRIX ══ -->
+  <section class="slide" id="s2">
+    <div class="dot-grid tr"></div>
+    <div class="geo-corner br"><div class="geo-d"></div><div class="geo-d"></div></div>
+    <div class="s2-inner">
+      <div class="s2-top">
+        <div class="s2-heading">
+          <div class="blue-pill" style="margin-bottom:8px;width:fit-content">4 Quadrants</div>
+          <div style="display:flex;gap:8px;align-items:baseline">
+            <span class="h-blue" style="font-size:clamp(20px,3.2vw,44px)">SWOT</span>
+            <span class="h-dark" style="font-size:clamp(20px,3.2vw,44px)">MATRIX</span>
+          </div>
+        </div>
+        <div class="s2-meta">crm_lab · Live CRM Data</div>
+      </div>
+      <div class="s2-grid">
+
+        <div class="s2-card">
+          <div class="diamond" style="width:clamp(34px,3.8vw,48px);height:clamp(34px,3.8vw,48px);background:#166534;flex-shrink:0;margin-top:2px">
+            <div class="diamond-inner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="s2-card-title" style="color:#4ade80">Strengths</div>
+            <div class="s2-card-pts" id="m-s"></div>
+          </div>
+        </div>
+
+        <div class="s2-card">
+          <div class="diamond" style="width:clamp(34px,3.8vw,48px);height:clamp(34px,3.8vw,48px);background:#7f1d1d;flex-shrink:0;margin-top:2px">
+            <div class="diamond-inner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="s2-card-title" style="color:#f87171">Weaknesses</div>
+            <div class="s2-card-pts" id="m-w"></div>
+          </div>
+        </div>
+
+        <div class="s2-card">
+          <div class="diamond" style="width:clamp(34px,3.8vw,48px);height:clamp(34px,3.8vw,48px);background:var(--blue);flex-shrink:0;margin-top:2px">
+            <div class="diamond-inner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="s2-card-title" style="color:#60a5fa">Opportunities</div>
+            <div class="s2-card-pts" id="m-o"></div>
+          </div>
+        </div>
+
+        <div class="s2-card">
+          <div class="diamond" style="width:clamp(34px,3.8vw,48px);height:clamp(34px,3.8vw,48px);background:#78350f;flex-shrink:0;margin-top:2px">
+            <div class="diamond-inner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="s2-card-title" style="color:#fbbf24">Threats</div>
+            <div class="s2-card-pts" id="m-t"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 3: ANALYSIS ══ -->
+  <section class="slide" id="s3">
+    <div class="dot-grid tr"></div>
+    <div class="dot-grid bl"></div>
+    <div class="s3-inner">
+      <div class="s3-top">
+        <div class="blue-pill" style="margin-bottom:8px;width:fit-content">Strategic Analysis</div>
+        <div style="display:flex;gap:8px;align-items:baseline">
+          <span class="h-blue" style="font-size:clamp(18px,2.8vw,38px)">INTERNAL</span>
+          <span class="h-dark" style="font-size:clamp(18px,2.8vw,38px)">&amp; EXTERNAL FACTORS</span>
+        </div>
+      </div>
+      <div class="s3-body">
+        <div class="s3-col">
+          <div class="s3-col-label">Internal Factors <span>Inside the Business</span></div>
+          <div class="s3-items" id="a-internal"></div>
+        </div>
+        <div class="s3-col">
+          <div class="s3-col-label">External Factors <span>Market &amp; Environment</span></div>
+          <div class="s3-items" id="a-external"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 4: PITCH BLUEPRINT ══ -->
+  <section class="slide" id="s4">
+    <div class="dot-grid tr"></div>
+    <div class="geo-corner bl"><div class="geo-d"></div><div class="geo-d"></div></div>
+    <div class="s4-inner">
+      <div class="s4-top">
+        <div>
+          <div class="blue-pill" style="margin-bottom:8px;width:fit-content">Research-Backed Frameworks</div>
+          <div style="display:flex;gap:8px;align-items:baseline">
+            <span class="h-blue" style="font-size:clamp(18px,2.8vw,38px)">PITCH</span>
+            <span class="h-dark" style="font-size:clamp(18px,2.8vw,38px)">BLUEPRINT</span>
+          </div>
+          <div class="s4-sub">6 moves in sequence — convert SWOT data into a compelling sales narrative</div>
+        </div>
+        <div class="s4-count">06</div>
+      </div>
+      <div class="s4-grid">
+        <div class="s4-cell" data-n="01" style="border-top:3px solid #f97316"><div class="s4-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div><div class="s4-tag">PAS Hook</div><div class="s4-pt">3 Pains Before Anything</div><div class="s4-why">Never open with company overview. Name 3 specific CRM pains your audience lives — then prove you solved them with numbers.</div></div>
+        <div class="s4-cell" data-n="02" style="border-top:3px solid #3b82f6"><div class="s4-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></div><div class="s4-tag">BAB Narrative</div><div class="s4-pt">Before → After → Bridge</div><div class="s4-why">Paint their painful today, your ideal tomorrow, your live data platform as the bridge. Transformation first — features never lead.</div></div>
+        <div class="s4-cell" data-n="03" style="border-top:3px solid #eab308"><div class="s4-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="s4-tag">Challenger Teach</div><div class="s4-pt">Reframe With a New Insight</div><div class="s4-why">Lead with a number they didn't know: "Your inactive pool = ฿X/mo in recoverable revenue." Urgency you created, not just stated.</div></div>
+        <div class="s4-cell" data-n="04" style="border-top:3px solid #22c55e"><div class="s4-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div><div class="s4-tag">Social Proof</div><div class="s4-pt">Quantified Outcomes Win</div><div class="s4-why">"Members recover 22% in Q1 with targeted re-engagement" beats a logo wall. One verified number beats ten client logos.</div></div>
+        <div class="s4-cell" data-n="05" style="border-top:3px solid #a855f7"><div class="s4-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><div class="s4-tag">StoryBrand CTA</div><div class="s4-pt">Customer is the Hero</div><div class="s4-why">They achieve the goal — you are the guide. End with one specific low-friction ask. Never "Thank You." Always a next action.</div></div>
+        <div class="s4-cell" data-n="06" style="border-top:3px solid #06b6d4"><div class="s4-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div><div class="s4-tag">Living Strategy</div><div class="s4-pt">Data as Competitive Moat</div><div class="s4-why">Quarterly SWOT with live CRM data = a strategy that sharpens each cycle. Not a one-time workshop — a compounding weapon.</div></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══ SLIDE 5: PITCH FRAMEWORKS ══ -->
+  <section class="slide" id="s5">
+    <div class="dot-grid tr"></div>
+    <div class="dot-grid bl"></div>
+    <div class="s5-inner">
+      <div class="s5-top">
+        <div class="blue-pill" style="margin-bottom:8px;width:fit-content">Proven Frameworks</div>
+        <div style="display:flex;gap:8px;align-items:baseline">
+          <span class="h-blue" style="font-size:clamp(18px,2.8vw,38px)">PITCH</span>
+          <span class="h-dark" style="font-size:clamp(18px,2.8vw,38px)">FRAMEWORKS</span>
+        </div>
+        <div class="s5-sub">Choose the right framework for your audience — or stack them for complex deals</div>
+      </div>
+      <div class="s5-grid">
+
+        <!-- PAS -->
+        <div class="s5-frame" style="border-left-color:#f97316">
+          <div class="s5-frame-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+          <div>
+            <div class="s5-frame-tag">Problem · Agitate · Solve</div>
+            <div class="s5-frame-name">PAS</div>
+          </div>
+          <div class="s5-steps">
+            <div class="s5-step"><div class="s5-step-n">1</div><div><div class="s5-step-label">Problem</div><div class="s5-step-sub">Name 3 specific pains — not 1 vague complaint. Specificity signals understanding.</div></div></div>
+            <div class="s5-step"><div class="s5-step-n">2</div><div><div class="s5-step-label">Agitate</div><div class="s5-step-sub">Quantify the cost of inaction — in revenue, time, or market share lost each month.</div></div></div>
+            <div class="s5-step"><div class="s5-step-n">3</div><div><div class="s5-step-label">Solve</div><div class="s5-step-sub">Lead with the outcome, not the feature. Transformation before mechanism, always.</div></div></div>
+          </div>
+          <div class="s5-use"><strong>Best for:</strong> Cold pitches · Short formats · First meetings</div>
+        </div>
+
+        <!-- CHALLENGER -->
+        <div class="s5-frame" style="border-left-color:#eab308">
+          <div class="s5-frame-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+          <div>
+            <div class="s5-frame-tag">Teach · Tailor · Take Control</div>
+            <div class="s5-frame-name">Challenger</div>
+          </div>
+          <div class="s5-steps">
+            <div class="s5-step"><div class="s5-step-n">1</div><div><div class="s5-step-label">Teach</div><div class="s5-step-sub">Lead with an insight they haven't considered — reframe their world before you pitch.</div></div></div>
+            <div class="s5-step"><div class="s5-step-n">2</div><div><div class="s5-step-label">Tailor</div><div class="s5-step-sub">Connect your insight to their specific metrics, role, and business goals exactly.</div></div></div>
+            <div class="s5-step"><div class="s5-step-n">3</div><div><div class="s5-step-label">Take Control</div><div class="s5-step-sub">Rational Drowning → Emotional Impact → Your solution as the only logical path.</div></div></div>
+          </div>
+          <div class="s5-use"><strong>Best for:</strong> Complex B2B · Resistant buyers · Long sales cycles</div>
+        </div>
+
+        <!-- STORYBRAND -->
+        <div class="s5-frame" style="border-left-color:#a855f7">
+          <div class="s5-frame-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+          <div>
+            <div class="s5-frame-tag">Hero · Guide · Transformation</div>
+            <div class="s5-frame-name">StoryBrand</div>
+          </div>
+          <div class="s5-steps">
+            <div class="s5-step"><div class="s5-step-n">1</div><div><div class="s5-step-label">Hero</div><div class="s5-step-sub">Customer is the protagonist — not you. Their goals, their story, their win.</div></div></div>
+            <div class="s5-step"><div class="s5-step-n">2</div><div><div class="s5-step-label">Guide</div><div class="s5-step-sub">You show empathy (understand the pain) + authority (you've solved it before).</div></div></div>
+            <div class="s5-step"><div class="s5-step-n">3</div><div><div class="s5-step-label">CTA</div><div class="s5-step-sub">Clear 3-step plan + one specific ask. Never "Thank You." Always the next action.</div></div></div>
+          </div>
+          <div class="s5-use"><strong>Best for:</strong> Emotional decks · Consumer · Marketing presentations</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div id="nav">
+  <button class="nb" id="prev" onclick="go(-1)" disabled>&#8592;</button>
+  <div class="dots">
+    <div class="dot on" onclick="goTo(0)"></div>
+    <div class="dot" onclick="goTo(1)"></div>
+    <div class="dot" onclick="goTo(2)"></div>
+    <div class="dot" onclick="goTo(3)"></div>
+    <div class="dot" onclick="goTo(4)"></div>
+  </div>
+  <div id="ctr">1 / 5</div>
+  <button class="nb" id="next" onclick="go(1)">&#8594;</button>
+</div>
+
+<script>
+  const fmt = n => Number(n||0).toLocaleString();
+  const slides = document.querySelectorAll('.slide');
+  const dots = document.querySelectorAll('.dot');
+  let cur = 0;
+
+  function goTo(n) {
+    if (n === cur || n < 0 || n >= slides.length) return;
+    slides[cur].classList.remove('active');
+    slides[cur].classList.add('out');
+    const prev = cur; cur = n;
+    slides[cur].classList.remove('out');
+    slides[cur].classList.add('active');
+    setTimeout(() => slides[prev].classList.remove('out'), 420);
+    dots.forEach((d,i) => d.classList.toggle('on', i === cur));
+    document.getElementById('ctr').textContent = `${cur+1} / ${slides.length}`;
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === slides.length - 1;
+  }
+  function go(d) { goTo(cur + d); }
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); go(1); }
+    if (['ArrowLeft','ArrowUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+  });
+  function toggleFS() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+
+  function cardPts(items, color) {
+    return items.map(i => `<div class="s2-pt" style="color:rgba(255,255,255,.72)"><span style="color:${color};flex-shrink:0">•</span>${i.point}</div>`).join('');
+  }
+
+  async function load() {
+    try {
+      const r = await fetch('/api/swot');
+      if (!r.ok) throw new Error(r.statusText);
+      const d = await r.json();
+      const m = d.metrics;
+      const opp = Math.max(Number(m.activated) - Number(m.paying), 0);
+
+      document.getElementById('s1-total').textContent = fmt(m.total);
+      document.getElementById('s1-line').textContent = fmt(m.line);
+      document.getElementById('s1-opp').textContent = fmt(opp);
+      document.getElementById('s1-churn').textContent = fmt(m.churned);
+      document.getElementById('s1-date').textContent = new Date(d.updated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+
+      document.getElementById('m-s').innerHTML = cardPts(d.strengths,'#4ade80');
+      document.getElementById('m-w').innerHTML = cardPts(d.weaknesses,'#f87171');
+      document.getElementById('m-o').innerHTML = cardPts(d.opportunities,'#60a5fa');
+      document.getElementById('m-t').innerHTML = cardPts(d.threats,'#fbbf24');
+
+      const internal = [
+        ...d.strengths.map(i => `<div class="s3-item"><span class="s3-badge" style="background:#166534;color:#4ade80">S</span><div><div class="s3-txt">${i.point}</div><div class="s3-detail">${i.detail_en}</div></div></div>`),
+        ...d.weaknesses.map(i => `<div class="s3-item"><span class="s3-badge" style="background:#7f1d1d;color:#f87171">W</span><div><div class="s3-txt">${i.point}</div><div class="s3-detail">${i.detail_en}</div></div></div>`)
+      ];
+      const external = [
+        ...d.opportunities.map(i => `<div class="s3-item"><span class="s3-badge" style="background:var(--blue);color:#93c5fd">O</span><div><div class="s3-txt">${i.point}</div><div class="s3-detail">${i.detail_en}</div></div></div>`),
+        ...d.threats.map(i => `<div class="s3-item"><span class="s3-badge" style="background:#78350f;color:#fbbf24">T</span><div><div class="s3-txt">${i.point}</div><div class="s3-detail">${i.detail_en}</div></div></div>`)
+      ];
+      document.getElementById('a-internal').innerHTML = internal.join('');
+      document.getElementById('a-external').innerHTML = external.join('');
+
+      document.getElementById('loading').classList.add('hide');
+      setTimeout(() => document.getElementById('loading').style.display='none', 500);
+    } catch(e) {
+      document.getElementById('loading').innerHTML = `<p style="color:#f87171;font-size:13px">${e.message}</p>`;
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>

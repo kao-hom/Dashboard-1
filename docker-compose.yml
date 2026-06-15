@@ -1,0 +1,76 @@
+services:
+
+  # ── Database ──────────────────────────────────────────────────
+  mariadb:
+    image: mariadb:11.8.6
+    container_name: john_mariadb
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-crm_lab}
+      MYSQL_USER: ${DB_USER:-crm_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d
+
+  # ── Tools ─────────────────────────────────────────────────────
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: john_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mariadb
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      - "8080:80"
+    depends_on:
+      - mariadb
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: john_metabase
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - metabase_data:/metabase-data
+    environment:
+      MB_DB_TYPE: h2
+      MB_DB_FILE: /metabase-data/metabase.db
+    depends_on:
+      - mariadb
+
+  # ── RACE Dashboard API ─────────────────────────────────────────
+  backend:
+    build: ./backend
+    container_name: john_backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: mariadb
+      DB_ROOT_USER: root
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      DB_NAME: ${DB_NAME:-crm_lab}
+    depends_on:
+      - mariadb
+
+  # ── Web server (serves dashboard + proxies API) ────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: john_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./public:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+
+volumes:
+  mariadb_data:
+  metabase_data:

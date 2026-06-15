@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>STP Framework — crm_lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#0f1117;--card:#1a1d27;--border:#2a2d3e;--text:#e2e8f0;--muted:#8892a4;--track:rgba(255,255,255,.05);--header-from:#1a0010;--header-to:#0f172a;--acc:#ec4899;--acc2:#f472b6}
+    body.light{--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--track:rgba(0,0,0,.06);--header-from:#fce7f3;--header-to:#fdf2f8}
+    .t-en{display:none}.t-th{display:inline}
+    body.lang-en .t-th{display:none}body.lang-en .t-en{display:inline}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Noto Sans Thai',Arial,sans-serif;font-size:14px;line-height:1.6;transition:background .25s,color .25s}
+    #loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity .4s}
+    #loading.hide{opacity:0;pointer-events:none}
+    .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading p{color:var(--muted);font-size:13px}
+    .ri-spin{display:none;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    .btn-refreshing .ri-icon{display:none}.btn-refreshing .ri-spin{display:block}
+    .btn-refreshing .lbl-normal{display:none}.btn-refreshing .lbl-loading{display:inline}
+    .lbl-loading{display:none}.ctrl-btn:disabled{opacity:.55;cursor:not-allowed}
+    header{background:linear-gradient(135deg,var(--header-from),var(--header-to));border-bottom:1px solid var(--border);padding:24px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;transition:background .25s}
+    header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
+    header h1 span{color:var(--acc)}
+    .header-subtitle{color:var(--muted);font-size:13px;margin-top:3px}
+    .header-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .header-meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.7}
+    .header-meta strong{color:var(--text)}
+    .controls{display:flex;gap:8px}
+    .ctrl-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:background .15s,transform .1s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+    .ctrl-btn:hover{opacity:.85;transform:translateY(-1px)}
+    .back-btn{color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);transition:color .15s,border-color .15s;margin-bottom:10px}
+    .back-btn:hover{color:var(--text);border-color:var(--muted)}
+    main{padding:32px 40px;max-width:1400px;margin:0 auto}
+    .section-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .mb-32{margin-bottom:32px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;transition:background .25s}
+    .card h3{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:16px}
+    .stp-phase{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px}
+    .stp-phase .phase-tag{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:1px;margin-bottom:12px}
+    .stp-phase h3{font-size:16px;font-weight:700;margin-bottom:8px}
+    .stp-phase p{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:16px}
+    .target-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--track)}
+    .target-row:last-child{border-bottom:none}
+    .target-row .tr-name{font-size:13px;font-weight:600}
+    .target-row .tr-size{font-size:12px;color:var(--muted)}
+    .target-row .tr-priority{font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px}
+    .priority-high{background:rgba(236,72,153,.2);color:#ec4899}
+    .priority-mid{background:rgba(245,158,11,.2);color:#f59e0b}
+    .priority-low{background:rgba(100,116,139,.2);color:#94a3b8}
+    .insight-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;gap:14px;align-items:flex-start;transition:background .25s}
+    .insight-card h4{font-size:13px;font-weight:700;margin-bottom:5px}
+    .insight-card p{font-size:12px;color:var(--muted);line-height:1.65}
+    
+    /* ── Campaign Cards (Detailed) ── */
+    .campaign-grid{display:flex;flex-direction:column;gap:20px;margin-top:4px}
+    .cmp-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:background .25s}
+    .cmp-head{display:flex;align-items:flex-start;gap:14px;padding:20px 24px 18px;border-bottom:1px solid var(--border)}
+    .cmp-icon{font-size:26px;flex-shrink:0;line-height:1;margin-top:2px}
+    .cmp-titles{flex:1}
+    .cmp-name{font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px;line-height:1.3}
+    .cmp-trigger{font-size:12px;color:var(--muted);font-weight:500}
+    .cmp-badge{flex-shrink:0;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:4px 10px;border-radius:10px;margin-top:2px}
+    .cmp-badge-high{background:rgba(239,68,68,.15);color:#f87171}
+    .cmp-badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
+    .cmp-badge-low{background:rgba(16,185,129,.15);color:#10b981}
+    .cmp-body{padding:18px 24px;display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:start}
+    .cmp-desc{font-size:13px;color:var(--muted);line-height:1.78}
+    .cmp-steps{display:flex;flex-direction:column;gap:12px}
+    .cmp-step{display:flex;gap:10px;align-items:flex-start}
+    .cmp-sn{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.07);color:var(--acc);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+    .cmp-st{flex:1}
+    .cmp-st-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px}
+    .cmp-st-sub{font-size:11px;color:var(--muted);line-height:1.55}
+    .cmp-foot{display:flex;gap:24px;padding:12px 24px;background:var(--track);border-top:1px solid var(--border);flex-wrap:wrap}
+    .cmp-fi{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+    .cmp-fi strong{color:var(--text);font-weight:600}
+    @media(max-width:800px){.cmp-body{grid-template-columns:1fr}}
+    footer{margin-top:40px;padding:24px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    @media(max-width:900px){main{padding:20px}header{padding:20px}.grid-4,.grid-2{grid-template-columns:1fr 1fr}.header-right{align-items:flex-start}}
+    @media(max-width:600px){.grid-4,.grid-2{grid-template-columns:1fr}}
+    .conclusion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:4px}
+    .concl-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:0 12px 12px 0;padding:18px 20px;transition:background .25s}
+    .concl-icon{font-size:20px;margin-bottom:8px;display:block}
+    .concl-title{font-size:13px;font-weight:700;margin-bottom:6px}
+    .concl-body{font-size:12px;color:var(--muted);line-height:1.7}
+    .concl-highlight{color:var(--acc);font-weight:700}
+    .concl-highlight[data-tooltip]{position:relative;cursor:help;border-bottom:1px dotted currentColor}
+    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:240px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
+    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
+    .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
+    body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
+    body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:10px;margin-top:10px}
+    .badge-high{background:rgba(239,68,68,.15);color:#f87171}
+    .badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
+    .badge-low{background:rgba(16,185,129,.15);color:#10b981}
+  
+    /* SVG icon sizing */
+    .cmp-icon{display:flex;align-items:center;flex-shrink:0;margin-top:2px}
+    .cmp-icon svg{width:28px;height:28px;display:block}
+    .concl-icon svg{width:20px;height:20px;display:block}
+    .ri-icon svg{width:14px;height:14px;display:block}
+    .mtype-emoji svg{width:2em;height:2em;display:block;margin:0 auto}
+    .seg-emoji svg{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.2em}
+    .p-icon svg{width:1.5em;height:1.5em;display:block}
+    .insight-icon svg{width:1.5em;height:1.5em;display:block}
+    .ctrl-btn svg{width:13px;height:13px;flex-shrink:0}
+        .pitch-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;border-top:3px solid #f59e0b}
+    .pitch-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;gap:8px;color:#f59e0b}
+    .pitch-list{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .pitch-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
+    .pitch-num{font-weight:700;font-size:11px;opacity:.7;color:#f59e0b}
+    @media(max-width:700px){.pitch-list{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
+<div id="loading"><div class="spinner"></div><p><span class="t-th">กำลังโหลด STP data…</span><span class="t-en">Loading STP data…</span></p></div>
+
+<header>
+  <div>
+    <a class="back-btn" href="/">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+    <h1>STP <span>Framework</span></h1>
+    <div class="header-subtitle">
+      <span class="t-th">Segmentation · Targeting · Positioning — กลยุทธ์การตลาดแบบแม่นยำ</span>
+      <span class="t-en">Segmentation · Targeting · Positioning — Precision Marketing Strategy</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="controls">
+      <button class="ctrl-btn" onclick="toggleLang()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English</button>
+      <button class="ctrl-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light</button>
+      <button class="ctrl-btn" id="refresh-btn" onclick="refreshData()">
+        <span class="ri-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span><span class="ri-spin"></span>
+        <span class="lbl-normal"><span class="t-th">รีเฟรช</span><span class="t-en">Refresh</span></span>
+        <span class="lbl-loading"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></span>
+      </button>
+    </div>
+    <div class="header-meta">
+      <strong>Database: crm_lab</strong><br>
+      <span class="t-th">อัปเดตล่าสุด:</span><span class="t-en">Last updated:</span> <span id="last-updated">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- S: Segmentation -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">S — Segmentation · แบ่งกลุ่มสมาชิกตาม 4 มิติ</span><span class="t-en">S — Segmentation · 4 Dimensions</span></div>
+    <div class="grid-4">
+      <div class="card">
+        <h3><span class="t-th">ตาม Tier / กลุ่มสมาชิก</span><span class="t-en">By Member Tier</span></h3>
+        <div style="height:180px"><canvas id="tierChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3><span class="t-th">ตามระดับ Activity</span><span class="t-en">By Activity Level</span></h3>
+        <div style="height:180px"><canvas id="actChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3><span class="t-th">ตามช่องทาง</span><span class="t-en">By Channel</span></h3>
+        <div style="height:180px"><canvas id="chanChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3><span class="t-th">ตามเพศ</span><span class="t-en">By Gender</span></h3>
+        <div style="height:180px"><canvas id="genderChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- T: Targeting -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">T — Targeting · กลุ่มเป้าหมายที่มีมูลค่าสูงสุด</span><span class="t-en">T — Targeting · Highest-Value Segments to Prioritize</span></div>
+    <div class="grid-2">
+      <div class="stp-phase">
+        <div class="phase-tag" style="background:rgba(236,72,153,.15);color:#ec4899">TARGETING</div>
+        <h3><span class="t-th">เรียงลำดับกลุ่มตามความสำคัญ</span><span class="t-en">Segments Ranked by Priority</span></h3>
+        <p><span class="t-th">กลุ่มที่ควรได้รับ campaign และทรัพยากรมากที่สุด</span><span class="t-en">Groups that should receive the most campaigns and resources</span></p>
+        <div id="targeting-list"></div>
+      </div>
+      <div class="card">
+        <h3><span class="t-th">การเติบโตสมาชิกใหม่รายปี</span><span class="t-en">New Member Growth by Year</span></h3>
+        <div style="height:220px"><canvas id="yearChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P: Positioning -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">P — Positioning · ข้อความที่เหมาะกับแต่ละกลุ่ม</span><span class="t-en">P — Positioning · Right Message for Each Segment</span></h3></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;border-top:3px solid #fbbf24">
+        <div style="font-size:11px;font-weight:800;color:#fbbf24;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px">Active 30d · High Value</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:8px"><span class="t-th">กลุ่มสมาชิกที่ Active</span><span class="t-en">Active Power Users</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">
+          <span class="t-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> ข้อความ: "คุณคือ VIP ของเรา" — Exclusive early access, reward point bonus, loyalty tier upgrade</span>
+          <span class="t-en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Message: "You're our VIP" — Exclusive early access, reward bonus, tier upgrade incentive</span>
+        </div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;border-top:3px solid #f97316">
+        <div style="font-size:11px;font-weight:800;color:#f97316;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px">Active 31-90d · Mid Value</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:8px"><span class="t-th">กลุ่มสมาชิกปกติ</span><span class="t-en">Regular Members</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">
+          <span class="t-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> ข้อความ: "อย่าพลาดโอกาสนี้" — Limited-time promotions, expiring points alert, tier progress</span>
+          <span class="t-en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Message: "Don't miss this" — Limited-time offers, expiring points alert, tier progress bar</span>
+        </div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;border-top:3px solid #64748b">
+        <div style="font-size:11px;font-weight:800;color:#64748b;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px">Dormant > 365d · Re-engage</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:8px"><span class="t-th">กลุ่มสมาชิกที่หายไป</span><span class="t-en">Dormant Members</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">
+          <span class="t-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> ข้อความ: "เรายังคิดถึงคุณอยู่" — Win-back bonus, "คะแนนกำลังจะหมดอายุ", special comeback offer</span>
+          <span class="t-en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Message: "We miss you" — Win-back bonus, "your points are expiring", special comeback offer</span>
+        </div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;border-top:3px solid #22d3ee">
+        <div style="font-size:11px;font-weight:800;color:#22d3ee;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px">LINE Users · 98.8%</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:8px"><span class="t-th">กลุ่ม LINE-native</span><span class="t-en">LINE-Native Members</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">
+          <span class="t-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> ช่องทาง: LINE OA เท่านั้น — Rich message, Flex Message, LINE Notification แบบ personalized</span>
+          <span class="t-en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Channel: LINE OA only — Rich messages, Flex Message, personalized LINE notifications</span>
+        </div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;border-top:3px solid #818cf8">
+        <div style="font-size:11px;font-weight:800;color:#818cf8;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px">Bronze Tier · 64.9%</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:8px"><span class="t-th">กลุ่ม Bronze</span><span class="t-en">Bronze Tier Members</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">
+          <span class="t-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> ข้อความ: "อัพเกรดได้ง่ายกว่าที่คิด" — Tier upgrade progress, milestone rewards, "อีกแค่ X คะแนนก็ Silver แล้ว"</span>
+          <span class="t-en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Message: "Upgrade is closer than you think" — Tier progress, milestone rewards, "just X more points to Silver"</span>
+        </div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;border-top:3px solid #10b981">
+        <div style="font-size:11px;font-weight:800;color:#10b981;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px">Non-Paying · 98.2%</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:8px"><span class="t-th">กลุ่มที่ยังไม่ซื้อ</span><span class="t-en">Non-Paying Members</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7">
+          <span class="t-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> ข้อความ: "ลองครั้งแรกได้ฟรี" — First-purchase incentive, low-barrier entry offer, payment convenience</span>
+          <span class="t-en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Message: "Try it free the first time" — First-purchase incentive, low-barrier entry offer, easy payment</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Conclusion -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">สรุปผลและข้อเสนอแนะ</span>
+      <span class="t-en">Summary & Recommendations</span>
+    </div>
+    <div class="conclusion-grid" id="conclusion"></div>
+  </div>
+
+  <!-- Why STP -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ทำไมต้องใช้ STP · การตัดสินใจเชิงกลยุทธ์</span><span class="t-en">Why STP · Strategic Decision-Making</span></div>
+    <div style="background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:12px;padding:28px;margin-bottom:20px;">
+      <div style="font-size:17px;font-weight:700;line-height:1.5;margin-bottom:14px;">
+        <span class="t-th">"ข้อความเดียวไม่ได้ผลกับทุกคน — STP ช่วยให้คุณพูดกับแต่ละกลุ่มได้ตรงใจ"</span>
+        <span class="t-en">"One message doesn't work for everyone. STP helps you speak to each group in their language."</span>
+      </div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8;max-width:800px;">
+        <span class="t-th">STP เป็น framework ที่บังคับให้ทีม marketing ตอบ 3 คำถาม: ลูกค้าของเราเป็นใคร (Segmentation), ใครที่ต้องการ focus (Targeting), และจะสื่อสารกับพวกเขาว่าอย่างไร (Positioning) เมื่อมีข้อมูลจริงจาก database — คำตอบเหล่านี้ไม่ใช่ assumption อีกต่อไป</span>
+        <span class="t-en">STP forces the marketing team to answer 3 questions: who are our customers (Segmentation), who should we focus on (Targeting), and how do we talk to them (Positioning). With real database data — these answers are no longer assumptions.</span>
+      </p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></div>
+        <h4><span class="t-th">แบ่งกลุ่มได้หลายมิติ</span><span class="t-en">Multi-Dimensional Segmentation</span></h4>
+        <p><span class="t-th">สมาชิกคนเดียวอยู่ใน Bronze tier, ใช้ LINE, และ active ใน 30 วัน — 3 มิตินี้รวมกันบอกได้ว่าควรได้รับ offer แบบไหน</span><span class="t-en">One member can be Bronze tier, LINE user, and active in 30 days. All 3 dimensions together define the ideal offer type.</span></p>
+      </div>
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <h4><span class="t-th">โฟกัสทรัพยากรให้ถูกกลุ่ม</span><span class="t-en">Focus Resources on Right Groups</span></h4>
+        <p><span class="t-th">กลุ่มใช้งาน 30 วันมีเพียง 10% แต่คือกลุ่มที่มี Conversion สูงสุด การทุ่มงบ campaign ที่กลุ่มนี้ให้ ROI ดีกว่าส่ง mass blast อย่างมาก</span><span class="t-en">Active 30d is only 10% of members but has the highest conversion rate. Targeting this group gives far better ROI than mass blast campaigns.</span></p>
+      </div>
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h4><span class="t-th">Positioning ที่ได้ผลจริง</span><span class="t-en">Positioning That Actually Works</span></h4>
+        <p><span class="t-th">สมาชิก Bronze ไม่ต้องการ message เดียวกับ Gold tier Bronze ต้องการ "motivation to upgrade" Gold ต้องการ "recognition and exclusivity" — ข้อความที่ต่างกันทำให้ engagement สูงขึ้น</span><span class="t-en">Bronze members need different messaging than Gold. Bronze wants "motivation to upgrade," Gold wants "recognition." Different messages → higher engagement.</span></p>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ══ NEXT STEPS ══ -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">การนำเสนอ · จุดขาย</span>
+      <span class="t-en">Sales Pitch · Present This Data</span>
+    </div>
+    <div class="pitch-card">
+      <div class="pitch-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span class="t-th">จุดนำเสนอสำคัญ</span><span class="t-en">Key Talking Points</span></div>
+      <ul class="pitch-list">
+        <li><span class="pitch-num">01</span><span><span class="t-th">เริ่ม pitch ด้วย: "เราไม่คุยกับสมาชิกทุกคนเหมือนกัน" — แล้วแสดง segment chart ทันที นั่นคือ opening ที่แตกต่างจากคู่แข่ง</span><span class="t-en">Open with: "We don't talk to every member the same way" — then show the segment chart. That line alone differentiates you.</span></span></li>
+        <li><span class="pitch-num">02</span><span><span class="t-th">Premium + Active segment คือ proof ว่า loyalty program ทำงาน — ใช้ตัวเลขกลุ่มนี้เป็นหลักฐาน ROI ในทุก budget discussion</span><span class="t-en">Premium + Active is proof your loyalty program works — use this segment size as ROI evidence in every budget discussion.</span></span></li>
+        <li><span class="pitch-num">03</span><span><span class="t-th">Lapsed segment คือโอกาสที่ถูกมองข้าม — แสดงขนาดกลุ่ม + cost re-activate เทียบกับ cost acquire ใหม่ ตัวเลขพูดเอง</span><span class="t-en">Lapsed segment is hidden opportunity — show their size vs cost to re-activate vs cost to acquire new. The numbers make the case.</span></span></li>
+        <li><span class="pitch-num">04</span><span><span class="t-th">STP ทำให้ทุก campaign มีเหตุผล — เมื่อถูกถามว่า 'ทำไมต้อง campaign นี้' คุณมีข้อมูล segment ตอบได้ทันที ไม่ใช่แค่ intuition</span><span class="t-en">STP gives every campaign a reason — when asked 'why this campaign?' you answer with segment data, not gut feel.</span></span></li>
+      </ul>
+    </div>
+  </div>
+<!-- ── Recommended Campaigns ── -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">แคมเปญที่แนะนำสำหรับลูกค้า · จาก STP Framework</span>
+      <span class="t-en">Client Campaign Recommendations · STP Framework Targeting Playbook</span>
+    </div>
+    <div class="campaign-grid">
+      <div class="cmp-card">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ส่ง Campaign ที่ Personalize ตาม Segment — ห้าม Mass Blast</span><span class="t-en">Send Segment-Personalized Campaigns — No More Mass Blasts</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ยังส่ง campaign เดียวกันให้สมาชิกทุกคน หรือ segmentation ยังไม่ชัดเจน</span><span class="t-en">Trigger: Still sending the same campaign to all members, or segmentation is not clearly defined</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">สำคัญที่สุด</span><span class="t-en">Most Critical</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Mass blast คือการส่งข้อความเดียวกันหาทุกคน — waste budget มากที่สุดและ unsubscribe rate สูง ผู้บริโภคไทย 44% ซื้อจากธุรกิจที่มี reward program และ respond ดีกว่าต่อ message ที่ personalize ตาม behavior และ segment ของพวกเขา</span><span class="t-en">Mass blast — same message to everyone — wastes the most budget and drives the highest LINE unsubscribe rates. 44% of Thai consumers actively prefer businesses with reward programs and respond significantly better to messages personalized to their behavior and segment. Personalization is the single highest-ROI improvement in CRM.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">แบ่งสมาชิกออกเป็น Segment ที่ Actionable อย่างน้อย 3 กลุ่ม</span><span class="t-en">Divide Members into At Least 3 Actionable Segments</span></div><div class="cmp-st-sub"><span class="t-th">เริ่มจาก 3 กลุ่มพื้นฐาน: ใช้งาน (engaged), เสี่ยงหาย (dropping), ไม่ใช้งาน (gone silent) แต่ละกลุ่มได้ข้อความและ offer คนละแบบ</span><span class="t-en">Start with 3 basic groups: Active (engaged), At-Risk (dropping), Inactive (silent). Each group gets a different message and offer.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">สร้าง Campaign Version แยกสำหรับแต่ละ Segment</span><span class="t-en">Create Separate Campaign Versions for Each Segment</span></div><div class="cmp-st-sub"><span class="t-th">แม้จะเป็น promotion เดียวกัน ให้ปรับ headline, benefit และ CTA ให้ตรงกับ motivation ของแต่ละกลุ่ม ใช้เวลาเพิ่มขึ้นน้อยมากแต่ผลต่างกันมาก</span><span class="t-en">Even for the same promotion, adapt the headline, benefit, and CTA to match each segment motivation. Minimal extra time — dramatically different results.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัด Conversion Rate แยกต่าม Segment และ Improve</span><span class="t-en">Measure Conversion Rate by Segment and Improve</span></div><div class="cmp-st-sub"><span class="t-th">Track performance แยก segment เสมอ ถ้า segment ไหน underperform ให้ปรับ message ของ segment นั้นโดยเฉพาะ ไม่ใช่เปลี่ยนทั้งหมด</span><span class="t-en">Always track performance separately by segment. If one underperforms, adjust that segment message specifically — not the entire campaign.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE OA</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุก 2 สัปดาห์ / Bi-weekly</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Conversion rate เพิ่ม 2–5x เมื่อเทียบกับ mass blast</span><span class="t-en">Expected: Conversion rate 2–5x higher than mass blasts</span></span>
+        </div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">โฟกัส 60% ของ Budget ที่ High-Value Segment</span><span class="t-en">Focus 60% of Budget on High-Value Segments</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Budget กระจายเท่ากันทุก segment โดยไม่มีการ prioritize ตามมูลค่า</span><span class="t-en">Trigger: Budget is spread equally across all segments without prioritizing by member value</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">ROI สูง</span><span class="t-en">High ROI</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ถ้า budget กระจายเท่ากันทุก segment หมายความว่า 1 บาทที่ใช้กับ high-value member ได้รับ return เท่ากับ 1 บาทที่ใช้กับ inactive member ซึ่งไม่ถูกต้อง High-value segment ให้ return สูงกว่า 3–7 เท่า ดังนั้นทุก 60 สตางค์จากทุก 1 บาทควรไปที่กลุ่มนี้</span><span class="t-en">If budget is spread equally, 1 baht spent on a high-value member returns the same as 1 baht on an inactive member — which is wrong. High-value segments return 3–7x more per baht. So 60 satang of every baht should go to this group.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">คำนวณ Revenue Contribution ของแต่ละ Segment</span><span class="t-en">Calculate Revenue Contribution Per Segment</span></div><div class="cmp-st-sub"><span class="t-th">คำนวณว่าแต่ละ segment สร้าง revenue รวมกี่ % ของทั้งหมด ใช้ตัวเลขนี้เป็น baseline ในการ allocate budget แทนการแบ่งเท่ากัน</span><span class="t-en">Calculate what percentage of total revenue each segment generates. Use this as the baseline for budget allocation — not equal distribution.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">จัดสรร 60% ของงบไปที่ 2 กลุ่มสำคัญ</span><span class="t-en">Allocate 60% of Budget to the Top 2 Segments</span></div><div class="cmp-st-sub"><span class="t-th">จัด budget ให้ top 2 segments ที่สร้าง revenue สูงสุดอย่างน้อย 60% แล้วแบ่ง 40% ที่เหลือให้ segments อื่นตาม priority</span><span class="t-en">Give the top 2 revenue-generating segments at least 60% of budget. Distribute the remaining 40% to other segments by priority.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">Review Allocation ทุกไตรมาสเมื่อ Segment Profile เปลี่ยน</span><span class="t-en">Review Allocation Quarterly as Segment Profiles Shift</span></div><div class="cmp-st-sub"><span class="t-th">Segment composition เปลี่ยนทุกไตรมาส review และ adjust allocation ตาม data ใหม่ไม่ใช่ตาม allocation ที่ตั้งไว้ครั้งเดียวแล้วใช้ตลอด</span><span class="t-en">Segment composition shifts every quarter. Review and adjust allocation based on new data — not an allocation set once and never revisited.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>ทุกช่องทาง / All Channels</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุกเดือน / Monthly</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ROI ต่อบาทที่ลงทุนเพิ่ม 40–60% จากการ allocate ถูก segment</span><span class="t-en">Expected: ROI per baht invested up 40–60% through correct segment allocation</span></span>
+        </div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">สร้าง Positioning ที่ Consistent ในทุก Campaign</span><span class="t-en">Build Consistent Positioning Across Every Campaign</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Brand message ยังไม่ชัดเจนหรือ campaigns ต่างๆ ส่งข้อความที่ไม่ไปทิศทางเดียวกัน</span><span class="t-en">Trigger: Brand message is unclear or different campaigns send inconsistent messages</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">ระยะยาว</span><span class="t-en">Long-term</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Positioning ที่ inconsistent ทำให้สมาชิกไม่รู้ว่าแบรนด์นี้คืออะไร ถนัดอะไร และทำไมต้องเลือก ธุรกิจที่มี clear positioning ปิดการขายได้ง่ายกว่าเพราะลูกค้ารู้จักก่อนที่จะถูก pitch การ define positioning statement ที่ชัดและ enforce ในทุก campaign คือ investment ระยะยาวที่ compound ขึ้นทุกปี</span><span class="t-en">Inconsistent positioning means members do not know what the brand stands for, what it is good at, or why to choose it. Businesses with clear positioning close deals more easily because customers already understand them before being pitched.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">กำหนดประโยคตำแหน่งแบรนด์ให้ชัดเจน 1 ประโยค</span><span class="t-en">Define a Clear One-Sentence Positioning Statement</span></div><div class="cmp-st-sub"><span class="t-th">ตอบ 3 คำถาม: เราเป็นใคร? เราช่วยใคร? และเราต่างจากคนอื่นอย่างไร? รวมเป็น 1 ประโยคที่ทุกคนในทีมจำได้</span><span class="t-en">Answer 3 questions: Who are we? Who do we help? How are we different? Combine into one sentence that everyone on the team can memorize.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">บังคับ Positioning ใน Brief ของทุก Campaign</span><span class="t-en">Enforce Positioning in Every Campaign Brief</span></div><div class="cmp-st-sub"><span class="t-th">ทุก campaign brief ต้องมีคำถาม "campaign นี้สื่อสาร positioning ของเราอย่างไร?" ถ้าตอบไม่ได้ campaign นั้นยังไม่พร้อม launch</span><span class="t-en">Every campaign brief must include the question: "How does this campaign communicate our positioning?" If the team cannot answer, the campaign is not ready to launch.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัด Brand Recall ทุกไตรมาส</span><span class="t-en">Measure Brand Recall Every Quarter</span></div><div class="cmp-st-sub"><span class="t-th">ทำ simple survey กับ sample สมาชิก: "เมื่อนึกถึงแบรนด์นี้ คุณนึกถึงอะไร?" ถ้าคำตอบตรงกับ positioning statement แสดงว่ากำลังไปถูกทาง</span><span class="t-en">Run a simple survey with a member sample: "What comes to mind when you think of this brand?" If answers match your positioning statement, you are on track.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>ทุกช่องทาง / All Channels</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>Always-on</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Brand recall เพิ่มขึ้นทุกไตรมาส, Sales cycle สั้นลงในระยะ 12 เดือน</span><span class="t-en">Expected: Brand recall grows quarterly, sales cycle shortens over 12 months</span></span>
+        </div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">หา สมาชิกใหม่ ที่มี Profile เหมือน Best Customers</span><span class="t-en">Acquire New Members Matching Your Best Customer Profile</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ต้องการเพิ่ม acquisition โดยไม่ waste budget กับ audience ที่ไม่ match</span><span class="t-en">Trigger: Need to grow member acquisition without wasting budget on mismatched audiences</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">ขยายฐาน</span><span class="t-en">Grow Base</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Lookalike acquisition คือการใช้ profile ของ best customers เป็น template ในการหาสมาชิกใหม่ แทนที่จะ target ทั่วๆ ไป วิธีนี้ให้ conversion rate สูงกว่า cold audience 3–5 เท่า เพราะ audience ที่เลือกมามีแนวโน้มสูงกว่าที่จะ respond ด้วย profile ที่คล้ายกับคนที่เคย convert แล้ว</span><span class="t-en">Lookalike acquisition uses your best customer profile as a template for finding new members — instead of broad targeting. This delivers 3–5x higher conversion because the selected audience already shares characteristics with people who have converted before.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วิเคราะห์ Profile ของ Top 20% Customers อย่างละเอียด</span><span class="t-en">Deeply Analyze the Profile of Your Top 20% Customers</span></div><div class="cmp-st-sub"><span class="t-th">ดู demographics, behavior pattern, channel preference, first-use occasion ของ top customers เพื่อสร้าง "ideal customer profile" ที่ละเอียด</span><span class="t-en">Examine demographics, behavior patterns, channel preferences, and first-use occasions of top customers to build a detailed "ideal customer profile."</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">สร้าง Lookalike Audience จาก Profile นั้น</span><span class="t-en">Build a Lookalike Audience from That Profile</span></div><div class="cmp-st-sub"><span class="t-th">ใช้ LINE ads หรือ social platform เพื่อสร้าง lookalike audience จาก customer list นำ ideal customer profile ไปเป็น targeting criteria</span><span class="t-en">Use LINE ads or social platforms to build a lookalike audience from your customer list. Use the ideal customer profile as targeting criteria.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">Test Lookalike Audience 30 วันก่อน Scale</span><span class="t-en">Test Lookalike Audience for 30 Days Before Scaling</span></div><div class="cmp-st-sub"><span class="t-th">Run pilot 30 วันด้วย budget จำกัด วัด CAC และ first-month retention เฉพาะ lookalike audience ที่ CAC ต่ำกว่า projected LTV เท่านั้นที่ควร scale</span><span class="t-en">Run a 30-day pilot with limited budget. Measure CAC and first-month retention. Only scale lookalike audiences where CAC is below projected LTV.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE Ads · Paid Ads</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุก 3 เดือน / Quarterly</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Acquisition CAC ลด 20–40% เมื่อเทียบกับ broad targeting</span><span class="t-en">Expected: Acquisition CAC 20–40% lower vs broad targeting</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div>crm_lab · STP Framework · <span class="t-th">สร้างโดย</span><span class="t-en">by</span> John Oracle</div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <span>Data: Jul 2019 – Apr 2026</span>
+    <a href="/index.html" style="color:var(--acc);text-decoration:none;font-weight:600;">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+  </div>
+</footer>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const fmt=n=>Number(n).toLocaleString();
+  let lang=localStorage.getItem('crm_lang')||'th',dark=localStorage.getItem('crm_theme')!=='light';
+  document.body.classList.toggle('lang-en',lang==='en');
+  document.querySelector('[onclick="toggleLang()"]').innerHTML = lang === 'th' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> ภาษาไทย';
+  document.querySelector('[onclick="toggleTheme()"]').innerHTML = dark ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Dark';
+
+  function toggleLang(){lang=lang==='th'?'en':'th';localStorage.setItem('crm_lang',lang);document.body.classList.toggle('lang-en',lang==='en');document.querySelector('[onclick="toggleLang()"]').innerHTML = lang === 'th' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> ภาษาไทย'}
+  function toggleTheme(){dark=!dark;localStorage.setItem('crm_theme',dark?'dark':'light');document.body.classList.toggle('light',!dark);document.querySelector('[onclick="toggleTheme()"]').innerHTML = dark ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Dark';updateChartsTheme(!dark)}
+  function updateChartsTheme(isLight){const g=isLight?'rgba(0,0,0,.06)':'rgba(255,255,255,.06)';const t=isLight?'#64748b':'#8892a4';Chart.defaults.color=t;[tierChart,actChart,chanChart,genderChart,yearChart].forEach(c=>{if(!c)return;c.update('none')})}
+
+  Chart.defaults.color='#8892a4';
+  Chart.defaults.font.family="'Segoe UI','Noto Sans Thai',Arial,sans-serif";
+  const dOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}}};
+
+  const tierChart=new Chart(el('tierChart'),{type:'doughnut',data:{labels:[],datasets:[{data:[],backgroundColor:['#d97706','#eab308','#9ca3af','#60a5fa','#818cf8','#a78bfa','#6366f1','#4338ca'],borderWidth:2,borderColor:'#1a1d27'}]},options:{...dOpts,cutout:'60%'}});
+  const actChart=new Chart(el('actChart'),{type:'doughnut',data:{labels:['≤30d','31-90d','91-365d','>365d / n/a'],datasets:[{data:[0,0,0,0],backgroundColor:['#10b981','#22d3ee','#f59e0b','#64748b'],borderWidth:2,borderColor:'#1a1d27'}]},options:{...dOpts,cutout:'60%'}});
+  const chanChart=new Chart(el('chanChart'),{type:'doughnut',data:{labels:['LINE','Facebook','Other'],datasets:[{data:[0,0,0],backgroundColor:['#6366f1','#22d3ee','#64748b'],borderWidth:2,borderColor:'#1a1d27'}]},options:{...dOpts,cutout:'60%'}});
+  const genderChart=new Chart(el('genderChart'),{type:'doughnut',data:{labels:['ชาย/Male','หญิง/Female','Other','Unknown'],datasets:[{data:[0,0,0,0],backgroundColor:['#3b82f6','#ec4899','#a78bfa','#64748b'],borderWidth:2,borderColor:'#1a1d27'}]},options:{...dOpts,cutout:'60%'}});
+  const yearChart=new Chart(el('yearChart'),{type:'bar',data:{labels:[],datasets:[{data:[],backgroundColor:'#ec4899',borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,.04)'},border:{color:'transparent'}},y:{grid:{color:'rgba(255,255,255,.06)'},border:{color:'transparent'},ticks:{callback:v=>v>=1000?(v/1000).toFixed(0)+'K':v}}}}});
+
+  function populate(d){
+    // Tier
+    tierChart.data.labels=d.tiers.map(t=>t.name);
+    tierChart.data.datasets[0].data=d.tiers.map(t=>t.count);
+    tierChart.update();
+
+    // Activity
+    const a=d.activity;
+    actChart.data.datasets[0].data=[a.active_30d,a.active_31_90d,a.active_91_365d,a.dormant];
+    actChart.update();
+
+    // Channel
+    const c=d.channels;
+    chanChart.data.datasets[0].data=[c.via_line,c.via_facebook,c.via_other];
+    chanChart.update();
+
+    // Gender
+    const g=d.gender;
+    genderChart.data.datasets[0].data=[g.male,g.female,g.other,g.unknown];
+    genderChart.update();
+
+    // Year
+    yearChart.data.labels=d.registration_by_year.map(r=>String(r.year));
+    yearChart.data.datasets[0].data=d.registration_by_year.map(r=>r.count);
+    yearChart.update();
+
+    // Targeting list
+    const total=Number(a.active_30d)+Number(a.active_31_90d)+Number(a.active_91_365d)+Number(a.dormant);
+    const pct=(n,d)=>((n/d)*100).toFixed(1)+'%';
+    const targets=[
+      {name:'<span class="t-th">ใช้งาน ≤30 วัน</span><span class="t-en">Active ≤30 days</span>',size:fmt(a.active_30d),pct:pct(a.active_30d,total),priority:'high',why:'<span class="t-th">Conversion สูงสุด</span><span class="t-en">Highest conversion</span>'},
+      {name:'<span class="t-th">ใช้งาน 31-90 วัน</span><span class="t-en">Active 31-90 days</span>',size:fmt(a.active_31_90d),pct:pct(a.active_31_90d,total),priority:'high',why:'<span class="t-th">ยังจำแบรนด์ได้</span><span class="t-en">Still brand-aware</span>'},
+      {name:'<span class="t-th">ระดับ Bronze</span><span class="t-en">Bronze Tier</span>',size:d.tiers[0]?fmt(d.tiers[0].count):'—',pct:d.tiers[0]?pct(d.tiers[0].count,total):'—',priority:'mid',why:'<span class="t-th">โอกาสอัพเกรด</span><span class="t-en">Tier upgrade opportunity</span>'},
+      {name:'<span class="t-th">ใช้งาน 91-365 วัน</span><span class="t-en">Active 91-365 days</span>',size:fmt(a.active_91_365d),pct:pct(a.active_91_365d,total),priority:'mid',why:'<span class="t-th">Re-engage ก่อนหาย</span><span class="t-en">Re-engage before dormant</span>'},
+      {name:'<span class="t-th">ไม่ใช้งาน >365 วัน</span><span class="t-en">Dormant >365 days</span>',size:fmt(a.dormant),pct:pct(a.dormant,total),priority:'low',why:'<span class="t-th">Win-back campaign</span><span class="t-en">Win-back campaign</span>'},
+    ];
+    const tl=el('targeting-list');tl.innerHTML='';
+    targets.forEach(t=>{
+      const cls=t.priority==='high'?'priority-high':t.priority==='mid'?'priority-mid':'priority-low';
+      const label=t.priority==='high'?'HIGH':'MID';
+      tl.innerHTML+=`<div class="target-row">
+        <div><div class="tr-name">${t.name}</div><div class="tr-size" style="font-size:11px">${t.size} (${t.pct}) · ${t.why}</div></div>
+        <span class="tr-priority ${cls}">${t.priority==='low'?'LOW':label}</span>
+      </div>`;
+    });
+
+    el('last-updated').textContent=new Date(d.updated_at).toLocaleString(lang==='th'?'th-TH':'en-GB');
+
+    // Conclusion
+    el('conclusion').innerHTML = `
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+        <div class="concl-title"><span class="t-th">กลุ่มหลัก: ใช้งาน ≤30 วัน</span><span class="t-en">Primary Target: Active ≤30 Days</span></div>
+        <div class="concl-body">
+          <span class="t-th">สมาชิก <span class="concl-highlight" data-tooltip="Members with last_login ≤ 30 days from 2026-04-01\nMost responsive segment — highest recency\nSource: /api/stp activity_segments.active_30d">${fmt(a.active_30d)}</span> คน (${pct(a.active_30d,total)}) active ใน 30 วัน — คือกลุ่มที่มี Conversion สูงที่สุด ลงทุน campaign กลุ่มนี้ก่อน</span>
+          <span class="t-en"><span class="concl-highlight" data-tooltip="Members with last_login ≤ 30 days from 2026-04-01\nMost responsive segment — highest recency\nSource: /api/stp activity_segments.active_30d">${fmt(a.active_30d)}</span> members (${pct(a.active_30d,total)}) active within 30 days — highest conversion potential. Prioritize this segment first.</span>
+        </div>
+        <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Top Priority</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        <div class="concl-title"><span class="t-th">วิกฤตสมาชิกเงียบหาย: ${pct(a.dormant,total)}</span><span class="t-en">Dormant Crisis: ${pct(a.dormant,total)}</span></div>
+        <div class="concl-body">
+          <span class="t-th"><span class="concl-highlight" data-tooltip="Members with last_login > 365 days or NULL\nDormant: no activity for over 1 year\nSource: /api/stp activity_segments.dormant">${fmt(a.dormant)}</span> คน (${pct(a.dormant,total)}) ไม่ active > 1 ปี — Re-engagement campaign ที่กลุ่มนี้อาจเป็น Quick Win ที่ใหญ่ที่สุด</span>
+          <span class="t-en"><span class="concl-highlight" data-tooltip="Members with last_login > 365 days or NULL\nDormant: no activity for over 1 year\nSource: /api/stp activity_segments.dormant">${fmt(a.dormant)}</span> members (${pct(a.dormant,total)}) haven't been active in over a year. A re-engagement campaign here could be the single biggest Quick Win.</span>
+        </div>
+        <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <div class="concl-title"><span class="t-th">กลุ่มเป้าหมายหญิงเป็นหลัก</span><span class="t-en">Female-Led Audience</span></div>
+        <div class="concl-body">
+          <span class="t-th"><span class="concl-highlight" data-tooltip="Female members ÷ total members × 100\nBased on member gender field in database\nSource: /api/stp gender_split.female">${pct(g.female,total)}</span> ของสมาชิก (${fmt(g.female)} คน) เป็นผู้หญิง — ออกแบบ creative, offer และ positioning ที่เน้นกลุ่มนี้เป็นหลัก</span>
+          <span class="t-en"><span class="concl-highlight" data-tooltip="Female members ÷ total members × 100\nBased on member gender field in database\nSource: /api/stp gender_split.female">${pct(g.female,total)}</span> of members (${fmt(g.female)}) are female. Design creative, offers, and positioning with this audience as the primary voice.</span>
+        </div>
+        <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>
+        <div class="concl-title"><span class="t-th">LINE-First Strategy</span><span class="t-en">LINE-First Strategy</span></div>
+        <div class="concl-body">
+          <span class="t-th"><span class="concl-highlight" data-tooltip="LINE-registered members ÷ total members × 100\nMembers who joined via LINE channel\nSource: /api/stp channel_breakdown.via_line">${pct(c.via_line,total)}</span> ของสมาชิกสมัครผ่าน LINE — ลงทุน LINE OA, push message และ chatbot เป็นหลัก ไม่ต้องกระจาย budget ไปช่องทางอื่น</span>
+          <span class="t-en"><span class="concl-highlight" data-tooltip="LINE-registered members ÷ total members × 100\nMembers who joined via LINE channel\nSource: /api/stp channel_breakdown.via_line">${pct(c.via_line,total)}</span> of members joined via LINE. Go all-in on LINE OA, push messages, and chatbot. Don't spread budget across other channels.</span>
+        </div>
+        <span class="concl-badge badge-low"><span class="t-th">แนวทาง</span><span class="t-en">Strategy</span></span>
+      </div>
+    `;
+
+    el('loading').classList.add('hide');
+    setTimeout(()=>el('loading').style.display='none',400);
+  }
+
+  async function loadData(fresh=false){
+    try{const res=await fetch(fresh?'/api/stp?refresh=1':'/api/stp');if(!res.ok)throw new Error(res.statusText);populate(await res.json())}
+    catch(err){el('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}
+  }
+  async function refreshData(){const btn=el('refresh-btn');btn.disabled=true;btn.classList.add('btn-refreshing');el('loading').style.display='flex';el('loading').classList.remove('hide');await loadData(true);btn.disabled=false;btn.classList.remove('btn-refreshing')}
+  loadData();
+</script>
+</body>
+</html>

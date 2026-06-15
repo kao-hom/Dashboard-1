@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>CLV Analysis — crm_lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#0f1117;--card:#1a1d27;--border:#2a2d3e;--text:#e2e8f0;--muted:#8892a4;--track:rgba(255,255,255,.05);--header-from:#0d1a2e;--header-to:#0f172a;--acc:#3b82f6;--acc2:#60a5fa}
+    body.light{--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--track:rgba(0,0,0,.06);--header-from:#dbeafe;--header-to:#eff6ff}
+    .t-en{display:none}.t-th{display:inline}
+    body.lang-en .t-th{display:none}body.lang-en .t-en{display:inline}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Noto Sans Thai',Arial,sans-serif;font-size:14px;line-height:1.6;transition:background .25s,color .25s}
+    #loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity .4s}
+    #loading.hide{opacity:0;pointer-events:none}
+    .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading p{color:var(--muted);font-size:13px}
+    .ri-spin{display:none;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    .btn-refreshing .ri-icon{display:none}.btn-refreshing .ri-spin{display:block}
+    .btn-refreshing .lbl-normal{display:none}.btn-refreshing .lbl-loading{display:inline}
+    .lbl-loading{display:none}.ctrl-btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+    header{background:linear-gradient(135deg,var(--header-from),var(--header-to));border-bottom:1px solid var(--border);padding:24px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;transition:background .25s}
+    header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
+    header h1 span{color:var(--acc)}
+    .header-subtitle{color:var(--muted);font-size:13px;margin-top:3px}
+    .header-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .header-meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.7}
+    .header-meta strong{color:var(--text)}
+    .controls{display:flex;gap:8px}
+    .ctrl-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:background .15s,transform .1s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+    .ctrl-btn:hover{opacity:.85;transform:translateY(-1px)}
+    .back-btn{color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);transition:color .15s,border-color .15s;margin-bottom:10px}
+    .back-btn:hover{color:var(--text);border-color:var(--muted)}
+    main{padding:32px 40px;max-width:1400px;margin:0 auto}
+    .section-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .mb-32{margin-bottom:32px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;transition:background .25s,border-color .25s}
+    .card h3{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:16px}
+    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;border-top:3px solid var(--acc)}
+    .stat-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+    .stat-value{font-size:28px;font-weight:800;color:var(--acc);line-height:1}
+    .stat-sub{font-size:12px;color:var(--muted);margin-top:5px}
+    .seg-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+    .seg-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+    .seg-emoji{font-size:22px;margin-bottom:8px;display:block}
+    .seg-name{font-size:12px;font-weight:700;margin-bottom:4px}
+    .seg-count{font-size:26px;font-weight:800;line-height:1}
+    .seg-pct{font-size:11px;color:var(--muted);margin-top:4px}
+    .seg-avg{font-size:11px;color:var(--muted);margin-top:6px;padding-top:8px;border-top:1px solid var(--track)}
+    footer{margin-top:40px;padding:24px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .conclusion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+    .concl-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:0 12px 12px 0;padding:18px 20px}
+    .concl-icon{font-size:20px;margin-bottom:8px;display:block}
+    .concl-title{font-size:13px;font-weight:700;margin-bottom:6px}
+    .concl-body{font-size:12px;color:var(--muted);line-height:1.7}
+    .concl-highlight{color:var(--acc);font-weight:700}
+    .concl-highlight[data-tooltip]{position:relative;cursor:help;border-bottom:1px dotted currentColor}
+    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:240px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
+    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
+    .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
+    body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
+    body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .next-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px}
+    .next-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+    .next-list{list-style:none;display:flex;flex-direction:column;gap:12px}
+    .next-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
+    .next-num{font-weight:700;font-size:11px;opacity:.7}
+    @media(max-width:900px){main{padding:20px}header{padding:20px}.grid-4,.grid-5,.grid-2{grid-template-columns:1fr 1fr}.header-right{align-items:flex-start}}
+    @media(max-width:600px){.grid-4,.grid-5,.grid-2,.next-grid{grid-template-columns:1fr}}
+  
+    /* SVG icon sizing */
+    .cmp-icon{display:flex;align-items:center;flex-shrink:0;margin-top:2px}
+    .cmp-icon svg{width:28px;height:28px;display:block}
+    .concl-icon svg{width:20px;height:20px;display:block}
+    .ri-icon svg{width:14px;height:14px;display:block}
+    .mtype-emoji svg{width:2em;height:2em;display:block;margin:0 auto}
+    .seg-emoji svg{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.2em}
+    .p-icon svg{width:1.5em;height:1.5em;display:block}
+    .insight-icon svg{width:1.5em;height:1.5em;display:block}
+    .ctrl-btn svg{width:13px;height:13px;flex-shrink:0}
+    </style>
+</head>
+<body>
+<script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
+<div id="loading"><div class="spinner"></div><p><span class="t-th">กำลังคำนวณ CLV…</span><span class="t-en">Calculating CLV data…</span></p></div>
+
+<header>
+  <div>
+    <a class="back-btn" href="/">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+    <h1>CLV <span>Analysis</span></h1>
+    <div class="header-subtitle">
+      <span class="t-th">วิเคราะห์มูลค่าตลอดอายุลูกค้า · Customer Lifetime Value</span>
+      <span class="t-en">Customer Lifetime Value — Revenue Potential Per Member</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="controls">
+      <button class="ctrl-btn" onclick="toggleLang()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English</button>
+      <button class="ctrl-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light</button>
+      <button class="ctrl-btn" id="refresh-btn" onclick="refreshData()">
+        <span class="ri-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span><span class="ri-spin"></span>
+        <span class="lbl-normal"><span class="t-th">รีเฟรช</span><span class="t-en">Refresh</span></span>
+        <span class="lbl-loading"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></span>
+      </button>
+    </div>
+    <div class="header-meta">
+      <strong>Database: crm_lab</strong><br>
+      <span class="t-th">อัปเดตล่าสุด:</span><span class="t-en">Last updated:</span> <span id="last-updated">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Summary Stats -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ภาพรวม CLV</span><span class="t-en">CLV Overview</span></div>
+    <div class="grid-5">
+      <div class="stat-card">
+        <div class="stat-label"><span class="t-th">สมาชิกทั้งหมด</span><span class="t-en">Total Members</span></div>
+        <div class="stat-value" id="total-members">—</div>
+        <div class="stat-sub"><span class="t-th">ฐานข้อมูลรวม</span><span class="t-en">Total base</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="t-th">สมาชิกที่ชำระเงิน</span><span class="t-en">Paying Members</span></div>
+        <div class="stat-value" id="paying-members">—</div>
+        <div class="stat-sub" id="paying-pct">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="t-th">CLV เฉลี่ย</span><span class="t-en">Avg CLV</span></div>
+        <div class="stat-value" id="avg-clv">—</div>
+        <div class="stat-sub"><span class="t-th">มูลค่าเฉลี่ยต่อผู้จ่าย</span><span class="t-en">Avg per paying member</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="t-th">ยอดเติมเฉลี่ย</span><span class="t-en">Avg Topup</span></div>
+        <div class="stat-value" id="avg-topup">—</div>
+        <div class="stat-sub"><span class="t-th">ต่อครั้ง</span><span class="t-en">Per transaction</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="t-th">ครั้งเฉลี่ยต่อสมาชิก</span><span class="t-en">Avg Transactions</span></div>
+        <div class="stat-value" id="avg-tx">—</div>
+        <div class="stat-sub"><span class="t-th">ต่อผู้ที่เคยจ่าย</span><span class="t-en">Per paying member</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLV Segments -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">กลุ่มสมาชิกตาม CLV</span><span class="t-en">CLV Member Segments</span></div>
+    <div class="grid-4">
+      <div class="seg-card" id="sc-champions" style="--c:#f59e0b"><style>#sc-champions::before{background:#f59e0b}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
+        <div class="seg-name" style="color:#f59e0b">Champions</div>
+        <div class="seg-count" style="color:#f59e0b" id="n-champions">—</div>
+        <div class="seg-pct" id="pct-champions">—</div>
+        <div class="seg-avg"><span class="t-th">ยอดเฉลี่ย: </span><span class="t-en">Avg spend: </span><strong id="avg-champions">—</strong></div>
+      </div>
+      <div class="seg-card" id="sc-loyal" style="--c:#3b82f6"><style>#sc-loyal::before{background:#3b82f6}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.4 2.4 0 0 0 0 3.41l7.56 7.57a2.4 2.4 0 0 0 3.41 0l7.57-7.57a2.4 2.4 0 0 0 0-3.41l-7.57-7.56a2.4 2.4 0 0 0-3.41 0L2.7 10.3"/></svg></span>
+        <div class="seg-name" style="color:#3b82f6">Loyal</div>
+        <div class="seg-count" style="color:#3b82f6" id="n-loyal">—</div>
+        <div class="seg-pct" id="pct-loyal">—</div>
+        <div class="seg-avg"><span class="t-th">ยอดเฉลี่ย: </span><span class="t-en">Avg spend: </span><strong id="avg-loyal">—</strong></div>
+      </div>
+      <div class="seg-card" id="sc-potential" style="--c:#10b981"><style>#sc-potential::before{background:#10b981}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.28M14 8.5c-1.5 1.5-2.5 3.17-2.5 5C11.5 16 13 18 15 18.5 17 19 19 18 20 17c1.5-1.5 2.5-4 2-7-2.5 0-5.5 1-7 3.5"/></svg></span>
+        <div class="seg-name" style="color:#10b981">Potential</div>
+        <div class="seg-count" style="color:#10b981" id="n-potential">—</div>
+        <div class="seg-pct" id="pct-potential">—</div>
+        <div class="seg-avg"><span class="t-th">ยอดเฉลี่ย: </span><span class="t-en">Avg spend: </span><strong id="avg-potential">—</strong></div>
+      </div>
+      <div class="seg-card" id="sc-atrisk" style="--c:#ef4444"><style>#sc-atrisk::before{background:#ef4444}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+        <div class="seg-name" style="color:#ef4444">At Risk</div>
+        <div class="seg-count" style="color:#ef4444" id="n-atrisk">—</div>
+        <div class="seg-pct" id="pct-atrisk">—</div>
+        <div class="seg-avg"><span class="t-th">ยอดเฉลี่ย: </span><span class="t-en">Avg spend: </span><strong id="avg-atrisk">—</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="mb-32">
+    <div class="grid-2">
+      <div class="card">
+        <h3><span class="t-th">สัดส่วน CLV ต่อ Segment</span><span class="t-en">Revenue Share by CLV Segment</span></h3>
+        <canvas id="chart-seg" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h3><span class="t-th">รายได้รายเดือน</span><span class="t-en">Monthly Revenue Trend</span></h3>
+        <canvas id="chart-monthly" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why CLV -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ทำไมต้องวัด CLV</span><span class="t-en">Why Measure CLV</span></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <span class="t-th">CLV คืออะไร</span><span class="t-en">What is CLV</span></h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75">
+          <span class="t-th">Customer Lifetime Value (CLV) คือมูลค่ารวมที่ลูกค้าแต่ละคนสร้างให้ธุรกิจตลอดช่วงที่เป็นลูกค้า คำนวณจาก ยอดซื้อเฉลี่ย × จำนวนครั้งที่ซื้อ ช่วยให้รู้ว่าควรลงทุนกับลูกค้ากลุ่มไหนมากที่สุด</span>
+          <span class="t-en">Customer Lifetime Value (CLV) is the total revenue a customer generates over their relationship with the business. Calculated as avg spend × transaction count. It reveals which customer segments deserve the most investment.</span>
+        </p>
+      </div>
+      <div class="card">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> <span class="t-th">ประโยชน์ของ CLV</span><span class="t-en">Benefits of CLV</span></h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75">
+          <span class="t-th">CLV ช่วยตัดสินใจว่าควรใช้งบเท่าไรในการหาลูกค้าใหม่ (CAC) และรักษาลูกค้าเดิม กลุ่ม แชมเปี้ยน มี CLV สูง → ลงทุนรักษาพวกเขาได้มาก กลุ่ม กลุ่มเสี่ยง → ดึงกลับก่อนที่จะสาย</span>
+          <span class="t-en">CLV informs how much to spend on acquiring new customers (CAC) vs retaining existing ones. High-CLV Champions justify heavy retention investment. At-Risk members need re-activation before value is lost entirely.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conclusion -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">สรุปผลและข้อเสนอแนะ</span><span class="t-en">Conclusion & Recommendations</span></div>
+    <div class="conclusion-grid">
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
+        <div class="concl-title"><span class="t-th">แชมเปี้ยน — ปกป้องและขยาย</span><span class="t-en">Champions — Protect & Expand</span></div>
+        <div class="concl-body"><span class="t-th">กลุ่มนี้คือ <span class="concl-highlight" id="c-champ-pct" data-tooltip="Champions segment revenue ÷ total CLV revenue × 100\nChampions = top CLV tier (highest avg_spend)\nSource: /api/clv segments[0].pct_revenue">—</span>% ของรายได้ทั้งหมด รักษาพวกเขาด้วย exclusive rewards และ personalized offers ก่อนที่ใครจะดึงไป</span><span class="t-en">This group generates <span class="concl-highlight" id="c-champ-pct2" data-tooltip="Champions segment revenue ÷ total CLV revenue × 100\nChampions = top CLV tier (highest avg_spend)\nSource: /api/clv segments[0].pct_revenue">—</span>% of total revenue. Retain them with exclusive rewards and personalized offers — they are your highest-value asset.</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.4 2.4 0 0 0 0 3.41l7.56 7.57a2.4 2.4 0 0 0 3.41 0l7.57-7.57a2.4 2.4 0 0 0 0-3.41l-7.57-7.56a2.4 2.4 0 0 0-3.41 0L2.7 10.3"/></svg></span>
+        <div class="concl-title"><span class="t-th">ลูกค้าประจำ — เลื่อนขั้นสู่ แชมเปี้ยน</span><span class="t-en">Loyal — Upgrade Path to Champions</span></div>
+        <div class="concl-body"><span class="t-th">กลุ่ม Loyal คือ แชมเปี้ยน รุ่นต่อไป ใช้ tier-upgrade campaigns และ spending milestones เพื่อผลักให้ข้ามเส้นไปเป็น แชมเปี้ยน</span><span class="t-en">Loyal members are the next generation of Champions. Use tier-upgrade campaigns and spending milestones to push them over the threshold.</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.28M14 8.5c-1.5 1.5-2.5 3.17-2.5 5C11.5 16 13 18 15 18.5 17 19 19 18 20 17c1.5-1.5 2.5-4 2-7-2.5 0-5.5 1-7 3.5"/></svg></span>
+        <div class="concl-title"><span class="t-th">Potential — สร้างนิสัยการซื้อ</span><span class="t-en">Potential — Build Purchase Habits</span></div>
+        <div class="concl-body"><span class="t-th">กลุ่มนี้ยังไม่ติดนิสัย ใช้ recurring promotions และ nudge campaigns เพื่อเพิ่มความถี่ การซื้อซ้ำครั้งที่ 2-3 คือจุดเปลี่ยน</span><span class="t-en">This group hasn't formed habits yet. Use recurring promotions and nudge campaigns to increase frequency — the 2nd and 3rd purchase are the turning point.</span></div>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+        <div class="concl-title"><span class="t-th">กลุ่มเสี่ยง — กระตุ้นกลับก่อนสาย</span><span class="t-en">At Risk — Re-activate Before Lost</span></div>
+        <div class="concl-body"><span class="t-th">กลุ่มนี้มี CLV ต่ำและ activity น้อย ใช้ win-back campaigns ที่มีแรงจูงใจสูง (cashback, bonus coins) ภายใน 60 วัน ก่อนที่จะกลายเป็น churned</span><span class="t-en">Low CLV and low activity. Deploy win-back campaigns with high incentives (cashback, bonus coins) within 60 days before they become permanently churned.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Next Steps -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
+      <span class="t-en">Next Steps · Developer & Sales Team</span>
+    </div>
+
+  
+  </div>
+</main>
+
+<footer>
+  <div>crm_lab · CLV Analysis · <span class="t-th">สร้างโดย</span><span class="t-en">by</span> John Oracle</div>
+  <span><a href="/" style="color:var(--muted);text-decoration:none">← Analytics Hub</a></span>
+</footer>
+
+<script>
+  let chartSeg, chartMonthly;
+
+  function fmt(n){ return Number(n||0).toLocaleString(); }
+  function fmtB(n){ return '฿'+Number(n||0).toLocaleString(); }
+
+  function toggleLang(){
+    document.body.classList.toggle('lang-en');
+    localStorage.setItem('crm_lang', document.body.classList.contains('lang-en')?'en':'th');
+  }
+  function toggleTheme(){
+    document.body.classList.toggle('light');
+    localStorage.setItem('crm_theme', document.body.classList.contains('light')?'light':'dark');
+  }
+  if(localStorage.getItem('crm_lang')==='en') document.body.classList.add('lang-en');
+
+  async function refreshData(){
+    const btn = document.getElementById('refresh-btn');
+    btn.classList.add('btn-refreshing'); btn.disabled = true;
+    await loadData(true);
+    btn.classList.remove('btn-refreshing'); btn.disabled = false;
+  }
+
+  async function loadData(fresh=false){
+    const url = '/api/clv' + (fresh?'?refresh=1':'');
+    const d = await fetch(url).then(r=>r.json());
+    render(d);
+  }
+
+  function render(d){
+    const s = d.summary;
+    document.getElementById('total-members').textContent = fmt(s.total_members);
+    document.getElementById('paying-members').textContent = fmt(s.paying_members);
+    const payPct = s.total_members>0?Math.round(s.paying_members/s.total_members*100):0;
+    document.getElementById('paying-pct').textContent = payPct+'% '+( document.body.classList.contains('lang-en')?'of total members':'ของสมาชิกทั้งหมด');
+    document.getElementById('avg-clv').textContent = fmtB(s.avg_clv);
+    document.getElementById('avg-topup').textContent = fmtB(s.avg_topup);
+    document.getElementById('avg-tx').textContent = (s.avg_transactions||0)+' '+(document.body.classList.contains('lang-en')?'times':'ครั้ง');
+    document.getElementById('last-updated').textContent = new Date(d.updated_at).toLocaleString('th-TH');
+
+    const segMap = {};
+    (d.segments||[]).forEach(sg=>{
+      const key = sg.name.replace(' ','').toLowerCase();
+      segMap[sg.name] = sg;
+    });
+
+    const champ = d.segments?.find(s=>s.name==='Champions')||{count:0,avg_spend:0,pct_revenue:0};
+    const loyal = d.segments?.find(s=>s.name==='Loyal')||{count:0,avg_spend:0,pct_revenue:0};
+    const poten = d.segments?.find(s=>s.name==='Potential')||{count:0,avg_spend:0,pct_revenue:0};
+    const atrisk= d.segments?.find(s=>s.name==='At Risk')||{count:0,avg_spend:0,pct_revenue:0};
+    const total = champ.count+loyal.count+poten.count+atrisk.count||1;
+
+    document.getElementById('n-champions').textContent = fmt(champ.count);
+    document.getElementById('pct-champions').textContent = Math.round(champ.count/total*100)+'% of paying';
+    document.getElementById('avg-champions').textContent = fmtB(champ.avg_spend);
+    document.getElementById('n-loyal').textContent = fmt(loyal.count);
+    document.getElementById('pct-loyal').textContent = Math.round(loyal.count/total*100)+'% of paying';
+    document.getElementById('avg-loyal').textContent = fmtB(loyal.avg_spend);
+    document.getElementById('n-potential').textContent = fmt(poten.count);
+    document.getElementById('pct-potential').textContent = Math.round(poten.count/total*100)+'% of paying';
+    document.getElementById('avg-potential').textContent = fmtB(poten.avg_spend);
+    document.getElementById('n-atrisk').textContent = fmt(atrisk.count);
+    document.getElementById('pct-atrisk').textContent = Math.round(atrisk.count/total*100)+'% of paying';
+    document.getElementById('avg-atrisk').textContent = fmtB(atrisk.avg_spend);
+
+    document.getElementById('c-champ-pct').textContent = champ.pct_revenue;
+    document.getElementById('c-champ-pct2').textContent = champ.pct_revenue;
+
+    // Segment donut
+    const isDark = !document.body.classList.contains('light');
+    const gc = document.getElementById('chart-seg').getContext('2d');
+    if(chartSeg) chartSeg.destroy();
+    chartSeg = new Chart(gc,{type:'doughnut',data:{
+      labels:['Champions','Loyal','Potential','At Risk'],
+      datasets:[{data:[champ.pct_revenue,loyal.pct_revenue,poten.pct_revenue,atrisk.pct_revenue],
+        backgroundColor:['#f59e0b','#3b82f6','#10b981','#ef4444'],borderWidth:2,
+        borderColor: isDark?'#1a1d27':'#fff'}]
+    },options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#8892a4',padding:16,font:{size:12}}}}}});
+
+    // Monthly revenue
+    const months = (d.monthly||[]).map(r=>r.month);
+    const revs   = (d.monthly||[]).map(r=>Number(r.revenue));
+    const gm = document.getElementById('chart-monthly').getContext('2d');
+    if(chartMonthly) chartMonthly.destroy();
+    chartMonthly = new Chart(gm,{type:'line',data:{labels:months,datasets:[{label:'Revenue ฿',data:revs,
+      borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.12)',fill:true,tension:.4,pointRadius:3,borderWidth:2}]},
+      options:{responsive:true,plugins:{legend:{display:false}},scales:{
+        x:{ticks:{color:'#8892a4',maxTicksLimit:8,maxRotation:0},grid:{color:'rgba(255,255,255,.05)'}},
+        y:{ticks:{color:'#8892a4',callback:v=>'฿'+v.toLocaleString()},grid:{color:'rgba(255,255,255,.05)'}}
+      }}});
+
+    document.getElementById('loading').classList.add('hide');
+  }
+
+  loadData();
+</script>
+</body>
+</html>

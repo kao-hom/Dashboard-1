@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>RFM Analysis — crm_lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#0f1117;--card:#1a1d27;--border:#2a2d3e;--text:#e2e8f0;--muted:#8892a4;--track:rgba(255,255,255,.05);--bar-track:rgba(255,255,255,.09);--header-from:#1c1400;--header-to:#0f172a;--acc:#f59e0b;--acc2:#fbbf24}
+    body.light{--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--track:rgba(0,0,0,.06);--bar-track:rgba(0,0,0,.08);--header-from:#fef3c7;--header-to:#fff7ed}
+    .t-en{display:none}.t-th{display:inline}
+    body.lang-en .t-th{display:none}body.lang-en .t-en{display:inline}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Noto Sans Thai',Arial,sans-serif;font-size:14px;line-height:1.6;transition:background .25s,color .25s}
+    #loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity .4s}
+    #loading.hide{opacity:0;pointer-events:none}
+    .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading p{color:var(--muted);font-size:13px}
+    .ri-spin{display:none;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    .btn-refreshing .ri-icon{display:none}.btn-refreshing .ri-spin{display:block}
+    .btn-refreshing .lbl-normal{display:none}.btn-refreshing .lbl-loading{display:inline}
+    .lbl-loading{display:none}.ctrl-btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
+    header{background:linear-gradient(135deg,var(--header-from),var(--header-to));border-bottom:1px solid var(--border);padding:24px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;transition:background .25s}
+    header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
+    header h1 span{color:var(--acc)}
+    .header-subtitle{color:var(--muted);font-size:13px;margin-top:3px}
+    .header-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .header-meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.7}
+    .header-meta strong{color:var(--text)}
+    .controls{display:flex;gap:8px}
+    .ctrl-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:background .15s,transform .1s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+    .ctrl-btn:hover{opacity:.85;transform:translateY(-1px)}
+    .back-btn{color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);transition:color .15s,border-color .15s;margin-bottom:10px}
+    .back-btn:hover{color:var(--text);border-color:var(--muted)}
+    main{padding:32px 40px;max-width:1400px;margin:0 auto}
+    .section-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .mb-32{margin-bottom:32px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;transition:background .25s,border-color .25s}
+    .card h3{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:16px}
+    .seg-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden;transition:background .25s}
+    .seg-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+    .seg-card .seg-emoji{font-size:24px;margin-bottom:8px;display:block}
+    .seg-card .seg-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px}
+    .seg-card .seg-count{font-size:26px;font-weight:800;line-height:1}
+    .seg-card .seg-pct{font-size:11px;color:var(--muted);margin-top:4px}
+    .seg-card .seg-action{font-size:10px;color:var(--muted);margin-top:8px;line-height:1.5;border-top:1px solid var(--track);padding-top:8px}
+    .insight-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;gap:14px;align-items:flex-start;transition:background .25s}
+    .insight-card h4{font-size:13px;font-weight:700;margin-bottom:5px}
+    .insight-card p{font-size:12px;color:var(--muted);line-height:1.65}
+    footer{margin-top:40px;padding:24px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    @media(max-width:900px){main{padding:20px}header{padding:20px}.grid-4,.grid-2{grid-template-columns:1fr 1fr}.header-right{align-items:flex-start}}
+    @media(max-width:600px){.grid-4,.grid-2{grid-template-columns:1fr}}
+    .conclusion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:4px}
+    .concl-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:0 12px 12px 0;padding:18px 20px;transition:background .25s}
+    .concl-icon{font-size:20px;margin-bottom:8px;display:block}
+    .concl-title{font-size:13px;font-weight:700;margin-bottom:6px}
+    .concl-body{font-size:12px;color:var(--muted);line-height:1.7}
+    .concl-highlight{color:var(--acc);font-weight:700}
+    .concl-highlight[data-tooltip]{position:relative;cursor:help;border-bottom:1px dotted currentColor}
+    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:240px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
+    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
+    .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
+    body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
+    body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:10px;margin-top:10px}
+    .badge-high{background:rgba(239,68,68,.15);color:#f87171}
+    .badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
+    .badge-low{background:rgba(16,185,129,.15);color:#10b981}
+    .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .next-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px}
+    .next-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+    .next-list{list-style:none;display:flex;flex-direction:column;gap:12px}
+    .next-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
+    .next-num{font-weight:700;font-size:11px;opacity:.7}
+    @media(max-width:700px){.next-grid{grid-template-columns:1fr}}
+  
+    /* SVG icon sizing */
+    .cmp-icon{display:flex;align-items:center;flex-shrink:0;margin-top:2px}
+    .cmp-icon svg{width:28px;height:28px;display:block}
+    .concl-icon svg{width:20px;height:20px;display:block}
+    .ri-icon svg{width:14px;height:14px;display:block}
+    .mtype-emoji svg{width:2em;height:2em;display:block;margin:0 auto}
+    .seg-emoji svg{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.2em}
+    .p-icon svg{width:1.5em;height:1.5em;display:block}
+    .insight-icon svg{width:1.5em;height:1.5em;display:block}
+    .ctrl-btn svg{width:13px;height:13px;flex-shrink:0}
+    .pitch-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;border-top:3px solid #f59e0b}
+    .pitch-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;gap:8px;color:#f59e0b}
+    .pitch-list{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .pitch-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
+    .pitch-num{font-weight:700;font-size:11px;opacity:.7;color:#f59e0b}
+    @media(max-width:700px){.pitch-list{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+<script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
+<div id="loading"><div class="spinner"></div><p><span class="t-th">กำลังวิเคราะห์ข้อมูล RFM…</span><span class="t-en">Analyzing RFM data…</span></p></div>
+
+<header>
+  <div>
+    <a class="back-btn" href="/">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+    <h1>RFM <span>Analysis</span></h1>
+    <div class="header-subtitle">
+      <span class="t-th">วิเคราะห์กลุ่มลูกค้าตาม Recency · Frequency · Monetary</span>
+      <span class="t-en">Customer Segmentation by Recency · Frequency · Monetary</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="controls">
+      <button class="ctrl-btn" onclick="toggleLang()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English</button>
+      <button class="ctrl-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light</button>
+      <button class="ctrl-btn" id="refresh-btn" onclick="refreshData()">
+        <span class="ri-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span><span class="ri-spin"></span>
+        <span class="lbl-normal"><span class="t-th">รีเฟรช</span><span class="t-en">Refresh</span></span>
+        <span class="lbl-loading"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></span>
+      </button>
+    </div>
+    <div class="header-meta">
+      <strong>Database: crm_lab</strong><br>
+      <span class="t-th">อัปเดตล่าสุด:</span><span class="t-en">Last updated:</span> <span id="last-updated">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Segment Cards -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">กลุ่มสมาชิก RFM · 8 Segments</span><span class="t-en">RFM Member Segments · 8 Groups</span></div>
+    <div class="grid-4">
+
+      <div class="seg-card" style="--c:#fbbf24" id="sc-champions">
+        <div class="seg-card::before"></div>
+        <style>#sc-champions::before{background:#fbbf24}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
+        <div class="seg-name"><span class="t-th">แชมเปี้ยน</span><span class="t-en">Champions</span></div>
+        <div class="seg-count" style="color:#fbbf24" id="n-champions">—</div>
+        <div class="seg-pct" id="p-champions">—</div>
+        <div class="seg-action">
+          <span class="t-th">R≥4, F≥4 · ใช้งาน + ซื้อบ่อย → ให้รางวัล & อัพเซลล์</span>
+          <span class="t-en">R≥4, F≥4 · Active buyers → Reward & upsell</span>
+        </div>
+      </div>
+
+      <div class="seg-card" id="sc-loyal">
+        <style>#sc-loyal::before{background:#10b981}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+        <div class="seg-name"><span class="t-th">ลูกค้าประจำ</span><span class="t-en">Loyal</span></div>
+        <div class="seg-count" style="color:#10b981" id="n-loyal">—</div>
+        <div class="seg-pct" id="p-loyal">—</div>
+        <div class="seg-action">
+          <span class="t-th">R≥3, F≥4 · ซื้อบ่อย → โปรแกรมความภักดี, ข้อเสนอพิเศษ</span>
+          <span class="t-en">R≥3, F≥4 · Frequent buyers → Loyalty perks</span>
+        </div>
+      </div>
+
+      <div class="seg-card" id="sc-potential">
+        <style>#sc-potential::before{background:#22d3ee}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        <div class="seg-name"><span class="t-th">ลูกค้าศักยภาพสูง</span><span class="t-en">Potential Loyalists</span></div>
+        <div class="seg-count" style="color:#22d3ee" id="n-potential">—</div>
+        <div class="seg-pct" id="p-potential">—</div>
+        <div class="seg-action">
+          <span class="t-th">R≥4, F=2-3 · ใหม่และเริ่มซื้อ → บ่มเพาะความภักดี</span>
+          <span class="t-en">R≥4, F=2-3 · New and buying → Nurture to loyal</span>
+        </div>
+      </div>
+
+      <div class="seg-card" id="sc-new">
+        <style>#sc-new::before{background:#818cf8}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+        <div class="seg-name"><span class="t-th">สมาชิกใหม่</span><span class="t-en">New Members</span></div>
+        <div class="seg-count" style="color:#818cf8" id="n-new">—</div>
+        <div class="seg-pct" id="p-new">—</div>
+        <div class="seg-action">
+          <span class="t-th">R≥4, F=1 · เพิ่งสมัคร ยังไม่ซื้อ → ข้อเสนอต้อนรับ</span>
+          <span class="t-en">R≥4, F=1 · Just joined, no purchase yet → Welcome offer</span>
+        </div>
+      </div>
+
+      <div class="seg-card" id="sc-needs">
+        <style>#sc-needs::before{background:#f59e0b}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+        <div class="seg-name"><span class="t-th">ต้องการความใส่ใจ</span><span class="t-en">Needs Attention</span></div>
+        <div class="seg-count" style="color:#f59e0b" id="n-needs">—</div>
+        <div class="seg-pct" id="p-needs">—</div>
+        <div class="seg-action">
+          <span class="t-th">R=3, F=2-3 · กลางๆ → กระตุ้นด้วยข้อเสนอเวลาจำกัด</span>
+          <span class="t-en">R=3, F=2-3 · Middle ground → Limited-time offer</span>
+        </div>
+      </div>
+
+      <div class="seg-card" id="sc-at-risk">
+        <style>#sc-at-risk::before{background:#f97316}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+        <div class="seg-name"><span class="t-th">กลุ่มเสี่ยง</span><span class="t-en">At Risk</span></div>
+        <div class="seg-count" style="color:#f97316" id="n-at-risk">—</div>
+        <div class="seg-pct" id="p-at-risk">—</div>
+        <div class="seg-action">
+          <span class="t-th">R≤2, F≥3 · เคยซื้อบ่อย แต่หายไป → แคมเปญดึงกลับ</span>
+          <span class="t-en">R≤2, F≥3 · Were frequent, now gone → Win-back</span>
+        </div>
+      </div>
+
+      <div class="seg-card" id="sc-cant-lose">
+        <style>#sc-cant-lose::before{background:#ef4444}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+        <div class="seg-name"><span class="t-th">ห้ามเสียเด็ดขาด</span><span class="t-en">Can't Lose Them</span></div>
+        <div class="seg-count" style="color:#ef4444" id="n-cant-lose">—</div>
+        <div class="seg-pct" id="p-cant-lose">—</div>
+        <div class="seg-action">
+          <span class="t-th">R=1, F≥4 · ผู้ใช้จ่ายสูงที่หายไป → ติดต่อส่วนตัวทันที</span>
+          <span class="t-en">R=1, F≥4 · Top spender, gone dark → Personal outreach now</span>
+        </div>
+      </div>
+
+      <div class="seg-card" id="sc-hibernating">
+        <style>#sc-hibernating::before{background:#64748b}</style>
+        <span class="seg-emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        <div class="seg-name"><span class="t-th">สมาชิกพักยาว</span><span class="t-en">Hibernating</span></div>
+        <div class="seg-count" style="color:#64748b" id="n-hibernating">—</div>
+        <div class="seg-pct" id="p-hibernating">—</div>
+        <div class="seg-action">
+          <span class="t-th">R≤2, F≤2 · ไม่ได้ใช้งานนาน → กระตุ้นกลับหรือยุติ</span>
+          <span class="t-en">R≤2, F≤2 · Long inactive → Re-engage or let go</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="grid-2 mb-32">
+    <div class="card">
+      <h3><span class="t-th">การกระจายตาม Recency (วันล่าสุดที่เข้าใช้)</span><span class="t-en">Recency Distribution (Days Since Last Login)</span></h3>
+      <div style="height:220px"><canvas id="recChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3><span class="t-th">การกระจายตาม Frequency (จำนวนครั้งที่เติมเงิน)</span><span class="t-en">Frequency Distribution (Top-up Count)</span></h3>
+      <div style="height:220px"><canvas id="freqChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">สรุป RFM · ภาพรวม</span><span class="t-en">RFM Summary</span></div>
+    <div class="grid-4">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;">
+        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;"><span class="t-th">สมาชิกทั้งหมดที่วิเคราะห์</span><span class="t-en">Members Analyzed</span></div>
+        <div style="font-size:28px;font-weight:800;color:var(--acc)" id="s-total">—</div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;">
+        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;"><span class="t-th">Recency เฉลี่ย</span><span class="t-en">Avg Recency</span></div>
+        <div style="font-size:28px;font-weight:800;color:var(--acc)" id="s-rec">—</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;"><span class="t-th">วันนับจากล่าสุด</span><span class="t-en">days since last login</span></div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;">
+        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;"><span class="t-th">สมาชิกที่เติมเงิน ≥ 1 ครั้ง</span><span class="t-en">Members with ≥ 1 Purchase</span></div>
+        <div style="font-size:28px;font-weight:800;color:#10b981" id="s-buyers">—</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;" id="s-buyers-pct">—</div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;">
+        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;"><span class="t-th">โอกาสสูงสุด</span><span class="t-en">Biggest Opportunity</span></div>
+        <div style="font-size:16px;font-weight:800;color:#ef4444;line-height:1.3;margin-top:4px;" id="s-opportunity">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CONCLUSION ══ -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">สรุปผลและข้อเสนอแนะ</span>
+      <span class="t-en">Summary & Recommendations</span>
+    </div>
+    <div class="conclusion-grid" id="conclusion"></div>
+  </div>
+
+  <!-- Why RFM -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ทำไมต้องใช้ RFM · การตัดสินใจเชิงกลยุทธ์</span><span class="t-en">Why RFM · Strategic Decision-Making</span></div>
+    <div style="background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:12px;padding:28px;margin-bottom:20px;">
+      <div style="font-size:17px;font-weight:700;line-height:1.5;margin-bottom:14px;">
+        <span class="t-th">"ลูกค้าทุกคนไม่เท่ากัน — RFM บอกว่าใครคือใคร"</span>
+        <span class="t-en">"Not all customers are equal. RFM tells you exactly who is who."</span>
+      </div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8;max-width:800px;">
+        <span class="t-th">การส่ง LINE message แบบ mass blast ให้สมาชิก 1.4 ล้านคนเหมือนกันทุกคน คือการเสียเงินและทำลาย engagement RFM แบ่งสมาชิกออกเป็นกลุ่มตามพฤติกรรมจริง — ใครซื้อเมื่อไหร่ บ่อยแค่ไหน เยอะแค่ไหน ทำให้ทีม marketing รู้ว่าต้องส่งข้อความอะไร ให้ใคร ในเวลาไหน</span>
+        <span class="t-en">Blasting the same LINE message to 1.4M members wastes budget and destroys engagement. RFM segments members by real behavior — when they last came, how often they buy, how much they spend. Marketing then knows what message to send, to whom, and when.</span>
+      </p>
+      <p style="font-size:12px;color:var(--muted);line-height:1.75;max-width:800px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+        <span class="t-th"><strong style="color:var(--acc);">ข้อมูล:</strong> ลูกค้าที่ซื้อซ้ำ = 21% ของฐานสมาชิก แต่สร้าง 44% ของรายได้ และ 46% ของออเดอร์ทั้งหมด (Klaviyo 2025) — แคมเปญที่แบ่งกลุ่มได้สร้างรายได้มากกว่าแคมเปญทั่วไปถึง 760% (Campaign Monitor)</span>
+        <span class="t-en"><strong style="color:var(--acc);">Data:</strong> Repeat customers = 21% of the member base, yet generate 44% of revenue and 46% of all orders (Klaviyo 2025). Segmented campaigns generate 760% more revenue than generic ones (Campaign Monitor).</span>
+      </p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+        <h4><span class="t-th">ปรับแต่งเฉพาะบุคคลได้ทันที</span><span class="t-en">Instant Personalization</span></h4>
+        <p><span class="t-th">แชมเปี้ยน ได้รับ VIP offer, กลุ่มเสี่ยง ได้รับ win-back, New ได้รับ welcome bonus — แต่ละกลุ่มได้ข้อความที่ตรงความต้องการ ไม่ใช่ spam เดียวกัน</span><span class="t-en">Champions get VIP offers. At Risk get win-back. New get welcome bonuses. Each group gets the right message — not the same spam.</span></p>
+      </div>
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <h4><span class="t-th">ใช้งบให้คุ้มค่า</span><span class="t-en">Maximize Budget ROI</span></h4>
+        <p><span class="t-th">ลงทุนกับ แชมเปี้ยน และ Loyal มากกว่า สมาชิกพักยาว เพราะ ROI ต่างกันมาก การรู้ขนาดแต่ละกลุ่มช่วยจัดสรรงบ campaign ได้อย่างแม่นยำ</span><span class="t-en">Invest more in Champions and Loyal than Hibernating — the ROI gap is massive. Knowing segment sizes lets you allocate campaign budget with precision.</span></p>
+      </div>
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+        <h4><span class="t-th">วัดผล campaign ได้ชัด</span><span class="t-en">Measurable Campaign Results</span></h4>
+        <p><span class="t-th">หลังส่ง campaign ดูว่ากลุ่ม กลุ่มเสี่ยง ย้ายมาอยู่ Loyal เพิ่มขึ้นกี่คน กลุ่ม สมาชิกพักยาว ที่ทำ re-engagement campaign กลับมา active กี่ % — วัดผลได้จริง</span><span class="t-en">After a campaign, track how many At Risk members moved to Loyal. How many Hibernating came back after re-engagement. Real, segment-level measurement.</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NEXT STEPS ══ -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
+      <span class="t-en">Next Steps · Developer & Sales Team</span>
+    </div>
+    <div class="next-grid">
+      <div class="next-card" style="border-top:3px solid #818cf8">
+        <div class="next-label" style="color:#818cf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Developer</div>
+        <ul class="next-list">
+          <li><span class="next-num" style="color:#818cf8">01</span><span><span class="t-th">ทำให้การอัพเดตกลุ่มเป็นอัตโนมัติรายสัปดาห์: รัน RFM scoring ทุกวันจันทร์ แล้วส่งรายงานว่าสมาชิกย้ายกลุ่มไปไหนบ้าง</span><span class="t-en">Automate weekly segment refresh: run RFM scoring every Monday and push a diff report showing which members moved between segments.</span></span></li>
+          <li><span class="next-num" style="color:#818cf8">02</span><span><span class="t-th">เพิ่ม predicted next-purchase date ต่อสมาชิก โดยใช้ purchase frequency pattern ที่มีในระบบ</span><span class="t-en">Add predicted next-purchase date per member using existing purchase frequency patterns.</span></span></li>
+          <li><span class="next-num" style="color:#818cf8">03</span><span><span class="t-th">Export segment lists (แชมเปี้ยน, At-Risk) เป็น CSV/API สำหรับให้ทีม LINE broadcast targeting ดึงไปใช้โดยตรง</span><span class="t-en">Export Champions and At-Risk segment lists as CSV/API for the LINE broadcast team to use directly.</span></span></li>
+        </ul>
+      </div>
+      <div class="next-card" style="border-top:3px solid #10b981">
+        <div class="next-label" style="color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Sales Team</div>
+        <ul class="next-list">
+          <li><span class="next-num" style="color:#10b981">01</span><span><span class="t-th">แชมเปี้ยน ตอนนี้ → ส่ง VIP exclusive offer สัปดาห์นี้ ก่อนที่พวกเขาจะเลื่อนไปอยู่ At-Risk</span><span class="t-en">Champions now → send a VIP exclusive offer this week before they drift into the At-Risk group.</span></span></li>
+          <li><span class="next-num" style="color:#10b981">02</span><span><span class="t-th">At-Risk + ห้ามเสียเด็ดขาด → win-back offer ด่วน (bonus points, cashback) — กลุ่มนี้เคย Loyal มาก่อน re-engage ได้ง่ายกว่าหาสมาชิกใหม่ 5x</span><span class="t-en">At-Risk + Can't Lose Them → urgent win-back offer (bonus points, cashback) — these were once loyal; re-engaging them costs 5x less than new acquisition.</span></span></li>
+          <li><span class="next-num" style="color:#10b981">03</span><span><span class="t-th">สมาชิกใหม่ → trigger welcome onboarding ภายใน 48 ชั่วโมงหลังจากซื้อครั้งแรก — ช่วง 48h แรกคือ window ที่ engagement สูงที่สุด</span><span class="t-en">New Members → trigger welcome onboarding within 48 hours of first purchase — the first 48h window has the highest engagement rate.</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Campaign Suggestions ── -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">แคมเปญที่แนะนำสำหรับลูกค้า · จาก RFM Analysis</span>
+      <span class="t-en">Client Campaign Recommendations · RFM Segment Playbook</span>
+    </div>
+    <div>
+      <div class="cmp-card">
+        <div class="cmp-header">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div>
+            <div class="cmp-name"><span class="t-th">รักษาสมาชิก Champions · VIP Program</span><span class="t-en">Champions Retention · VIP Program</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อ: กลุ่ม Champions — ซื้อบ่อย + มูลค่าสูง + ล่าสุด</span><span class="t-en">Trigger: Champions segment — high frequency, high value, recent purchase</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High ROI</span></span>
+        </div>
+        <div class="cmp-desc"><span class="t-th">แชมเปี้ยน คือ asset ที่แพงที่สุดที่จะหาใหม่ — ส่ง VIP recognition message + exclusive early access ก่อน campaign ทั่วไป 24 ชั่วโมง บวก tier renewal reminder ก่อน expire 30 วัน ใช้ภาษา "ลูกค้า VIP ของเรา" เพื่อ trigger หน้า (face/status) ที่สำคัญต่อผู้บริโภคไทย</span><span class="t-en">Champions are your most expensive to replace — send VIP recognition + exclusive early access 24 hours before general campaigns, plus tier renewal reminders 30 days before expiry. Use "ลูกค้า VIP ของเรา" framing to trigger Thai status/face (หน้า) sensitivity. Retention is 7x cheaper than acquisition.</span></div>
+        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE OA · Personal</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> รายเดือน / Monthly</span></div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-header">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div>
+            <div class="cmp-name"><span class="t-th">แคมเปญดึงลูกค้ากลับ</span><span class="t-en">Win-Back Campaign</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อ: กลุ่มเสี่ยง + กลุ่มห้ามเสีย</span><span class="t-en">Trigger: At-Risk and Can't Lose drop in recency</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
+        </div>
+        <div class="cmp-desc"><span class="t-th">กลุ่ม At-Risk + Can't Lose เคยเป็น Loyal มาก่อน — ใช้หลัก บุญคุณ ดำเนินตามลำดับ: <strong>วัน 45–60:</strong> "เราคิดถึงคุณ" + ส่วนลด 10% ไม่กดดัน · <strong>วัน 61–90:</strong> 15–20% หรือของแถมฟรี · <strong>วัน 91–180:</strong> ข้อเสนอสุดท้าย + แบบสอบถาม exit · <strong>180+ วัน:</strong> ย้ายไปรายการ inactive ไม่ส่งอีก LINE OA open rate 60–80% ดีกว่า email 4 เท่า win-back campaign ให้ ROI 3–5 เท่า เมื่อแบ่งกลุ่มถูกต้อง</span><span class="t-en">At-Risk + Can't Lose were once loyal — follow the tiered sequence: <strong>Day 45–60:</strong> "We miss you" + 10% soft offer, no urgency · <strong>Day 61–90:</strong> 15–20% or free gift · <strong>Day 91–180:</strong> Final best offer + exit survey · <strong>Day 180+:</strong> Move to inactive, suppress from active list. LINE OA 60–80% open rate — 4x better than email. Win-back campaigns deliver 3–5x ROI with proper segmentation.</span></div>
+        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE · Push</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ภายใน 7 วัน / Within 7 days</span></div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-header">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+          <div>
+            <div class="cmp-name"><span class="t-th">บรอดแคสต์กระตุ้นสมาชิก</span><span class="t-en">Reactivation Blast</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อ: สมาชิกพักยาว (ไม่ได้ใช้งาน 90+ วัน)</span><span class="t-en">Trigger: Hibernating members (90+ days inactive)</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium</span></span>
+        </div>
+        <div class="cmp-desc"><span class="t-th">ส่ง LINE broadcast ช่วง 19:00–21:00 (peak open time ของผู้ใช้ไทย) "เราคิดถึงพี่นะคะ" พร้อม exclusive offer ที่ expire ใน 7 วัน กลุ่ม สมาชิกพักยาว ใหญ่ — แค่ 5% conversion ก็ ROI คุ้ม ไม่ต้องซื้อ paid ads</span><span class="t-en">Send LINE broadcast at 7–9 PM — peak open time for Thai users. Lead with "We really miss you" + exclusive offer expiring in 7 days. The Hibernating pool is large — even 5% conversion delivers strong ROI. No paid ads needed.</span></div>
+        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE Broadcast</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> รายไตรมาส / Quarterly</span></div>
+      </div>
+      <div class="cmp-card">
+        <div class="cmp-header">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.28M14 8.5c-1.5 1.5-2.5 3.17-2.5 5C11.5 16 13 18 15 18.5 17 19 19 18 20 17c1.5-1.5 2.5-4 2-7-2.5 0-5.5 1-7 3.5"/></svg></span>
+          <div>
+            <div class="cmp-name"><span class="t-th">ชุดข้อความต้อนรับ</span><span class="t-en">Welcome Sequence</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อ: สมาชิกใหม่ (30 วันแรก)</span><span class="t-en">Trigger: New members (first 30 days)</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">แนะนำ</span><span class="t-en">Recommended</span></span>
+        </div>
+        <div class="cmp-desc"><span class="t-th">3 ข้อความ: ต้อนรับ → proof ว่าคุ้มค่า → incentive ซื้อครั้งแรก ป้องกัน early churn ได้ดีที่สุด</span><span class="t-en">3-message sequence: welcome → value proof → first-purchase incentive. Best tool for preventing early churn.</span></div>
+        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE OA</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> D+1, D+7, D+30</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Sales Pitch Talking Points ── -->
+  <div class="mb-32">
+    <div class="pitch-card">
+      <div class="pitch-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span class="t-th">จุดนำเสนอสำคัญ · RFM ต่อลูกค้า</span><span class="t-en">Key Talking Points · RFM Segment Scripts</span></div>
+      <ul class="pitch-list">
+        <li><span class="pitch-num">01</span><span><span class="t-th">แชมเปี้ยน — "ร้านของคุณอยู่ใน Top 15% ของ quarter นี้ คุณจะเป็นคนแรกที่รู้เกี่ยวกับ [product ใหม่/สิทธิพิเศษ] คุณได้รับสิทธิ์ก่อนใคร"</span><span class="t-en">Champions — "Your store is in our top 15% this quarter. You'll be first to know about [new product / exclusive]. You've earned priority access."</span></span></li>
+        <li><span class="pitch-num">02</span><span><span class="t-th">Loyal แต่ frequency ลด — "สังเกตว่าออเดอร์ [product] ของคุณเปลี่ยนไป — ก่อนหน้านี้ order ทุกเดือน ออเดอร์สุดท้ายผ่านมา 3 เดือนแล้ว มีอะไรเปลี่ยนแปลงไหมครับ?"</span><span class="t-en">Loyal, declining frequency — "Khun [Name], I noticed your order frequency has shifted — you used to order monthly, last order was 3 months ago. Has something changed?"</span></span></li>
+        <li><span class="pitch-num">03</span><span><span class="t-th">กลุ่มเสี่ยง — "ผ่านมา [X เดือน] แล้วนับจากออเดอร์สุดท้าย ผมมาด้วยตัวเองเพื่อเข้าใจว่าเกิดอะไรขึ้น ถ้าเป็นเรื่อง product เราแก้ได้ ถ้าเรื่องราคา ผมมีช่องทางช่วยได้"</span><span class="t-en">At-Risk — "Khun [Name], it's been about [X months] since your last order. I came personally to understand what changed. If it's a product issue, we can solve it. If it's pricing, I have room to work."</span></span></li>
+        <li><span class="pitch-num">04</span><span><span class="t-th">สมาชิกใหม่ — "ดูออเดอร์ก่อนมา ใน 12 เดือนที่ผ่านมา คุณสั่ง [category A] สม่ำเสมอ แต่ [category B] สั่งแค่ 2 ครั้งแล้วไม่ได้กลับมา ปัญหาคือ product ไม่ขึ้น หรือ timing / ราคา?"</span><span class="t-en">New/Potential — "I pulled your account before coming in. Over 12 months, you've ordered [A] consistently, but [B] twice without reordering. Was the product not moving, or a timing/pricing issue?"</span></span></li>
+        <li><span class="pitch-num">05</span><span><span class="t-th">เปิด pitch ด้วย segment size — "ในกลุ่มสมาชิกของคุณ 21% สร้างรายได้ 44% ทั้งหมด — RFM บอกว่าคนเหล่านั้นคือใคร และเราสื่อสารกับพวกเขาอย่างไร"</span><span class="t-en">Open with segment size — "21% of your members generate 44% of all revenue. RFM tells you exactly who they are and how to communicate with each group."</span></span></li>
+        <li><span class="pitch-num">06</span><span><span class="t-th">ปิด pitch — "ถ้าเรารู้ว่าลูกค้าคนไหนกำลังจะหายไปก่อน 60 วัน แทนที่จะรู้ตอนตัวเลขรายเดือนตก — นั่นหมายถึงอะไรกับการตัดสินใจของทีมขาย?"</span><span class="t-en">Close — "If you knew which customers were about to go quiet 60 days before it showed up in monthly numbers — what would that mean for your sales team's decisions?"</span></span></li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div>crm_lab · RFM Analysis · <span class="t-th">สร้างโดย</span><span class="t-en">by</span> John Oracle</div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <span>Data: Jul 2019 – Apr 2026</span>
+    <a href="/index.html" style="color:var(--acc);text-decoration:none;font-weight:600;">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+  </div>
+</footer>
+
+<script>
+  const el = id => document.getElementById(id);
+  const fmt = n => Number(n).toLocaleString();
+  const pct = (n,d) => (n/d*100).toFixed(1)+'%';
+  let lang = localStorage.getItem('crm_lang') || 'th', dark = localStorage.getItem('crm_theme') !== 'light';
+  document.body.classList.toggle('lang-en', lang === 'en');
+  document.querySelector('[onclick="toggleLang()"]').innerHTML = lang === 'th' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> ภาษาไทย';
+  document.querySelector('[onclick="toggleTheme()"]').innerHTML = dark ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Dark';
+
+  function toggleLang(){lang=lang==='th'?'en':'th';localStorage.setItem('crm_lang',lang);document.body.classList.toggle('lang-en',lang==='en');document.querySelector('[onclick="toggleLang()"]').innerHTML = lang === 'th' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> ภาษาไทย'}
+  function toggleTheme(){dark=!dark;localStorage.setItem('crm_theme',dark?'dark':'light');document.body.classList.toggle('light',!dark);document.querySelector('[onclick="toggleTheme()"]').innerHTML = dark ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Dark';updateChartsTheme(!dark)}
+
+  function updateChartsTheme(isLight){
+    const g=isLight?'rgba(0,0,0,.06)':'rgba(255,255,255,.06)';
+    const t=isLight?'#64748b':'#8892a4';
+    Chart.defaults.color=t;
+    [recChart,freqChart].forEach(c=>{if(!c)return;c.options.scales.x.grid.color=g;c.options.scales.y.grid.color=g;c.update('none')});
+  }
+
+  Chart.defaults.color='#8892a4';
+  Chart.defaults.font.family="'Segoe UI','Noto Sans Thai',Arial,sans-serif";
+
+  const recChart = new Chart(el('recChart'),{
+    type:'bar',
+    data:{
+      labels:['≤7d','8-30d','31-90d','91-180d','181-365d','>365d'],
+      datasets:[{data:[0,0,0,0,0,0],backgroundColor:['#10b981','#22d3ee','#f59e0b','#f97316','#ef4444','#64748b'],borderRadius:6,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(255,255,255,.04)'},border:{color:'transparent'}},
+              y:{grid:{color:'rgba(255,255,255,.06)'},border:{color:'transparent'},ticks:{callback:v=>v>=1000?(v/1000).toFixed(0)+'K':v}}}}
+  });
+
+  const freqChart = new Chart(el('freqChart'),{
+    type:'bar',
+    data:{
+      labels:['0 (ไม่เคยซื้อ / Never)','1 ครั้ง','2 ครั้ง','3-5 ครั้ง','5+ ครั้ง'],
+      datasets:[{data:[0,0,0,0,0],backgroundColor:['#64748b','#22d3ee','#f59e0b','#10b981','#fbbf24'],borderRadius:6,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(255,255,255,.04)'},border:{color:'transparent'},ticks:{maxRotation:30}},
+              y:{grid:{color:'rgba(255,255,255,.06)'},border:{color:'transparent'},ticks:{callback:v=>v>=1000?(v/1000).toFixed(0)+'K':v}}}}
+  });
+
+  function populate(d){
+    const s=d.segments, total=Number(s.total);
+    const seg=(id,key)=>{
+      const n=Number(s[key]);
+      el('n-'+id).textContent=fmt(n);
+      el('p-'+id).textContent=pct(n,total)+' of total';
+    };
+    seg('champions','champions'); seg('loyal','loyal'); seg('potential','potential');
+    seg('new','new_members'); seg('needs','needs_attention'); seg('at-risk','at_risk');
+    seg('cant-lose','cant_lose'); seg('hibernating','hibernating');
+
+    el('s-total').textContent=fmt(total);
+    el('s-rec').textContent=fmt(s.avg_recency_days);
+    const buyersEst=Number(s.champions)+Number(s.loyal)+Number(s.potential)+Number(s.at_risk)+Number(s.cant_lose);
+    el('s-buyers').textContent=fmt(buyersEst);
+    el('s-buyers-pct').textContent=pct(buyersEst,total)+' of all members';
+    const dormant=Number(s.hibernating);
+    el('s-opportunity').innerHTML=`<span class="t-th">${fmt(dormant)} คน สมาชิกพักยาว รอ re-engage</span><span class="t-en">${fmt(dormant)} Hibernating members to re-engage</span>`;
+
+    const r=d.recency_dist;
+    recChart.data.datasets[0].data=[r.d7,r.d30,r.d90,r.d180,r.d365,r.d365plus];
+    recChart.update();
+
+    const f=d.freq_dist;
+    freqChart.data.datasets[0].data=[f.f0,f.f1,f.f2,f.f3_5,f.f5plus];
+    freqChart.update();
+
+    // Conclusion
+    const champN=Number(s.champions),atRiskN=Number(s.at_risk),cantLoseN=Number(s.cant_lose),hibernatingN=Number(s.hibernating);
+    const urgentN=atRiskN+cantLoseN;
+    el('conclusion').innerHTML=`
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
+        <div class="concl-title"><span class="t-th">แชมเปี้ยน: <span class="concl-highlight" data-tooltip="RFM: Recency score ≥ 4 AND Frequency score ≥ 4\nR-score: 5 = active ≤ 30d, 4 = ≤ 90d\nF-score: 5 = ≥ 5 tx, 4 = 3–4 tx">${fmt(champN)}</span> คน → ปกป้องกลุ่มนี้ก่อน</span><span class="t-en">Champions: <span class="concl-highlight" data-tooltip="RFM: Recency score ≥ 4 AND Frequency score ≥ 4\nR-score: 5 = active ≤ 30d, 4 = ≤ 90d\nF-score: 5 = ≥ 5 tx, 4 = 3–4 tx">${fmt(champN)}</span> → Protect This Group First</span></div>
+        <div class="concl-body"><span class="t-th">กลุ่ม แชมเปี้ยน ซื้อบ่อยและล่าสุดที่สุด ถ้า churn ROI หายทันที ส่ง VIP exclusive offer ก่อนที่พวกเขาจะกลายเป็น At-Risk</span><span class="t-en">Champions buy most recently and most often. If they churn, ROI drops fast. Send a VIP exclusive offer before they drift to At-Risk.</span></div>
+        <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+        <div class="concl-title"><span class="t-th">กลุ่มเสี่ยง + ห้ามเสีย: <span class="concl-highlight" data-tooltip="at_risk (r ≤ 2, f ≥ 3): high-freq going silent\n+ cant_lose (r = 1, f ≥ 4): most loyal, now gone\nat_risk + cant_lose combined">${fmt(urgentN)}</span> คน → Win-back ด่วน</span><span class="t-en">At-Risk + Can't Lose: <span class="concl-highlight" data-tooltip="at_risk (r ≤ 2, f ≥ 3): high-freq going silent\n+ cant_lose (r = 1, f ≥ 4): most loyal, now gone\nat_risk + cant_lose combined">${fmt(urgentN)}</span> → Win-Back Now</span></div>
+        <div class="concl-body"><span class="t-th">กลุ่มนี้เคยเป็นลูกค้าประจำมาก่อน การกระตุ้นกลับถูกกว่าหาสมาชิกใหม่ 5-10 เท่า ออก win-back offer (bonus coins, cashback) ภายใน 7 วัน</span><span class="t-en">These were once loyal. Re-engaging costs 5-10x less than new acquisition. Launch a win-back offer (bonus coins, cashback) within 7 days.</span></div>
+        <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        <div class="concl-title"><span class="t-th">สมาชิกพักยาว: <span class="concl-highlight" data-tooltip="RFM: Recency score ≤ 2 AND Frequency score ≤ 2\nLow recency: last login > 180 days\nLow frequency: ≤ 2 lifetime transactions">${fmt(hibernatingN)}</span> คน → Re-engagement Pool</span><span class="t-en">Hibernating: <span class="concl-highlight" data-tooltip="RFM: Recency score ≤ 2 AND Frequency score ≤ 2\nLow recency: last login > 180 days\nLow frequency: ≤ 2 lifetime transactions">${fmt(hibernatingN)}</span> → Re-engagement Pool</span></div>
+        <div class="concl-body"><span class="t-th">ยังไม่หายไปจากระบบ — ลอง low-cost LINE broadcast หรือ push notification แม้ convert แค่ 5% ก็ยังคุ้มค่า</span><span class="t-en">Not gone yet — try a low-cost LINE blast or push notification. Even 5% conversion on this pool is high ROI.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
+        <div class="concl-title"><span class="t-th">แนวทาง: แคมเปญตามกลุ่มสมาชิก</span><span class="t-en">Action: Segment-Specific Campaigns</span></div>
+        <div class="concl-body"><span class="t-th">ห้าม mass blast เหมือนกันทุกคน — แชมเปี้ยน ต้องการ exclusivity, New ต้องการ welcome bonus, สมาชิกพักยาว ต้องการ "กลับมาเถอะ" offer</span><span class="t-en">Never mass-blast all segments identically — Champions need exclusivity, New need welcome bonuses, Hibernating need a "come back" offer.</span></div>
+        <span class="concl-badge badge-low"><span class="t-th">แนวทาง</span><span class="t-en">Strategy</span></span>
+      </div>
+    `;
+    el('last-updated').textContent=new Date(d.updated_at).toLocaleString(lang==='th'?'th-TH':'en-GB');
+    el('loading').classList.add('hide');
+    setTimeout(()=>el('loading').style.display='none',400);
+  }
+
+  async function loadData(fresh=false){
+    try{
+      const res=await fetch(fresh?'/api/rfm?refresh=1':'/api/rfm');
+      if(!res.ok)throw new Error(res.statusText);
+      populate(await res.json());
+    }catch(err){el('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}
+  }
+
+  async function refreshData(){
+    const btn=el('refresh-btn');btn.disabled=true;btn.classList.add('btn-refreshing');
+    el('loading').style.display='flex';el('loading').classList.remove('hide');
+    await loadData(true);btn.disabled=false;btn.classList.remove('btn-refreshing');
+  }
+
+  loadData();
+</script>
+</body>
+</html>

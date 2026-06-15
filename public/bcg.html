@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>BCG Matrix — crm_lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#0f1117;--card:#1a1d27;--border:#2a2d3e;--text:#e2e8f0;--muted:#8892a4;--track:rgba(255,255,255,.05);--header-from:#001a0d;--header-to:#0f172a;--acc:#10b981;--acc2:#34d399}
+    body.light{--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--track:rgba(0,0,0,.06);--header-from:#d1fae5;--header-to:#ecfdf5}
+    .t-en{display:none}.t-th{display:inline}
+    body.lang-en .t-th{display:none}body.lang-en .t-en{display:inline}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Noto Sans Thai',Arial,sans-serif;font-size:14px;line-height:1.6;transition:background .25s,color .25s}
+    #loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity .4s}
+    #loading.hide{opacity:0;pointer-events:none}
+    .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading p{color:var(--muted);font-size:13px}
+    .ri-spin{display:none;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+    .btn-refreshing .ri-icon{display:none}.btn-refreshing .ri-spin{display:block}
+    .btn-refreshing .lbl-normal{display:none}.btn-refreshing .lbl-loading{display:inline}
+    .lbl-loading{display:none}.ctrl-btn:disabled{opacity:.55;cursor:not-allowed}
+    header{background:linear-gradient(135deg,var(--header-from),var(--header-to));border-bottom:1px solid var(--border);padding:24px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;transition:background .25s}
+    header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
+    header h1 span{color:var(--acc)}
+    .header-subtitle{color:var(--muted);font-size:13px;margin-top:3px}
+    .header-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .header-meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.7}
+    .header-meta strong{color:var(--text)}
+    .controls{display:flex;gap:8px}
+    .ctrl-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:background .15s,transform .1s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+    .ctrl-btn:hover{opacity:.85;transform:translateY(-1px)}
+    .back-btn{color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);transition:color .15s,border-color .15s;margin-bottom:10px}
+    .back-btn:hover{color:var(--text);border-color:var(--muted)}
+    main{padding:32px 40px;max-width:1400px;margin:0 auto}
+    .section-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .mb-32{margin-bottom:32px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;transition:background .25s}
+    .card h3{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:16px}
+    .q-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+    .q-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:12px 12px 0 0}
+    .q-card .q-count{font-size:36px;font-weight:800;line-height:1}
+    .q-card .q-name{font-size:13px;font-weight:700;margin-bottom:4px}
+    .q-card .q-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px}
+    .shop-list{list-style:none}
+    .shop-list li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--track);font-size:12px}
+    .shop-list li:last-child{border-bottom:none}
+    .shop-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
+    .insight-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;display:flex;gap:14px;align-items:flex-start;transition:background .25s}
+    .insight-card h4{font-size:13px;font-weight:700;margin-bottom:5px}
+    .insight-card p{font-size:12px;color:var(--muted);line-height:1.65}
+    
+    /* ── Campaign Cards (Detailed) ── */
+    .campaign-grid{display:flex;flex-direction:column;gap:20px;margin-top:4px}
+    .cmp-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:background .25s}
+    .cmp-head{display:flex;align-items:flex-start;gap:14px;padding:20px 24px 18px;border-bottom:1px solid var(--border)}
+    .cmp-icon{font-size:26px;flex-shrink:0;line-height:1;margin-top:2px}
+    .cmp-titles{flex:1}
+    .cmp-name{font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px;line-height:1.3}
+    .cmp-trigger{font-size:12px;color:var(--muted);font-weight:500}
+    .cmp-badge{flex-shrink:0;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:4px 10px;border-radius:10px;margin-top:2px}
+    .cmp-badge-high{background:rgba(239,68,68,.15);color:#f87171}
+    .cmp-badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
+    .cmp-badge-low{background:rgba(16,185,129,.15);color:#10b981}
+    .cmp-body{padding:18px 24px;display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:start}
+    .cmp-desc{font-size:13px;color:var(--muted);line-height:1.78}
+    .cmp-steps{display:flex;flex-direction:column;gap:12px}
+    .cmp-step{display:flex;gap:10px;align-items:flex-start}
+    .cmp-sn{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.07);color:var(--acc);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+    .cmp-st{flex:1}
+    .cmp-st-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px}
+    .cmp-st-sub{font-size:11px;color:var(--muted);line-height:1.55}
+    .preset-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+    .preset-btn{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .2s;letter-spacing:.3px}
+    .preset-btn.active{background:var(--acc);border-color:var(--acc);color:#fff}
+    .preset-btn:hover:not(.active){border-color:var(--acc);color:var(--acc)}
+    .cmp-foot{display:flex;gap:24px;padding:12px 24px;background:var(--track);border-top:1px solid var(--border);flex-wrap:wrap}
+    .cmp-fi{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+    .cmp-fi strong{color:var(--text);font-weight:600}
+    @media(max-width:800px){.cmp-body{grid-template-columns:1fr}}
+    footer{margin-top:40px;padding:24px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    @media(max-width:900px){main{padding:20px}header{padding:20px}.grid-4,.grid-2{grid-template-columns:1fr 1fr}.header-right{align-items:flex-start}}
+    @media(max-width:600px){.grid-4,.grid-2{grid-template-columns:1fr}}
+    .conclusion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:4px}
+    .concl-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:0 12px 12px 0;padding:18px 20px;transition:background .25s}
+    .concl-icon{font-size:20px;margin-bottom:8px;display:block}
+    .concl-title{font-size:13px;font-weight:700;margin-bottom:6px}
+    .concl-body{font-size:12px;color:var(--muted);line-height:1.7}
+    .concl-highlight{color:var(--acc);font-weight:700}
+    .concl-highlight[data-tooltip]{position:relative;cursor:help;border-bottom:1px dotted currentColor}
+    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:240px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
+    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
+    .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
+    body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
+    body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:10px;margin-top:10px}
+    .badge-high{background:rgba(239,68,68,.15);color:#f87171}
+    .badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
+    .badge-low{background:rgba(16,185,129,.15);color:#10b981}
+  
+    /* SVG icon sizing */
+    .cmp-icon{display:flex;align-items:center;flex-shrink:0;margin-top:2px}
+    .cmp-icon svg{width:28px;height:28px;display:block}
+    .concl-icon svg{width:20px;height:20px;display:block}
+    .ri-icon svg{width:14px;height:14px;display:block}
+    .mtype-emoji svg{width:2em;height:2em;display:block;margin:0 auto}
+    .seg-emoji svg{width:1.5em;height:1.5em;display:inline-block;vertical-align:-.2em}
+    .p-icon svg{width:1.5em;height:1.5em;display:block}
+    .insight-icon svg{width:1.5em;height:1.5em;display:block}
+    .ctrl-btn svg{width:13px;height:13px;flex-shrink:0}
+        .pitch-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;border-top:3px solid #f59e0b}
+    .pitch-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;gap:8px;color:#f59e0b}
+    .pitch-list{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .pitch-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
+    .pitch-num{font-weight:700;font-size:11px;opacity:.7;color:#f59e0b}
+    @media(max-width:700px){.pitch-list{grid-template-columns:1fr}}
+    /* quadrant card accent colors */
+    #qc-star,.qa-star{background:rgba(251,191,36,.13);border-color:rgba(251,191,36,.45);border-top:3px solid #fbbf24}
+    #qc-cash,.qa-cash{background:rgba(16,185,129,.13);border-color:rgba(16,185,129,.45);border-top:3px solid #10b981}
+    #qc-quest,.qa-quest{background:rgba(34,211,238,.13);border-color:rgba(34,211,238,.45);border-top:3px solid #22d3ee}
+    #qc-dog,.qa-dog{background:rgba(100,116,139,.15);border-color:rgba(100,116,139,.45);border-top:3px solid #64748b}
+    body.light #qc-star,body.light .qa-star{background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.4)}
+    body.light #qc-cash,body.light .qa-cash{background:rgba(16,185,129,.09);border-color:rgba(16,185,129,.4)}
+    body.light #qc-quest,body.light .qa-quest{background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.4)}
+    body.light #qc-dog,body.light .qa-dog{background:rgba(100,116,139,.09);border-color:rgba(100,116,139,.4)}
+    /* carousel navigation */
+    .cmp-group-nav{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:7px 20px;background:var(--track);border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px}
+    .cmp-nav-btn{background:none;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;width:28px;height:28px;font-size:18px;font-weight:300;display:flex;align-items:center;justify-content:center;transition:border-color .15s,color .15s,background .15s;padding:0;font-family:inherit;line-height:1;flex-shrink:0}
+    .cmp-nav-btn:hover{border-color:var(--acc);color:var(--acc);background:rgba(16,185,129,.07)}
+    .cmp-slide-pos{font-size:11px;font-weight:700;color:var(--muted);min-width:38px;text-align:center;letter-spacing:.5px}
+    .cmp-qlabel{font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;padding:7px 16px 5px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+<script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
+<div id="loading"><div class="spinner"></div><p><span class="t-th">กำลังวิเคราะห์ร้านค้า…</span><span class="t-en">Analyzing shops…</span></p></div>
+
+<header>
+  <div>
+    <a class="back-btn" href="/">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+    <h1>BCG <span>Matrix</span></h1>
+    <div class="header-subtitle">
+      <span class="t-th">วิเคราะห์ประสิทธิภาพร้านค้า · ดาวรุ่ง · Cash Cow · Question Mark · Dog</span>
+      <span class="t-en">Shop Performance Matrix · Stars · Cash Cows · Question Marks · Dogs</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="controls">
+      <button class="ctrl-btn" onclick="toggleLang()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English</button>
+      <button class="ctrl-btn" onclick="toggleTheme()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light</button>
+      <button class="ctrl-btn" id="refresh-btn" onclick="refreshData()">
+        <span class="ri-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span><span class="ri-spin"></span>
+        <span class="lbl-normal"><span class="t-th">รีเฟรช</span><span class="t-en">Refresh</span></span>
+        <span class="lbl-loading"><span class="t-th">กำลังโหลด…</span><span class="t-en">Loading…</span></span>
+      </button>
+    </div>
+    <div class="header-meta">
+      <strong>Database: crm_lab</strong><br>
+      <span class="t-th">อัปเดตล่าสุด:</span><span class="t-en">Last updated:</span> <span id="last-updated">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Quadrant Counts -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">สรุปตามจตุภาค · จำนวนร้านค้าในแต่ละกลุ่ม</span><span class="t-en">Quadrant Summary · Shops per Category</span></div>
+    <div class="grid-4">
+      <div class="q-card" id="qc-star"><style>#qc-star::before{background:#fbbf24}</style>
+        <div class="q-name" style="color:#fbbf24"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Stars</div>
+        <div class="q-count" style="color:#fbbf24" id="n-star">—</div>
+        <div class="q-desc"><span class="t-th">สมาชิกเยอะ + เติบโตดี → ลงทุนต่อ</span><span class="t-en">High share + high growth → Invest more</span></div>
+      </div>
+      <div class="q-card" id="qc-cash"><style>#qc-cash::before{background:#10b981}</style>
+        <div class="q-name" style="color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Cash Cows</div>
+        <div class="q-count" style="color:#10b981" id="n-cash">—</div>
+        <div class="q-desc"><span class="t-th">สมาชิกเยอะ แต่โตช้า → เก็บเกี่ยว, รักษาไว้</span><span class="t-en">High share, slow growth → Harvest, maintain</span></div>
+      </div>
+      <div class="q-card" id="qc-quest"><style>#qc-quest::before{background:#22d3ee}</style>
+        <div class="q-name" style="color:#22d3ee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Question Marks</div>
+        <div class="q-count" style="color:#22d3ee" id="n-quest">—</div>
+        <div class="q-desc"><span class="t-th">สมาชิกน้อย แต่โตเร็ว → พิจารณาลงทุน</span><span class="t-en">Low share, fast growth → Evaluate investment</span></div>
+      </div>
+      <div class="q-card" id="qc-dog"><style>#qc-dog::before{background:#64748b}</style>
+        <div class="q-name" style="color:#64748b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Dogs</div>
+        <div class="q-count" style="color:#64748b" id="n-dog">—</div>
+        <div class="q-desc"><span class="t-th">สมาชิกน้อย + โตช้า → ติดตาม หรือ ถอนออก</span><span class="t-en">Low share, low growth → Monitor or exit</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scatter + Shop Lists -->
+  <div class="grid-2 mb-32">
+    <div class="card">
+      <h3><span class="t-th">BCG Matrix — ร้านค้าทุกแห่ง (Top 120)</span><span class="t-en">BCG Matrix — All Shops (Top 120)</span></h3>
+      <div style="position:relative;height:340px">
+        <canvas id="bcgChart"></canvas>
+        <!-- Quadrant labels -->
+        <div style="position:absolute;top:8px;left:55%;font-size:10px;color:#fbbf24;font-weight:700;opacity:.7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> STARS</div>
+        <div style="position:absolute;top:8px;left:5%;font-size:10px;color:#22d3ee;font-weight:700;opacity:.7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> QUESTIONS</div>
+        <div style="position:absolute;bottom:30px;left:55%;font-size:10px;color:#10b981;font-weight:700;opacity:.7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> CASH COWS</div>
+        <div style="position:absolute;bottom:30px;left:5%;font-size:10px;color:#64748b;font-weight:700;opacity:.7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> DOGS</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;text-align:center">
+        <span class="t-th">X = สมาชิกสัมพัทธ์ (เทียบค่าเฉลี่ย) · Y = Growth Rate % (12m vs prev 12m) · Size = จำนวนสมาชิก</span>
+        <span class="t-en">X = Relative share vs avg · Y = Growth rate % (12m vs prior 12m) · Size = member count</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="card qa-star" style="margin-bottom:16px">
+        <h3><span class="t-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ดาวรุ่ง — Top ร้านค้าที่โตดีที่สุด</span><span class="t-en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Stars — Fastest Growing Large Shops</span></h3>
+        <ul class="shop-list" id="list-stars"></ul>
+      </div>
+      <div class="card qa-cash">
+        <h3><span class="t-th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Cash Cow — ร้านค้าขนาดใหญ่ที่มั่นคง</span><span class="t-en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Cash Cows — Large Stable Shops</span></h3>
+        <ul class="shop-list" id="list-cows"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CONCLUSION ══ -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">สรุปผลและข้อเสนอแนะ</span>
+      <span class="t-en">Summary & Recommendations</span>
+    </div>
+    <div class="conclusion-grid" id="conclusion"></div>
+  </div>
+
+  <!-- Why BCG -->
+  <div class="mb-32">
+    <div class="section-title"><span class="t-th">ทำไมต้องใช้ BCG Matrix · การตัดสินใจเชิงกลยุทธ์</span><span class="t-en">Why BCG Matrix · Strategic Decision-Making</span></div>
+    <div style="background:var(--card);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:12px;padding:28px;margin-bottom:20px;">
+      <div style="font-size:17px;font-weight:700;line-height:1.5;margin-bottom:14px;">
+        <span class="t-th">"ร้านค้า 947 แห่งไม่ได้มีค่าเท่ากัน — BCG บอกว่าใครคือ asset ใครคือ burden"</span>
+        <span class="t-en">"947 shops are not created equal. BCG tells you who's an asset and who's a burden."</span>
+      </div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8;max-width:800px;">
+        <span class="t-th">เวลา account manager ต้องดูแลร้านค้าหลายร้อยแห่ง ไม่สามารถให้เวลาเท่ากันทุกร้านได้ BCG Matrix จัดกลุ่มร้านตามขนาดสมาชิกและการเติบโต ทำให้รู้ว่า ดาวรุ่ง ต้องได้รับการสนับสนุนเพื่อขยายต่อ Cash Cow ต้องรักษาไว้ไม่ให้ churn และ Dog อาจถึงเวลาที่ต้องตัดสินใจ</span>
+        <span class="t-en">When account managers handle hundreds of shops, they can't give every shop equal time. BCG ranks shops by member volume and growth rate, so you know Stars need investment to scale, Cash Cows need retention support, and Dogs may be time for hard decisions.</span>
+      </p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+        <h4><span class="t-th">จัดลำดับ Account Management</span><span class="t-en">Prioritize Account Management</span></h4>
+        <p><span class="t-th">ดาวรุ่ง และ Cash Cow รวมกันมีสมาชิกส่วนใหญ่ของทั้งระบบ — focus 80% ของเวลาที่นี่ ได้ผลลัพธ์ 80% ของ impact ทั้งหมด</span><span class="t-en">Stars and Cash Cows hold most of the total members. Focus 80% of account management effort here for 80% of the impact.</span></p>
+      </div>
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+        <h4><span class="t-th">ส่งเสริมกลุ่ม Question Mark ที่มีศักยภาพ</span><span class="t-en">Nurture High-Potential Questions</span></h4>
+        <p><span class="t-th">ร้านที่โตเร็วแต่ยังเล็กอยู่ คือ ดาวรุ่ง ในอนาคต การให้ support เพิ่มตอนนี้อาจเปลี่ยน Question Mark ให้กลายเป็น Star ได้ภายใน 1-2 ปี</span><span class="t-en">Fast-growing small shops are tomorrow's Stars. Extra support now can convert a Question Mark to a Star within 1-2 years.</span></p>
+      </div>
+      <div class="insight-card" style="flex-direction:column;gap:10px;">
+        <div style="width:24px;height:24px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <h4><span class="t-th">ตัดสินใจกับกลุ่ม Dog ได้ชัดเจน</span><span class="t-en">Make Clear Decisions on Dogs</span></h4>
+        <p><span class="t-th">ร้านที่สมาชิกน้อยและไม่เติบโต — ต้องการ action plan ชัดเจน: re-activate ด้วย special program หรือ focus resource ไปที่ร้านที่มีศักยภาพมากกว่า</span><span class="t-en">Low members, no growth — needs a clear action plan: re-activate with a special program, or redirect resources to higher-potential shops.</span></p>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ══ NEXT STEPS ══ -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">การนำเสนอ · จุดขาย</span>
+      <span class="t-en">Sales Pitch · Present This Data</span>
+    </div>
+    <div class="pitch-card">
+      <div class="pitch-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span class="t-th">จุดนำเสนอสำคัญ</span><span class="t-en">Key Talking Points</span></div>
+      <ul class="pitch-list">
+        <li><span class="pitch-num">01</span><span><span class="t-th">ดาวรุ่ง คือสัญญาณการลงทุน — เปิด pitch ด้วยจำนวน Star shops แล้วถามว่าจะ scale กี่ร้านใน 90 วันนี้</span><span class="t-en">Stars are your investment signal — open with the Star shop count, then ask how many to scale in the next 90 days.</span></span></li>
+        <li><span class="pitch-num">02</span><span><span class="t-th">Cash Cow เป็นฐานรายได้ — พิสูจน์ว่ามีระบบป้องกันพวกเขาก่อน แล้วค่อยขอ budget ไปหา ดาวรุ่ง ใหม่</span><span class="t-en">Cash Cows are the revenue foundation — show your retention plan for them before asking budget to grow new Stars.</span></span></li>
+        <li><span class="pitch-num">03</span><span><span class="t-th">Question Mark คือ growth story — ใช้ จตุภาค chart แสดงว่าคุณรู้ว่าต้องลงทุนกับใคร ไม่ใช่แค่รายงานตัวเลขรวม</span><span class="t-en">Question Marks are the growth story — use this chart to prove you know exactly who to invest in, not just total counts.</span></span></li>
+        <li><span class="pitch-num">04</span><span><span class="t-th">Dog ไม่ใช่ความล้มเหลว — แสดงว่ามี re-activation plan + clear cutoff ซึ่งทำให้ดูเป็น professional ที่มีข้อมูล</span><span class="t-en">Dogs aren't failures — show a re-activation plan with a clear cutoff date: this signals data-driven decision-making.</span></span></li>
+        <li><span class="pitch-num">05</span><span><span class="t-th">Matrix ทั้งใบพูดแทนคุณ — ใช้เป็น 1 สไลด์ในทุกการประชุมกลยุทธ์ เพื่อแทนที่รายงาน 10 หน้า</span><span class="t-en">The full matrix speaks for itself — use it as 1 slide in every strategy meeting to replace 10-page reports.</span></span></li>
+        <li><span class="pitch-num">06</span><span><span class="t-th">เปรียบเทียบ portfolio เมื่อ quarter ที่แล้ว — การเปลี่ยน จตุภาค ของร้านค้าคือ proof ว่า strategy ทำงานจริง</span><span class="t-en">Compare the portfolio to last quarter — quadrant shifts are proof your strategy is producing measurable results.</span></span></li>
+      </ul>
+    </div>
+  </div>
+<!-- ── Recommended Campaigns ── -->
+  <div class="mb-32">
+    <div class="section-title">
+      <span class="t-th">แคมเปญที่แนะนำสำหรับลูกค้า · จาก BCG Matrix</span>
+      <span class="t-en">Client Campaign Recommendations · Derived from BCG Matrix</span>
+    </div>
+    <div class="preset-bar">
+      <button class="preset-btn active" data-preset="1"><span class="t-th">ภาพรวม 4 กลุ่ม</span><span class="t-en">All Quadrants</span></button>
+      <button class="preset-btn" data-preset="2"><span class="t-th">โหมดเร่งโต</span><span class="t-en">Growth Sprint</span></button>
+      <button class="preset-btn" data-preset="3"><span class="t-th">โหมดรักษาฐาน</span><span class="t-en">Defensive Mode</span></button>
+    </div>
+    <div class="campaign-grid" id="bcg-campaign-grid">
+      <div class="cmp-card qa-star" data-preset="1">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ลงทุนหนักใน ดาวรุ่ง ก่อนที่ Momentum จะหมด</span><span class="t-en">Heavy Investment in Stars — Before Growth Slows</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Segments หรือ Products อยู่ใน จตุภาคดาวรุ่ง (share สูง + growth สูง)</span><span class="t-en">Trigger: Segments or products in the Stars quadrant (high share + high growth)</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">ลงทุนเลย</span><span class="t-en">Invest Now</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ดาวรุ่ง คือเครื่องยนต์การเติบโตของธุรกิจ ความผิดพลาดที่พบบ่อยที่สุดคือลงทุนน้อยเกินไปกับ ดาวรุ่ง เพราะคิดว่า "ดีอยู่แล้ว ไม่ต้องทำอะไร" ในบริบทของร้านค้าไทย: กลุ่มดาวรุ่ง คือกลุ่มที่ตอบสนองต่อ LINE campaign ดีที่สุด — ลงทุนใน VIP experience + exclusive content + referral program เพื่อเร่งการเติบโตก่อนที่จะชะลอตัว</span><span class="t-en">Stars are your growth engine. The most common mistake is under-investing because "they're already doing well." In Thai SME context: Stars segment responds best to LINE campaigns — invest in VIP experience + exclusive content + bilateral referral programs to accelerate growth before momentum fades. Srichand Cosmetics + LINE gamification saw +40% repeat engagement.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ใช้งบแคมเปญ 50%+ ไปกับกลุ่มดาวรุ่ง</span><span class="t-en">Allocate 50%+ of Campaign Budget to Stars</span></div><div class="cmp-st-sub"><span class="t-th">ใช้งบแคมเปญอย่างน้อยครึ่งหนึ่งไปกับ กลุ่มดาวรุ่ง เพราะนี่คือจุดที่ให้ผลตอบแทนสูงสุดต่อบาทที่ลงทุน</span><span class="t-en">Allocate at least half of your total campaign budget to Stars — this is where you get the highest ROI per baht invested.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ชวน Upgrade และขยายการใช้บริการ</span><span class="t-en">Push Premium Tier and Service Expansion</span></div><div class="cmp-st-sub"><span class="t-th">เสนอบริการระดับสูงขึ้นและบริการเสริมใหม่ให้ กลุ่มดาวรุ่ง ก่อนใคร — กลุ่มนี้มีโอกาส upgrade สูงสุดเพราะใช้งานอยู่แล้ว</span><span class="t-en">Offer premium tier upgrades and new service add-ons to Stars first. They are the most likely to upgrade because they are already highly engaged.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ติดตามอัตราการเติบโตทุกเดือน</span><span class="t-en">Monitor Growth Rate Every Month</span></div><div class="cmp-st-sub"><span class="t-th">ถ้าอัตราการเติบโตของ ดาวรุ่ง เริ่มชะลอ ให้ทบทวนแผนทันที อย่ารอให้ตำแหน่งในกลุ่มเปลี่ยนก่อนค่อยปรับ — ตอนนั้นสายเกินไปแล้ว</span><span class="t-en">If Stars growth rate slows, review strategy immediately — do not wait for the quadrant to shift before adjusting. By then it is too late.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>ทุกช่องทาง / All Channels</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุกเดือน / Monthly</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: รายได้เติบโตต่อเนื่อง + ตำแหน่งในตลาดแข็งแกร่งขึ้น</span><span class="t-en">Expected: Sustained revenue growth and strengthened market position</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-star" data-preset="1" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">เปลี่ยน ดาวรุ่ง ให้เป็น Referral Engine — ให้พวกเขาหาสมาชิกใหม่แทนคุณ</span><span class="t-en">Turn Stars into a Referral Engine — Let Them Acquire New Members for You</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ดาวรุ่ง ที่มี engagement สูงและมีเครือข่ายร้านค้าที่คล้ายกัน</span><span class="t-en">Trigger: Stars with high engagement and peer networks similar to their own profile</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">ขยายเครือข่าย</span><span class="t-en">Network Effect</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ดาวรุ่ง คือ advocates ที่ดีที่สุดของคุณ — พวกเขาใช้งานอยู่แล้ว มีความน่าเชื่อถือในกลุ่มเพื่อน และรู้จักคนที่ควรจะอยู่ในระบบเดียวกัน โปรแกรม referral ที่ดีทำให้ ดาวรุ่ง ได้ประโยชน์จากการแนะนำ — ผลลัพธ์คือ acquisition channel ที่ถูกที่สุดที่คุณจะมีได้</span><span class="t-en">Stars are your best advocates — already engaged, trusted by their peers, and they know exactly who should join. A well-designed referral program aligns their incentive with yours, turning Stars into your cheapest acquisition channel.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ออกแบบ reward สำหรับทั้งผู้แนะนำและผู้ถูกแนะนำ</span><span class="t-en">Design Rewards for Both Referrer and Referee</span></div><div class="cmp-st-sub"><span class="t-th">ผู้แนะนำ → ได้ credit หรือ tier upgrade ผู้ถูกแนะนำ → ได้ onboarding benefit พิเศษ ทำให้ทั้งสองฝ่ายมีเหตุผลที่จะ act</span><span class="t-en">Referrer gets credit or tier upgrade. Referee gets a special onboarding benefit. Both parties have a clear reason to act.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง unique referral link ผ่าน LINE — 1 tap แชร์ได้เลย</span><span class="t-en">Send a Unique Referral Link via LINE — Share in 1 Tap</span></div><div class="cmp-st-sub"><span class="t-th">ไม่ต้องกรอกฟอร์มหรือ register ล่วงหน้า forward ข้อความเดียวก็เพียงพอ ยิ่ง friction น้อย ยิ่ง share rate สูง</span><span class="t-en">No forms, no pre-registration — one forwarded LINE message is all it takes. Less friction means higher share rate.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัด referral conversion rate ต่อร้าน ดาวรุ่ง</span><span class="t-en">Track Referral Conversion Rate per Star Shop</span></div><div class="cmp-st-sub"><span class="t-th">ดูว่า ดาวรุ่ง ร้านไหนนำสมาชิกใหม่มามากที่สุด — ร้านค้านั้นคือ super-referrer ที่ควรได้รับ recognition และ reward พิเศษ</span><span class="t-en">Identify which Star shops drive the most new members — those are your super-referrers deserving special recognition and higher rewards.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">ทุก quarter</span><span class="t-en">Quarterly</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: 20–30% ของสมาชิกใหม่มาจาก Star referral — CAC ต่ำกว่า paid acquisition 60%</span><span class="t-en">Expected: 20–30% of new members from Star referrals — 60% lower CAC than paid acquisition</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-cash" data-preset="1">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ดูแลกลุ่ม Cash Cow — เปลี่ยนเป็นรายได้ที่มั่นคง</span><span class="t-en">Harvest Cash Cows — Convert to Recurring Revenue</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Segments หรือ Products อยู่ใน Cash Cow จตุภาค (share สูง + growth ต่ำ)</span><span class="t-en">Trigger: Segments or products in the Cash Cows quadrant (high share + low growth)</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">บริหารรักษา</span><span class="t-en">Harvest</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Cash Cow สร้างรายได้สม่ำเสมอโดยไม่ต้องหาสมาชิกใหม่มาก กลยุทธ์คือ ดึงมูลค่าให้ได้มากที่สุดในช่วงที่ยังทำได้ ใน Thai context: convert one-time buyers เป็น subscription/package แบบ recurring — ลูกค้าไทยที่ซื้อแพ็คเกจรายประจำ churn น้อยกว่าแบบ pay-per-use ถึง 40%</span><span class="t-en">Cash Cows generate stable revenue without heavy acquisition. Strategy: harvest while the window is open. In Thai context: convert one-time buyers to subscription/package recurring revenue — Thai customers committed to a membership package have 40% lower churn than pay-per-use because of the sunk cost effect. Lock in cash flow before growth slows.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วางแผนแพ็คเกจรายประจำที่คุ้มค่าจริงๆ</span><span class="t-en">Design a Subscription Plan with Clear Financial Logic</span></div><div class="cmp-st-sub"><span class="t-th">คำนวณมูลค่าระยะยาวของสมาชิก Cash Cow และออกแบบแพ็คเกจที่ให้ทั้งส่วนลดสำหรับสมาชิกและรายได้ที่มั่นคงสำหรับธุรกิจ</span><span class="t-en">Calculate Cash Cow customer LTV and design a subscription offering clear discounts for members and predictable revenue for the business.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">สื่อสารเรื่องความสะดวกและประโยชน์ระยะยาว</span><span class="t-en">Campaign on Convenience and Long-term Value</span></div><div class="cmp-st-sub"><span class="t-th">อย่าขายแพ็คเกจด้วยราคา ให้ขายด้วยความสะดวก "ไม่ต้องจำ ไม่ต้องสั่งซ้ำ ได้รับอัตโนมัติ" คือข้อความที่ตรงใจ Cash Cow มากที่สุด</span><span class="t-en">Do not sell subscription on price — sell it on convenience. "No need to remember, no need to repeat, it arrives automatically" is the message that resonates with Cash Cow customers.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ใช้ Cash Flow จาก Cash Cowจ่ายทุนดาวรุ่ง</span><span class="t-en">Use Cash Cow Revenue to Fund Stars</span></div><div class="cmp-st-sub"><span class="t-th">วางแผนชัดเจนว่ารายได้จาก Cash Cow ส่วนไหนจะนำไปลงทุนต่อที่ ดาวรุ่ง เพื่อให้กลุ่มร้านค้าของธุรกิจเดินหน้าต่อไปได้</span><span class="t-en">Clearly plan which portion of Cash Cow revenue gets reinvested into Stars — this is how the business portfolio moves forward.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · Email</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุก 3 เดือน / Quarterly</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Recurring revenue เพิ่ม 20–30% จาก subscription conversion</span><span class="t-en">Expected: Recurring revenue up 20–30% from subscription conversions</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-cash" data-preset="1" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">เพิ่มรายได้ต่อ Cash Cow ด้วย Cross-sell สินค้าและบริการที่เกี่ยวข้อง</span><span class="t-en">Grow Revenue per Cash Cow with Adjacent Service Cross-sells</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Cash Cow ที่ซื้อซ้ำ แต่ซื้อสินค้าประเภทเดียวซ้ำๆ ยังไม่ได้รับบริการเสริม</span><span class="t-en">Trigger: Cash Cows with stable repeat purchase but focused on a single product category</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">เพิ่มมูลค่า</span><span class="t-en">Upsell</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Cash Cow ซื้อแล้ว ไว้ใจแล้ว — พวกเขาคือกลุ่มที่ cross-sell ได้ง่ายที่สุด กุญแจคือการเสนอสินค้าหรือบริการที่ "ต่อยอดจากสิ่งที่ซื้ออยู่แล้ว" ไม่ใช่ขายแบบ random upsell ที่รู้สึกว่าถูกยัดเยียด</span><span class="t-en">Cash Cows already buy, already trust — they're the easiest cross-sell target. The key is offering adjacent products that extend what they already buy, not random upsells that feel forced.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">Map purchase history เพื่อหา "next buy" ที่ธรรมชาติที่สุด</span><span class="t-en">Map Purchase History to Find the Most Natural Next Buy</span></div><div class="cmp-st-sub"><span class="t-th">ดูว่าสินค้าที่ Cash Cow มักซื้อต่อเนื่องกันคืออะไร — นั่นคือ bundle ที่ควรเสนอ ไม่ใช่สินค้าที่ขายดีที่สุดโดยรวม</span><span class="t-en">Look at what Cash Cows most commonly buy consecutively — that's the bundle to offer, not your overall bestseller.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">สร้าง bundle ที่ให้ทั้งส่วนลดและความสะดวก</span><span class="t-en">Create a Bundle Offering Both Discount and Convenience</span></div><div class="cmp-st-sub"><span class="t-th">รวม primary product + adjacent service ให้อยู่ใน package เดียว เสนอส่วนลด 10–15% เมื่อซื้อรวมกัน — ทั้งลูกค้าและธุรกิจได้ประโยชน์</span><span class="t-en">Bundle primary product + adjacent service in one package with 10–15% combined discount — both customer and business benefit.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัด attach rate ต่อ bundle แต่ละชุด</span><span class="t-en">Measure Attach Rate per Bundle</span></div><div class="cmp-st-sub"><span class="t-th">ดูว่า bundle ไหน attach rate สูงสุด — นั่นคือ product affinity ที่แท้จริง ใช้ข้อมูลนี้ออกแบบ bundle ต่อไปและขยายไปยัง Question Mark ด้วย</span><span class="t-en">The bundle with the highest attach rate reveals true product affinity. Use this data to design future bundles and extend the approach to Question Marks.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · Shop visit</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">ทุกเดือน</span><span class="t-en">Monthly</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: รายได้ต่อ Cash Cow เพิ่ม 15–25% จาก cross-sell attachment</span><span class="t-en">Expected: Revenue per Cash Cow up 15–25% from cross-sell attachment</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-quest" data-preset="1">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ทดสอบ Question Mark ก่อนตัดสินใจลงทุน</span><span class="t-en">Test Question Marks Fast — Before Committing Budget</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Segments หรือ Products อยู่ใน Question Mark จตุภาค (growth สูง + share ต่ำ)</span><span class="t-en">Trigger: Segments or products in the Question Marks quadrant (high growth + low share)</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">ทดสอบ</span><span class="t-en">Test First</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Question Mark มีศักยภาพสูงแต่ยังพิสูจน์ตัวเองไม่ได้ ความผิดพลาดที่แพงที่สุดคือลงทุนเต็มที่โดยไม่ทดสอบก่อน หรือเพิกเฉยเพราะกลัวเสี่ยง กุญแจคือ "ทดสอบอย่างเร็วและถูก" เพื่อให้มีข้อมูลก่อนตัดสินใจว่าจะลงทุนต่อหรือตัดทิ้ง</span><span class="t-en">Question Marks have high potential but are unproven. The most expensive mistake is going all-in without testing — or ignoring them out of fear of risk. The key is to test fast and cheaply before deciding to invest or cut.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ออกแบบการทดสอบ A/B 2 แนวทางที่แตกต่างกันชัดเจน</span><span class="t-en">Design an A/B Test with 2 Clearly Different Approaches</span></div><div class="cmp-st-sub"><span class="t-th">ทดสอบ 2 แคมเปญที่ต่างกันชัดเจนในด้านข้อความ ข้อเสนอ และช่องทาง อย่าต่างกันแค่เล็กน้อย เพราะจะอ่านผลลัพธ์ไม่ได้</span><span class="t-en">Test 2 campaigns with clearly different messages, offers, and channels. Minor variations produce unreadable results — make them meaningfully different.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ทดลองวิ่ง 30 วันด้วยงบประมาณที่กำหนด</span><span class="t-en">Run a 30-Day Sprint with a Fixed Budget</span></div><div class="cmp-st-sub"><span class="t-th">กำหนดเพดานงบก่อนเริ่มวิ่ง 30 วัน วัด conversion rate, CAC และ LTV เพื่อคำนวณว่า unit economics เป็นบวกหรือไม่</span><span class="t-en">Set a hard budget cap before starting. Run 30 days measuring conversion rate, CAC, and LTV to determine if unit economics are positive.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ขยายผู้ชนะทันที หรือหยุดและโยกงบประมาณ</span><span class="t-en">Scale the Winner Immediately or Cut and Redirect</span></div><div class="cmp-st-sub"><span class="t-th">ถ้า CAC ต่ำกว่า LTV → scale ทันทีและ increase budget ถ้าไม่ → cut อย่าลังเล และ redirect budget ไปที่ ดาวรุ่ง</span><span class="t-en">If CAC is below LTV → scale immediately and increase budget. If not → cut without hesitation and redirect budget to Stars.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>30-day sprint</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ได้ข้อมูลที่ชัดเจนพอที่จะตัดสินใจ invest หรือ exit</span><span class="t-en">Expected: Clear data to make a confident invest or exit decision</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-quest" data-preset="1" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">หา Sub-segment ที่ดีที่สุดใน Question Mark แล้ว Double Down</span><span class="t-en">Find the Best Sub-segment Within Question Marks — Double Down There</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: มี Question Mark หลายกลุ่มที่ให้ผลลัพธ์ต่างกัน — ต้องการค้นหาจุดที่คุ้มที่สุด</span><span class="t-en">Trigger: Multiple Question Marks with mixed results — need to find where conversion is highest</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">โฟกัสเฉพาะจุด</span><span class="t-en">Focus</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ไม่ใช่ทุก Question Mark ที่มีศักยภาพเท่ากัน แทนที่จะปฏิบัติกับทั้งกลุ่มเหมือนกัน ให้ค้นหา sub-segment (ตาม location, ประเภทสินค้า, ขนาดร้าน) ที่ convert ได้ดีที่สุด แล้วโฟกัส budget ทั้งหมดที่นั่น — ROI สูงกว่า broad targeting 2–3 เท่า</span><span class="t-en">Not all Question Marks have equal potential. Instead of treating the group uniformly, find the sub-segment (by location, product type, shop size) that converts best, then concentrate all budget there — ROI is 2–3x higher than broad targeting.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">Segment Question Marks ด้วย 2–3 ตัวแปร แล้ว rank ตาม conversion</span><span class="t-en">Segment Question Marks by 2–3 Variables and Rank by Conversion</span></div><div class="cmp-st-sub"><span class="t-th">ใช้: location + ประเภทสินค้า + ขนาดร้าน วัด conversion rate ต่อ segment ค้นหา top quartile</span><span class="t-en">Use: location + product type + shop size. Measure conversion rate per segment to find the top quartile.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">โยก Question Mark budget ทั้งหมดไปที่ top segment</span><span class="t-en">Redirect All Question Mark Budget to the Top Segment</span></div><div class="cmp-st-sub"><span class="t-th">หยุดกระจาย budget ไปทุกกลุ่ม เทรวมลงที่ 1 segment — ผลลัพธ์จาก concentration ชัดเจนกว่าผลลัพธ์จากหลาย segment รวมกัน</span><span class="t-en">Stop spreading budget. Concentrate all in 1 segment — results from concentration are clearer and stronger than diluted multi-segment results.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ใช้ insight จาก top segment ออกแบบ campaign สำหรับ segment อื่นต่อไป</span><span class="t-en">Use Top Segment Insights to Design Campaigns for Other Segments</span></div><div class="cmp-st-sub"><span class="t-th">เมื่อ top segment ผ่านแล้ว ความรู้ที่ได้จาก "สิ่งที่ work" สามารถนำไปปรับใช้กับ Question Mark segment ถัดไปได้ทันที</span><span class="t-en">Once the top segment is proven, the learnings from "what worked" can be applied to the next Question Mark segment immediately.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>Data + LINE</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>One-time analysis</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: conversion สูงกว่า broad targeting 2–3 เท่า จาก budget เท่ากัน</span><span class="t-en">Expected: 2–3x higher conversion vs broad targeting on the same budget</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-dog" data-preset="1">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">จัดการ Dog อย่างมีข้อมูล — อย่า Waste Budget</span><span class="t-en">Manage Dogs with Data — Stop the Budget Leak</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Segments หรือ Products อยู่ใน Dog จตุภาค (share ต่ำ + growth ต่ำ)</span><span class="t-en">Trigger: Segments or products in the Dogs quadrant (low share + low growth)</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">ตัดสินใจ</span><span class="t-en">Decide</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Dog ไม่ได้แปลว่าไม่มีคุณค่าทั้งหมด แต่ทุกบาทที่ใช้กับ Dog คือบาทที่ไม่ได้ไปใช้กับ ดาวรุ่ง ดังนั้นการตัดสินใจต้องทำด้วยข้อมูล ไม่ใช่ความรู้สึก ทำ last-chance test ก่อน ถ้าไม่ตอบสนอง ให้ move on อย่างไม่ต้องรู้สึกผิด</span><span class="t-en">Dogs do not mean zero value — but every baht spent on Dogs is a baht not going to Stars. The decision must be data-driven, not emotional. Run a last-chance test first. If there is no response, move on without guilt.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง Last-Chance Offer พร้อม Deadline ชัดเจน</span><span class="t-en">Send a Last-Chance Offer with a Clear Deadline</span></div><div class="cmp-st-sub"><span class="t-th">ออกแบบ offer ที่ดีที่สุดที่ทำได้สำหรับ Dog segment พร้อม deadline 14 วัน "หมดอายุ X วัน" สร้าง urgency ที่ทำให้คนตัดสินใจ</span><span class="t-en">Design the strongest offer you can for the Dogs segment with a 14-day deadline. A hard expiry date creates urgency that forces a decision.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัดผลตามเกณฑ์ที่กำหนดไว้ล่วงหน้า</span><span class="t-en">Measure Against a Pre-Set Conversion Threshold</span></div><div class="cmp-st-sub"><span class="t-th">กำหนดเกณฑ์ไว้ก่อนเริ่ม เช่น "ถ้า conversion ต่ำกว่า 3% ใน 14 วัน = ปิดทิ้ง" การตั้งเกณฑ์ล่วงหน้าป้องกันการหาเหตุผลให้กับผลลัพธ์ที่ไม่ดี</span><span class="t-en">Set the threshold before starting: "If conversion is below 3% in 14 days = archive." Pre-setting the threshold prevents rationalizing poor results after the fact.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">โยกงบประมาณไปที่กลุ่มดาวรุ่งทันที</span><span class="t-en">Redirect All Freed Budget to Stars Immediately</span></div><div class="cmp-st-sub"><span class="t-th">ทันทีที่ archive Dog ให้ reallocate budget ทั้งหมดไปที่ ดาวรุ่ง หรือ Question Mark ที่มี potential สูง อย่าปล่อยให้ budget ค้างอยู่</span><span class="t-en">The moment you archive Dogs, reallocate the entire freed budget to Stars or high-potential Question Marks. Do not let budget sit idle.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE Broadcast</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>One-time</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: งบที่โยกไปที่กลุ่มดาวรุ่งให้ผลตอบแทน 3–5 เท่า</span><span class="t-en">Expected: Reallocated budget delivers 3–5x higher return in Stars</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-dog" data-preset="1" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ตรวจสอบ Dog ก่อนตัด — บาง Dog เป็น Dog เพราะ External Factor ไม่ใช่ Fundamental Problem</span><span class="t-en">Audit Dogs Before Cutting — Some Are Dogs Due to External Factors, Not Fundamental Problems</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Dog ที่เคยมีผลการดำเนินงานดีหรือมี pattern ตามพื้นที่ / ประเภทสินค้า</span><span class="t-en">Trigger: Dogs that were previously stronger or show geographic/category clustering patterns</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">ตรวจสอบก่อน</span><span class="t-en">Audit First</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">บางร้านค้าเป็น Dog เพราะเหตุปัจจัยภายนอก เช่น คู่แข่งใหม่ใกล้พื้นที่ การก่อสร้างที่ขวางทางเข้า หรือ seasonal decline — ไม่ใช่เพราะเป็นร้านค้าที่แย่จริงๆ audit เร็ว 1 ชั่วโมงก่อนตัดอาจค้นพบร้านค้าที่ถูก misclassify และแก้ไขได้</span><span class="t-en">Some shops are Dogs due to fixable external factors — new nearby competition, blocked access, or seasonal decline — not because they're fundamentally poor. A fast 1-hour audit before cutting can uncover misclassified shops that are actually salvageable.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">กรอง Dog ที่มีสัญญาณบวกในช่วง 30 วันล่าสุด</span><span class="t-en">Filter Dogs with Any Positive Signal in the Last 30 Days</span></div><div class="cmp-st-sub"><span class="t-th">ดูว่ามี Dog ใดที่มี purchase ล่าสุด LINE open หรือ inquiry เกิดขึ้นใน 30 วันล่าสุดบ้าง — นั่นคือร้านที่ยังมีชีพจร</span><span class="t-en">Any Dog with a recent purchase, LINE open, or inquiry in the last 30 days still has a pulse — flag it for audit before cutting.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตรวจสอบ external cause ใน 5 นาที ต่อร้าน</span><span class="t-en">Check for External Cause — 5 Minutes per Shop</span></div><div class="cmp-st-sub"><span class="t-th">ดู cluster ตามพื้นที่ว่ามีคู่แข่งใหม่เปิดหรือไม่ ถามทีม AM ที่ดูแลพื้นที่นั้น — ข้อมูล field มักตอบได้ทันที</span><span class="t-en">Check if Dogs cluster by area with new competitors, or ask the AM responsible for that area — field knowledge often answers immediately.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ย้าย Dog ที่เกิดจาก external factor ไปยัง Watch list แทนการตัดทิ้ง</span><span class="t-en">Move Externally-Caused Dogs to Watch List Instead of Cutting</span></div><div class="cmp-st-sub"><span class="t-th">ไม่ต้อง invest แต่ก็ไม่ต้อง archive — ติดตามต่อไปอีก 60 วัน ถ้า external factor หมดไปและตัวเลขฟื้น → upgrade กลับขึ้นมา</span><span class="t-en">Don't invest, but don't archive either — monitor for 60 more days. If the external factor resolves and numbers recover → upgrade back.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>Data + Field review</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>One-time</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Dog 10–20% ถูก reclassify เป็น "Watch" — ป้องกันการตัดทิ้งที่ผิดพลาด</span><span class="t-en">Expected: 10–20% of Dogs reclassified as "Watch" — preventing premature cuts</span></span>
+        </div>
+      </div>
+      <!-- preset 2: Growth Sprint -->
+      <div class="cmp-card qa-star" data-preset="2" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">เร่งขยาย ดาวรุ่ง ด้วยแคมเปญดึงดูดสมาชิกใหม่</span><span class="t-en">Accelerate Stars — Aggressive New Member Acquisition</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ต้องการเร่งการเติบโตของ ดาวรุ่ง ให้เร็วกว่า organic</span><span class="t-en">Trigger: Need to accelerate Stars growth faster than organic pace</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">เร่งโต</span><span class="t-en">Accelerate</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ดาวรุ่ง ที่กำลังโตอยู่แล้วคือจุดที่ ROI ต่อบาทสูงที่สุด แทนที่จะรอโตแบบ organic ให้เร่งด้วยแคมเปญดึงดูดสมาชิกใหม่ที่มีโปรไฟล์ใกล้เคียงกับ ดาวรุ่ง ปัจจุบัน — LINE Ad + TikTok เป็นช่องทางหลัก ช่วยให้ ดาวรุ่ง ขยายเร็วก่อน momentum หมด</span><span class="t-en">Stars already growing are where ROI is highest. Instead of waiting for organic growth, accelerate with targeted acquisition campaigns profiling existing Stars. LINE Ads and TikTok are the primary channels — scale Stars before growth momentum fades.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">สร้าง lookalike audience จากโปรไฟล์ ดาวรุ่ง ปัจจุบัน</span><span class="t-en">Build a Lookalike Audience from Current Stars Profiles</span></div><div class="cmp-st-sub"><span class="t-th">นำข้อมูลสมาชิกของ ดาวรุ่ง ไปสร้าง lookalike audience ใน LINE Ads และ Facebook เพื่อหาสมาชิกใหม่ที่มีโอกาสเติบโตเป็น ดาวรุ่ง สูงสุด</span><span class="t-en">Use Stars member data to build lookalike audiences in LINE Ads and Facebook — targeting new members most likely to grow into Stars.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ใช้ TikTok สำหรับกลุ่มอายุน้อยที่ยังไม่ถูกเข้าถึง</span><span class="t-en">Use TikTok for Younger Segments Not Yet Reached</span></div><div class="cmp-st-sub"><span class="t-th">TikTok Shop ไทย มีมูลค่า 5.9 พันล้านดอลลาร์ (+217% ใน Q1 2025) กลุ่มอายุ 18–35 ค้นพบร้านค้าใหม่ผ่าน TikTok เป็นหลัก — เปิด affiliate creator campaign เพื่อขยายฐานโดยไม่ต้องลงทุน upfront</span><span class="t-en">TikTok Shop Thailand: $5.9B GMV (+217% Q1 2025). Age 18–35 primarily discover new stores via TikTok. Launch an affiliate creator campaign to expand reach without upfront spend.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตั้งงบ 30 วันและวัด CAC vs มูลค่าระยะยาว</span><span class="t-en">Set a 30-Day Budget and Measure CAC vs Lifetime Value</span></div><div class="cmp-st-sub"><span class="t-th">กำหนดงบ 30 วันและวัด ต้นทุนต่อสมาชิกใหม่ เทียบกับ มูลค่าระยะยาว เพื่อยืนยันว่าตัวเลขเป็นบวกก่อน scale เพิ่ม</span><span class="t-en">Set a 30-day budget and measure cost per new member vs. lifetime value to confirm positive unit economics before scaling further.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE Ads · TikTok · Facebook</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>30 วัน / 30 days</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: สมาชิก ดาวรุ่ง เพิ่ม 15–25% ใน 90 วัน</span><span class="t-en">Expected: Stars member base grows 15–25% in 90 days</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-star" data-preset="2" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ใช้ ดาวรุ่ง เปิด Viral Loop ด้วย Social Proof — แชร์เรื่องราวความสำเร็จ</span><span class="t-en">Use Stars to Launch a Viral Loop — Share Their Success Stories</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ดาวรุ่ง ที่มีผลลัพธ์ที่วัดได้ชัดเจน พร้อมให้ share เรื่องราวผ่าน LINE</span><span class="t-en">Trigger: Stars with measurable results ready to share stories via LINE</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">Viral</span><span class="t-en">Viral Loop</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ใน Growth Sprint organic word-of-mouth จาก ดาวรุ่ง คือช่องทางที่เร็วและถูกที่สุดในการขยาย reach ดาวรุ่ง มี post frequency สูงและมีความน่าเชื่อถือในเครือข่าย — incentive การแชร์ที่ออกแบบดีเปลี่ยนแต่ละ ดาวรุ่ง ให้เป็น broadcast channel ได้</span><span class="t-en">In a growth sprint, organic word-of-mouth from Stars is the fastest and cheapest way to amplify reach. Stars have high post frequency and peer credibility — a well-designed share incentive turns each Star into a broadcast channel.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">สร้าง shareable content จากผลลัพธ์จริงของ ดาวรุ่ง</span><span class="t-en">Create Shareable Content from Real Star Results</span></div><div class="cmp-st-sub"><span class="t-th">ใช้ตัวเลขจริง: "ร้านนี้ member เพิ่ม X% ใน 3 เดือน" + ภาพ/infographic ง่ายๆ ที่ forward ได้บน LINE ทันที</span><span class="t-en">Use real numbers: "This shop grew members X% in 3 months" + simple infographic ready to forward on LINE immediately.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">Incentivize ดาวรุ่ง ให้ share ด้วย reward ทันที</span><span class="t-en">Incentivize Stars to Share with Immediate Rewards</span></div><div class="cmp-st-sub"><span class="t-th">ทุกครั้งที่ ดาวรุ่ง แชร์และมีคนสมัคร → ได้ reward ทันที ไม่ต้องรอ end of month ความทันทีของ reward เพิ่ม motivation อย่างมีนัยสำคัญ</span><span class="t-en">Every time a Star shares and someone signs up → instant reward, not end of month. Immediate rewards significantly increase motivation.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัด share rate และ conversion rate ต่อ ดาวรุ่ง แต่ละร้าน</span><span class="t-en">Track Share Rate and Conversion Rate per Star Shop</span></div><div class="cmp-st-sub"><span class="t-th">ระบุ ดาวรุ่ง ที่ share มากที่สุดและ convert มากที่สุด — ให้พวกเขาเป็น "Star Ambassadors" และให้ exclusive access พิเศษ</span><span class="t-en">Identify Stars that share most and convert most — designate them "Star Ambassadors" and give exclusive access.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE + Social</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">ตลอด Sprint</span><span class="t-en">Sprint duration</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: organic reach 3–5× ต่อ ดาวรุ่ง — ต้นทุนต่ำกว่า paid acquisition 70%</span><span class="t-en">Expected: 3–5× organic reach per Star — 70% lower cost than paid acquisition</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-quest" data-preset="2" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ผลักดัน Question Mark ที่มีสัญญาณดีให้ข้ามมาเป็น ดาวรุ่ง</span><span class="t-en">Fast-Track Best Question Marks into Stars — 90-Day Push</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: มี Question Mark ที่การเติบโตต่อเนื่อง 3 เดือน + ใกล้ถึง share threshold</span><span class="t-en">Trigger: Question Marks with 3 months consecutive growth and near share threshold</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">เร่งพัฒนา</span><span class="t-en">Fast-Track</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Question Mark ที่โตต่อเนื่องอยู่แล้วคือ ดาวรุ่ง ที่ขาดแค่ทรัพยากร — ใน growth sprint โฟกัสที่ 2–3 ร้านค้า Question Mark ที่มีสัญญาณดีที่สุด และใส่ทรัพยากรเพิ่มแบบ intensive เพื่อ fast-track ให้ข้ามมาอยู่ใน ดาวรุ่ง ภายใน 90 วัน</span><span class="t-en">Question Marks already growing consistently are Stars waiting for resources. In growth sprint mode, focus on the 2–3 best-signal Question Marks and invest intensively to fast-track them into Stars within 90 days.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เลือก 2–3 ร้านค้า Question Mark ที่มีโอกาสสูงสุด</span><span class="t-en">Select 2–3 Question Mark Shops with the Strongest Signal</span></div><div class="cmp-st-sub"><span class="t-th">กรองจาก: การเติบโตต่อเนื่อง 3 เดือน + ค่า Frequency ที่เพิ่มขึ้น + ไม่มีสัญญาณ churn เลือกเฉพาะที่มีโอกาสถึง threshold จริง ไม่ใช่ทุกร้านใน Question Mark</span><span class="t-en">Filter by: 3 months consecutive growth + rising frequency + no churn signals. Only select shops that can realistically reach the Stars threshold — not all Question Marks.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ออกแบบโปรแกรมสนับสนุนพิเศษ 90 วัน</span><span class="t-en">Design a 90-Day Intensive Support Program</span></div><div class="cmp-st-sub"><span class="t-th">Dedicated account manager + เพิ่มงบแคมเปญ + exclusive access ที่ปกติมีเฉพาะ ดาวรุ่ง ให้เป็นแรงจูงใจในการเติบโต</span><span class="t-en">Dedicated account manager + increased campaign budget + exclusive Stars-level access as growth incentive.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัดผลทุก 30 วัน — ต่อยอดหรือหยุดตามข้อมูล</span><span class="t-en">Review Every 30 Days — Scale or Cut Based on Data</span></div><div class="cmp-st-sub"><span class="t-th">ทุก 30 วัน ดูว่า share เพิ่มขึ้นตาม pace ที่ต้องการหรือไม่ ถ้าใช่ → เพิ่มการสนับสนุน ถ้าไม่ใช่ → หยุดและ redirect ทรัพยากรไปที่ ดาวรุ่ง ที่ proved แล้ว</span><span class="t-en">Every 30 days: is share growing at the required pace? If yes → increase support. If no → stop and redirect resources to proven Stars.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE OA · Personal</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>90 วัน / 90 days</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: 1–2 ร้านค้า Question Mark ข้ามมาเป็น ดาวรุ่ง ภายใน quarter</span><span class="t-en">Expected: 1–2 Question Mark shops cross into Stars within the quarter</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-quest" data-preset="2" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ทดสอบ Question Mark ด้วย Micro-test 2 สัปดาห์ก่อน commit โปรแกรม 90 วัน</span><span class="t-en">Run a 2-Week Micro-Test Before Committing to a Full 90-Day Program</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ไม่แน่ใจว่า Question Mark ไหนคุ้มกับ 90-day fast-track — ต้องการ filter ก่อน</span><span class="t-en">Trigger: Uncertain which Question Marks deserve a full 90-day program — need a low-cost filter first</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">ทดสอบก่อน</span><span class="t-en">Test First</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">90-day fast-track มีต้นทุนสูง อย่าให้ commitment เต็มรูปแบบกับ Question Mark ที่ยังไม่ได้พิสูจน์ตัวเอง ใช้ micro-test 2 สัปดาห์วัด response ก่อน — ใครผ่านจึงเข้าโปรแกรมเต็ม ใครไม่ผ่าน → archive ทันที ประหยัด Sprint resource ได้ 60–70%</span><span class="t-en">A 90-day fast-track is expensive. Don't give full commitment to unproven Question Marks. Run a 2-week micro-test measuring response first — passers enter the full program, others are archived immediately. Saves 60–70% of Sprint resources.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง best offer 1 ชิ้น — วัด open rate และ response ใน 7 วัน</span><span class="t-en">Send Your Single Best Offer — Measure Open Rate and Response Within 7 Days</span></div><div class="cmp-st-sub"><span class="t-th">ถ้า Question Mark ไม่ตอบสนองแม้กับ offer ที่ดีที่สุดที่มี → ไม่ควร invest เต็มรูปแบบ ให้ข้อมูลตัดสินใจอย่างรวดเร็วและถูก</span><span class="t-en">If a Question Mark doesn't respond even to your strongest offer → it doesn't deserve a full program. Get a fast, cheap data point before spending more.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัด 3 signal: open, click, transaction — กำหนดเกณฑ์ผ่านล่วงหน้า</span><span class="t-en">Measure 3 Signals: Open, Click, Transaction — Set Pass Threshold in Advance</span></div><div class="cmp-st-sub"><span class="t-th">เกณฑ์ขั้นต่ำ: open rate &gt;30%, click rate &gt;5%, หรือ 1 transaction ใน 14 วัน → เข้า fast-track ต่ำกว่านี้ → ไม่ผ่าน กำหนดก่อนเริ่มทดสอบ อย่าขยับเกณฑ์หลังเห็นผลลัพธ์</span><span class="t-en">Minimum threshold: open rate &gt;30%, click rate &gt;5%, or 1 transaction in 14 days → enter fast-track. Below this → does not qualify. Set the bar before testing, never move it after seeing results.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เฉพาะที่ผ่านเข้า 90-day program — ที่เหลือ archive ทันที redirect งบไปที่ ดาวรุ่ง</span><span class="t-en">Only Passers Enter the 90-Day Program — Archive the Rest and Redirect Budget to Stars</span></div><div class="cmp-st-sub"><span class="t-th">ทุกบาทที่ประหยัดได้จาก micro-test คือบาทที่ไปเพิ่มโอกาสสำเร็จของ Sprint — เปลี่ยน budget ที่ไม่ได้ใช้ไปเร่ง ดาวรุ่ง แทนทันที</span><span class="t-en">Every baht saved from failed micro-tests goes directly toward improving Sprint success odds. Redirect unspent budget to Stars acceleration immediately.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE OA</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>14 วัน / 14 days</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ประหยัด 60–70% ของ budget ที่จะเสียกับ Question Mark ที่ไม่ผ่านเกณฑ์</span><span class="t-en">Expected: Save 60–70% of budget that would be wasted on Question Marks that don't qualify</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-cash" data-preset="2" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">รักษา Cash Cow ให้มั่นคง — ใช้ Cash Flow ขับเคลื่อน Sprint</span><span class="t-en">Sustain Cash Cows — Use Their Revenue to Fuel the Sprint</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: กำลัง Growth Sprint แต่ต้องไม่ทิ้ง Cash Cow ให้ churn</span><span class="t-en">Trigger: Running a growth sprint but must not let Cash Cows slip</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">รักษาไว้</span><span class="t-en">Maintain</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Cash Cow คือ "ถังน้ำมัน" ของ Growth Sprint รายได้ที่มั่นคงจาก Cash Cow คือสิ่งที่ทำให้ลงทุนใน ดาวรุ่ง และ Question Mark ได้อย่างต่อเนื่อง กลยุทธ์คือ รักษาด้วยต้นทุนต่ำที่สุด แต่อย่าปล่อยให้ churn — เพราะถ้า Cash Cow หายไป Sprint ก็ไม่มีทุนเดิน</span><span class="t-en">Cash Cows are the fuel tank for your Growth Sprint. Their stable revenue keeps Stars investment and Question Mark tests running. Strategy: maintain at minimum cost but don't let them churn — if Cash Cows slip, the sprint loses its funding base.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ให้บริการ Cash Cow ในระดับ baseline — ไม่ลดลง ไม่เพิ่มขึ้น</span><span class="t-en">Maintain Cash Cow Service at Baseline — No More, No Less</span></div><div class="cmp-st-sub"><span class="t-th">ในช่วง sprint อย่าลด service Cash Cow จนรู้สึกว่าถูกทิ้ง แต่ก็อย่าเพิ่มงบที่นี่ รักษา engagement ระดับ baseline ด้วย automated touchpoints</span><span class="t-en">During a sprint, don't reduce Cash Cow service to the point they feel neglected — but don't increase budget here either. Maintain baseline engagement via automated touchpoints.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">โยก Cash Flow ที่ได้ไปที่ Sprint อย่างชัดเจน</span><span class="t-en">Explicitly Route Cash Cow Revenue to Sprint Budget</span></div><div class="cmp-st-sub"><span class="t-th">วางแผนล่วงหน้าว่า Cash Cow revenue ส่วนไหนจะไปที่ ดาวรุ่ง campaign และส่วนไหนจะไปที่ Question Mark test — ทำให้ flow ของเงินชัดเจนในแผน</span><span class="t-en">Plan in advance which portion of Cash Cow revenue goes to Stars campaigns and which to Question Mark tests — make the money flow explicit in your sprint plan.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตั้งระบบ alert ถ้า Cash Cow มีสัญญาณลดลง</span><span class="t-en">Set Alerts if Any Cash Cow Shows Decline Signals</span></div><div class="cmp-st-sub"><span class="t-th">Cash Cow ที่ churn ระหว่าง sprint คือ sprint killer — ตั้ง alert ทันทีถ้า Recency หรือ Frequency ลดลง 15% เพื่อให้ intervene ก่อนสายเกินไป</span><span class="t-en">A Cash Cow churning mid-sprint is a sprint killer. Alert immediately if Recency or Frequency drops 15% — intervene before it's too late.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>Automated · LINE</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">ตลอด Sprint</span><span class="t-en">Throughout Sprint</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Cash Cow ไม่มี churn — รายได้คงที่เป็นฐานของ Sprint ทั้งหมด</span><span class="t-en">Expected: Zero Cash Cow churn — stable revenue as the full sprint's funding base</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-cash" data-preset="2" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">Lock Revenue จาก Cash Cow ด้วยแพ็คเกจระยะยาว — Sprint มีทุนแน่นอน</span><span class="t-en">Lock Cash Cow Revenue with Long-Term Packages — Give Your Sprint a Guaranteed Budget</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ต้องการ revenue ที่คาดการณ์ได้สูงก่อนเริ่ม Sprint เต็มรูปแบบ</span><span class="t-en">Trigger: Need highly predictable revenue before committing to a full Sprint</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">Lock Revenue</span><span class="t-en">Lock Revenue</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Cash Cow ที่จ่ายแบบ monthly อาจ churn กลาง Sprint ได้ การเสนอแพ็คเกจ annual หรือ 6 เดือนด้วย incentive เล็กน้อย ทำให้ revenue ที่คาดการณ์ได้เพิ่มอย่างมีนัยสำคัญ — Sprint วางแผนงบได้ดีขึ้น และลงทุนได้มั่นใจขึ้น</span><span class="t-en">Cash Cows on monthly billing can churn mid-Sprint. Offering annual or 6-month packages with a small incentive dramatically increases predictable revenue — Sprint planning becomes sharper and investment decisions more confident.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เสนอ annual package พร้อม early-bird discount ก่อน Sprint เริ่ม 14 วัน</span><span class="t-en">Offer an Annual Package with Early-Bird Discount 14 Days Before Sprint Launches</span></div><div class="cmp-st-sub"><span class="t-th">สร้าง offer 10–15% discount สำหรับ Cash Cow ที่ commit ระยะยาว กำหนด window 14 วันเพื่อสร้าง urgency จริง — ไม่ใช่ open-ended offer ที่ไม่มีใครรีบ</span><span class="t-en">Create a 10–15% discount for Cash Cows committing long-term. Set a hard 14-day window for genuine urgency — not an open-ended offer nobody rushes to take.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เพิ่มมูลค่า package ด้วย exclusive feature ที่ monthly plan ไม่มี</span><span class="t-en">Add Value via Exclusive Features Monthly Plans Don't Include</span></div><div class="cmp-st-sub"><span class="t-th">Cash Cow ที่ commit เพราะ "ได้อะไรพิเศษ" ภักดีมากกว่าคนที่ commit เพราะ "ถูกกว่า" เพิ่ม access พิเศษหรือ feature ที่ทำให้รู้สึก upgrade จริง ไม่ใช่แค่ส่วนลด</span><span class="t-en">Cash Cows who commit because they "get something special" are more loyal than those who buy on price alone. Add exclusive access or features that feel like a genuine upgrade, not just a discount.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">คำนวณ locked revenue แล้วนำไปวางแผน Sprint investment อย่างแม่นยำ</span><span class="t-en">Calculate Locked Revenue and Plan Sprint Investment with Precision</span></div><div class="cmp-st-sub"><span class="t-th">เมื่อรู้ว่า Cash Cow revenue ที่ lock แล้วคือเท่าไร → กำหนดงบ Sprint ที่แน่นอนได้เลย ลดความเสี่ยงขาดทุนกลาง Sprint อย่างมีนัยสำคัญ</span><span class="t-en">Once you know the exact locked Cash Cow revenue → set Sprint budgets with precision. Significantly reduces the risk of running out of budget mid-Sprint.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · Direct Offer</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">14 วันก่อน Sprint</span><span class="t-en">14 days pre-Sprint</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Revenue ที่คาดการณ์ได้เพิ่ม 30–50% — Sprint วางแผนงบได้แม่นยำขึ้นอย่างมีนัยสำคัญ</span><span class="t-en">Expected: Predictable revenue up 30–50% — Sprint budget planning significantly more accurate</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-dog" data-preset="2" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ตัด Dog ออกจาก Sprint ทันที — ทุกบาทต้องไปที่โอกาสที่ดีกว่า</span><span class="t-en">Cut Dogs from the Sprint — Every Baht Goes to Better Opportunities</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: กำลัง Growth Sprint — ทรัพยากรทุกอย่างต้องไปที่ ดาวรุ่ง และ Question Mark</span><span class="t-en">Trigger: In growth sprint mode — all resources must go to Stars and Question Marks</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">ตัดทิ้ง</span><span class="t-en">Cut Now</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ใน Growth Sprint ทุกบาทที่ใช้กับ Dog คือบาทที่ไม่ได้ไปเร่ง ดาวรุ่ง หรือ fast-track Question Mark ไม่มีงบเหลือสำหรับ Dog ในโหมดนี้ ตัดอย่างรวดเร็วและตัดสินใจด้วยข้อมูล แล้ว redirect ทันที</span><span class="t-en">In a Growth Sprint, every baht spent on Dogs is a baht not accelerating Stars or fast-tracking Question Marks. There is no budget for Dogs in this mode. Cut fast, cut with data, redirect immediately.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">หยุดงบ Dog campaign ทั้งหมดวันแรกของ Sprint</span><span class="t-en">Freeze All Dog Campaign Budget on Day 1 of Sprint</span></div><div class="cmp-st-sub"><span class="t-th">อย่ารอ review รายเดือน — หยุด Dog budget ทันทีที่เริ่ม sprint แล้ว redirect ไปที่ ดาวรุ่ง campaign โดยตรง</span><span class="t-en">Don't wait for monthly review — freeze Dog budget the moment the sprint starts and redirect directly to Stars campaigns.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง last message แล้ว archive ถ้าไม่ตอบใน 7 วัน</span><span class="t-en">Send One Final Message — Archive if No Response in 7 Days</span></div><div class="cmp-st-sub"><span class="t-th">ส่ง message สุดท้ายหนึ่งข้อความ ถ้า respond → ยกระดับขึ้นมาดูแล ถ้าไม่ respond ภายใน 7 วัน → archive ไม่ต้องรู้สึกผิด</span><span class="t-en">Send one final message. If they respond → escalate to active care. If no response in 7 days → archive without guilt.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">บันทึกการตัดสินใจเพื่อแสดงให้ผู้บริหารเห็น</span><span class="t-en">Document the Decision as Proof of Data-Driven Portfolio Management</span></div><div class="cmp-st-sub"><span class="t-th">การตัด Dog อย่างมีระบบคือ signal ของ professional ที่ดี บันทึกเหตุผลและตัวเลขเพื่อใช้ในการรายงาน — แสดงว่าตัดสินใจด้วยข้อมูล ไม่ใช่ความรู้สึก</span><span class="t-en">Systematically cutting Dogs signals professional portfolio management. Document the reasoning and numbers for reporting — it proves decisions are data-driven, not emotional.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · One-time</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">วันที่ 1 / Day 1</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: งบที่ได้คืนจาก Dog เพิ่ม ROI ของ Sprint 15–25%</span><span class="t-en">Expected: Freed Dog budget boosts Sprint ROI by 15–25%</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-dog" data-preset="2" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">วิเคราะห์เส้นทางที่ทำให้ Dog กลายเป็น Dog — ป้องกัน Question Mark ซ้ำรอยเดิม</span><span class="t-en">Autopsy Why Dogs Became Dogs — Prevent Current Question Marks from the Same Path</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ก่อนตัด Dog ออกจาก Sprint — ใช้ข้อมูลของพวกเขาให้เป็นประโยชน์สูงสุด</span><span class="t-en">Trigger: Before cutting Dogs from Sprint — extract maximum value from their data first</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">เรียนรู้จากความล้มเหลว</span><span class="t-en">Learn from Failure</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Dog ที่กำลังถูกตัดมีข้อมูลที่มีคุณค่า — พวกเขาเคยเป็น Question Mark มาก่อน การเข้าใจว่าอะไรทำให้พวกเขาหลุดออกจากเส้นทางช่วยปกป้อง Question Mark ปัจจุบันไม่ให้ซ้ำรอยเดิมระหว่าง Sprint</span><span class="t-en">Dogs being cut hold valuable data — they were once Question Marks. Understanding what derailed them protects current Question Marks from following the same path during your Sprint.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ดู timeline ของแต่ละ Dog — หาจุดที่ engagement หยุดลง</span><span class="t-en">Review Each Dog's Timeline — Find the Exact Point Engagement Stopped</span></div><div class="cmp-st-sub"><span class="t-th">ดูข้อมูล 6–12 เดือนย้อนหลัง ระบุ event หรือช่วงเวลาที่ Recency/Frequency เริ่มลด — เป็น pattern เดียวกันในหลาย Dog หรือแตกต่างกัน?</span><span class="t-en">Look at 6–12 months of data. Identify the event or window when Recency/Frequency started declining — is it a shared pattern across multiple Dogs or isolated to each?</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">หา common trigger ที่ทำให้หลายร้านค้า Dog ลดลงพร้อมกัน</span><span class="t-en">Find Common Triggers That Caused Multiple Dogs to Decline Simultaneously</span></div><div class="cmp-st-sub"><span class="t-th">ถ้า 3–4 ร้าน Dog เริ่มลดลงในช่วงเดียวกัน → มี systemic issue ที่ต้องแก้ (pricing, service quality, market event) ไม่ใช่แค่ปัญหาระดับร้านค้าเดี่ยว</span><span class="t-en">If 3–4 Dogs declined in the same window → there's a systemic issue to fix (pricing, service quality, market event), not just individual shop-level problems.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตั้ง early-warning alert บน Question Mark ปัจจุบันจาก pattern ที่เรียนรู้</span><span class="t-en">Set Early-Warning Alerts on Current Question Marks Based on the Patterns Found</span></div><div class="cmp-st-sub"><span class="t-th">แปลง pattern ที่พบเป็น alert rule เช่น ถ้า Frequency ลดลง 2 สัปดาห์ติดต่อกัน → flag ทันทีเพื่อ intervene ก่อนที่ Question Mark จะซ้ำรอย Dog</span><span class="t-en">Convert patterns into alert rules. Example: if Frequency drops 2 consecutive weeks → flag immediately for intervention before Question Marks repeat the Dog trajectory.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> <strong><span class="t-th">ข้อมูลภายใน</span><span class="t-en">Internal Data</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">Sprint สัปดาห์ที่ 1</span><span class="t-en">Sprint Week 1</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ลดอัตรา Question Mark กลายเป็น Dog ใน Sprint ถัดไป 30–40%</span><span class="t-en">Expected: Reduce the rate of Question Marks becoming Dogs in the next Sprint by 30–40%</span></span>
+        </div>
+      </div>
+      <!-- preset 3: Defensive Mode -->
+      <div class="cmp-card qa-cash" data-preset="3" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ปกป้อง Cash Cow ไม่ให้หลุดออกจากกลุ่ม</span><span class="t-en">Protect Cash Cows — Prevent Quadrant Slippage</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Cash Cow มีสัญญาณ Recency หรือ Frequency ลดลง</span><span class="t-en">Trigger: Cash Cow shops showing declining recency or frequency signals</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">ป้องกัน</span><span class="t-en">Protect</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">Cash Cow ที่หลุดออกจากกลุ่มคือรายได้ประจำที่หายทันที ใน defensive mode จะติดตาม Cash Cow ทุกร้านอย่างใกล้ชิด และ intervene ก่อนที่สัญญาณจะลุกลามจนแก้ไขยาก — เพราะ การรักษาถูกกว่าการดึงกลับ 5–10 เท่า</span><span class="t-en">A Cash Cow that slips quadrant means immediate recurring revenue loss. In defensive mode, monitor every Cash Cow closely and intervene before signals deteriorate — retaining costs 5–10x less than winning back.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตั้งสัญญาณเตือนเมื่อ Recency ของ Cash Cow ลดลง 20%</span><span class="t-en">Set Alert When Cash Cow Recency Drops 20% Below Baseline</span></div><div class="cmp-st-sub"><span class="t-th">วัด baseline ปกติของ Cash Cow แต่ละร้านและตั้ง alert ทันทีที่ Recency ลดลง 20% — ไม่รอให้ถึง At-Risk ก่อนค่อยทำอะไร</span><span class="t-en">Measure each Cash Cow shop's normal baseline and alert immediately when Recency drops 20% — do not wait until the At-Risk threshold is reached.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง outreach จาก Account Manager ทันที</span><span class="t-en">Immediate Account Manager Personal Outreach</span></div><div class="cmp-st-sub"><span class="t-th">ข้อความจาก Account Manager โดยตรง — ไม่ใช่ automated message เพราะ บุญคุณ (ความสัมพันธ์) สำคัญกว่า promotion สำหรับ Cash Cow ที่เคย Loyal มาก่อน</span><span class="t-en">Direct message from Account Manager — not automated. บุญคุณ (relationship) matters more than promotions for long-standing Cash Cow shops.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เสนอแพ็คเกจความภักดีพิเศษก่อนที่ความสัมพันธ์จะเย็นลง</span><span class="t-en">Offer an Exclusive Loyalty Package Before the Relationship Cools</span></div><div class="cmp-st-sub"><span class="t-th">ออกแบบ offer เฉพาะ Cash Cow ที่กำลังมีสัญญาณ — ไม่ใช่ promotion ทั่วไป ความรู้สึก "พิเศษ" และ "จำได้" สำคัญมากสำหรับ Cash Cow ที่กำลังลังเล</span><span class="t-en">Design an offer specifically for this Cash Cow — not a generic promotion. Feeling "special" and "remembered" matters most for a wavering long-term customer.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · Personal</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ตามสัญญาณ / Signal-based</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Cash Cow ไม่มีร้านค้าหลุดออกจากกลุ่มในไตรมาสนี้</span><span class="t-en">Expected: Zero Cash Cow shops slip quadrant this quarter</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-cash" data-preset="3" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">เพิ่มรายได้ต่อหัวจาก Cash Cow ด้วย Curated Upsell เฉพาะกลุ่ม</span><span class="t-en">Grow Revenue per Cash Cow with Curated Upsell — No New Customers Needed</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: Cash Cow มั่นคงดี แต่ต้องการเพิ่ม revenue โดยไม่ขยายฐานใหม่</span><span class="t-en">Trigger: Cash Cows stable but need revenue growth without expanding the customer base</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">เพิ่มรายได้</span><span class="t-en">Grow Revenue</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ใน Defensive Mode การเพิ่ม revenue ที่ดีที่สุดคือจาก Cash Cow ที่เชื่อใจเราอยู่แล้ว ไม่ต้องหาลูกค้าใหม่ — ออกแบบ curated upsell ที่ตรงกับ usage pattern ของแต่ละร้าน เพิ่ม revenue ต่อหัว 15–20% โดยไม่เพิ่มความเสี่ยงใหม่</span><span class="t-en">In Defensive Mode, the best revenue growth comes from Cash Cows who already trust you. No new customers needed — design curated upsells matching each shop's usage pattern. Grow revenue per account 15–20% without adding new risk.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วิเคราะห์ usage pattern ของ Cash Cow แต่ละร้านเพื่อหา upsell ที่เหมาะจริง</span><span class="t-en">Analyze Each Cash Cow's Usage Pattern to Find Genuinely Relevant Upsells</span></div><div class="cmp-st-sub"><span class="t-th">ดูว่า Cash Cow แต่ละร้านใช้บริการไหนบ่อย และอะไรที่น่าจะต้องการมากกว่านี้ — upsell ที่ดีต้องรู้สึก "ตรงความต้องการ" ไม่ใช่ "ถูก push"</span><span class="t-en">Check what services each Cash Cow uses most and what they'd probably want more of. Good upsell feels "tailored to their need" — not "being pushed."</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เสนอ upsell ผ่าน Account Manager โดยตรง — ไม่ใช่ broadcast campaign</span><span class="t-en">Deliver Upsell Through Account Manager Directly — Not Broadcast Campaigns</span></div><div class="cmp-st-sub"><span class="t-th">Cash Cow ที่รู้สึก "ถูกเสนอเฉพาะตัว" จะ convert มากกว่าคนที่รู้สึก "รับ mass promotion" — ความเป็นส่วนตัวคือ competitive advantage ใน defensive mode</span><span class="t-en">Cash Cows who feel "personally offered to" convert far better than those who feel they received mass promotions. Personal touch is your competitive advantage in defensive mode.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ติดตามผลทุก 30 วัน — ปรับ upsell ตาม conversion rate ที่เห็น</span><span class="t-en">Track Results Every 30 Days — Refine Upsell Based on Observed Conversion Rate</span></div><div class="cmp-st-sub"><span class="t-th">วัด upsell conversion rate แยกตาม Cash Cow segment และปรับ offer ให้ดีขึ้นทุกรอบ เป้าหมาย: เพิ่ม revenue ต่อหัวโดยไม่เพิ่ม churn risk</span><span class="t-en">Measure conversion rate by Cash Cow segment and refine the offer each cycle. Goal: grow revenue per account without increasing churn risk.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · Personal</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>30 วัน / 30 days</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Revenue ต่อ Cash Cow เพิ่ม 15–20% โดยไม่ต้องขยายฐานลูกค้าใหม่</span><span class="t-en">Expected: Revenue per Cash Cow account up 15–20% without adding new customers</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-star" data-preset="3" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ผูกใจ ดาวรุ่ง ด้วยความภักดีที่จับต้องได้</span><span class="t-en">Deepen Stars Loyalty Before Competitors Move In</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ดาวรุ่ง ที่โตดี แต่ยังไม่มีโปรแกรมความภักดีที่ชัดเจน</span><span class="t-en">Trigger: Stars performing well but without a formal loyalty program in place</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">รักษาตำแหน่ง</span><span class="t-en">Lock In</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ดาวรุ่ง ที่ไม่ได้รับโปรแกรมความภักดีที่ชัดเจนจะค่อยๆ ลื่นไปอยู่ที่ Question Mark ในไตรมาสถัดไป ใน defensive mode เน้นสร้างความผูกพันระยะยาวให้ Stars รู้สึกว่า "ทิ้งไม่ได้" แม้จะมีคู่แข่งดึงดูด — ตลาดความภักดีในไทย 672 ล้านดอลลาร์ (+16.3% ปี 2025)</span><span class="t-en">Stars without a formal loyalty program gradually drift toward Question Marks next quarter. In defensive mode, deepen commitment so Stars feel "locked in" even when competitors approach — Thailand loyalty market: $672M and growing +16.3% in 2025.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เปิดสิทธิพิเศษเฉพาะ ดาวรุ่ง ที่กลุ่มอื่นไม่มี</span><span class="t-en">Launch Stars-Exclusive Privileges No Other Quadrant Gets</span></div><div class="cmp-st-sub"><span class="t-th">สิทธิพิเศษที่ดีที่สุดคือสิ่งที่ "รู้สึกได้ว่าพิเศษ" ไม่ใช่แค่ส่วนลด — early access, named recognition, direct line ถึง account manager</span><span class="t-en">The best loyalty perks are those that "feel special" — not just discounts. Early access, named recognition, direct account manager line.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง VIP content ที่มีคุณค่าจริง 2 ครั้งต่อเดือน</span><span class="t-en">Send Genuinely Valuable VIP Content Twice Monthly</span></div><div class="cmp-st-sub"><span class="t-th">ไม่ใช่ promotion — ส่ง market insight, early product info หรือ business tips ที่ ดาวรุ่ง ใช้ประโยชน์ได้จริง ทำให้พวกเขารู้สึกว่า "อยู่กับแบรนด์นี้แล้วได้เปรียบ"</span><span class="t-en">Not promotions — send market insights, early product info, or business tips Stars can actually use. Make them feel that staying with this brand gives them an edge.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ติดตาม Recency และ Frequency ทุกอาทิตย์</span><span class="t-en">Monitor Recency and Frequency of Stars Every Week</span></div><div class="cmp-st-sub"><span class="t-th">ตั้ง weekly check บน Stars segment — จับสัญญาณลดลงแต่เนิ่นๆ ก่อนที่จะกลายเป็นปัญหาใหญ่ที่ต้องใช้งบ win-back</span><span class="t-en">Set a weekly Stars segment check — catch declining signals early before they escalate into an expensive win-back problem.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE OA · Personal</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>2 ครั้ง/เดือน · 2×/month</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ดาวรุ่ง รักษาตำแหน่งและ churn rate ลดลง 15–20%</span><span class="t-en">Expected: Stars maintain quadrant position, churn rate down 15–20%</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-star" data-preset="3" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">เชิญ ดาวรุ่ง เป็น Co-creator — สร้าง Ownership ที่ลาออกยาก</span><span class="t-en">Make Stars Co-Creators — Build Ownership That's Hard to Walk Away From</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ดาวรุ่ง ที่มี engagement สูงและพร้อม contribute ไม่ใช่แค่รับบริการ</span><span class="t-en">Trigger: Stars with high engagement who are ready to contribute, not just receive service</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">Deep Engagement</span><span class="t-en">Deep Engagement</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ดาวรุ่ง ที่มีส่วนร่วมในการสร้าง product หรือ program จะมี emotional ownership ที่คู่แข่งยากจะดึงออกได้ "ฉันช่วยสร้างสิ่งนี้" เป็นเหตุผลที่แข็งแกร่งกว่า discount ในการรักษาความภักดีระยะยาว</span><span class="t-en">Stars who co-create products or programs develop emotional ownership that competitors cannot easily take away. "I helped build this" is a stronger retention reason than any discount.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เชิญ ดาวรุ่ง ที่ให้ feedback บ่อยที่สุด 3–5 ร้านเข้า Advisory Circle</span><span class="t-en">Invite the 3–5 Most Opinionated Stars into an Advisory Circle</span></div><div class="cmp-st-sub"><span class="t-th">คัด ดาวรุ่ง ที่ให้ feedback บ่อยที่สุด เชิญเข้ากลุ่ม LINE พิเศษ "Star Advisory" เพื่อ preview feature ใหม่และให้ input ก่อนใคร</span><span class="t-en">Select Stars who give feedback most frequently. Invite them into a special "Star Advisory" LINE group to preview new features and contribute input before anyone else.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ใช้ feedback ของ Star Advisory จริงๆ แล้วบอกให้พวกเขารู้</span><span class="t-en">Act on Star Advisory Feedback — Then Tell Them You Did</span></div><div class="cmp-st-sub"><span class="t-th">เมื่อ implement feature จาก idea ของ ดาวรุ่ง → บอกตรงๆ ว่า "เราทำตามที่คุณแนะนำแล้ว" ความรู้สึกว่า "เสียงของฉันมีความหมาย" คือ retention ที่คู่แข่งทำเลียนแบบได้ยาก</span><span class="t-en">When you implement a Star's idea → tell them directly: "We built this based on your suggestion." The feeling that "my voice matters" creates retention that competitors cannot easily replicate.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ให้ Star Advisory เป็น beta testers ก่อน public launch ทุกครั้ง</span><span class="t-en">Give Star Advisory Beta Access Before Every Public Launch</span></div><div class="cmp-st-sub"><span class="t-th">การเป็น "คนแรก" ที่ได้ใช้ feature ใหม่ให้ความรู้สึก VIP ที่แท้จริง — และทำให้ ดาวรุ่ง เหล่านี้กลายเป็น advocate ตามธรรมชาติเมื่อ launch สาธารณะ</span><span class="t-en">Being "first" to use new features creates genuine VIP feeling — and turns these Stars into natural advocates when the public launch happens.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE Advisory Group</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">ต่อเนื่อง</span><span class="t-en">Ongoing</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ดาวรุ่ง ใน advisory circle มี churn rate ต่ำกว่า ดาวรุ่ง ทั่วไป 40–50%</span><span class="t-en">Expected: Stars in the advisory circle show 40–50% lower churn than regular Stars</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-quest" data-preset="3" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">หยุด Question Mark ใหม่ — รักษาเฉพาะที่พิสูจน์ตัวเองแล้ว</span><span class="t-en">Pause New Question Mark Tests — Keep Only Those Already Proving Themselves</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: โหมดป้องกัน — ทรัพยากรจำกัด ต้องรักษาฐานก่อน</span><span class="t-en">Trigger: Defensive mode — limited resources, must secure the base first</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-med"><span class="t-th">หยุดพัก</span><span class="t-en">Pause</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ใน Defensive Mode การทดสอบ Question Mark ใหม่คือความฟุ่มเฟือยที่ไม่มีทรัพยากรพอ กลยุทธ์คือ หยุดทดสอบใหม่ทั้งหมด รักษาเฉพาะ Question Mark ที่มีสัญญาณบวกอยู่แล้ว และลด commitment ให้เหลือขั้นต่ำจนกว่า base จะมั่นคงอีกครั้ง</span><span class="t-en">In Defensive Mode, launching new Question Mark tests is a luxury you can't afford. Strategy: freeze all new tests, maintain only Question Marks already showing positive signals, and reduce commitment to minimum until the base is secure again.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">หยุด Question Mark campaign ใหม่ทั้งหมด</span><span class="t-en">Freeze All New Question Mark Campaigns</span></div><div class="cmp-st-sub"><span class="t-th">ไม่มีการทดสอบใหม่จนกว่า Cash Cow และ ดาวรุ่ง จะปลอดภัย ทุกบาทที่จะใช้ทดสอบ Question Mark ใหม่ให้โยกไปป้องกัน Cash Cow แทน</span><span class="t-en">No new tests until Cash Cows and Stars are secure. Every baht that would go to new Question Mark tests redirects to Cash Cow protection instead.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">คัดเฉพาะ Question Mark ที่ unit economics เป็นบวกให้อยู่ต่อ</span><span class="t-en">Keep Only Question Marks with Positive Unit Economics</span></div><div class="cmp-st-sub"><span class="t-th">ดู CAC vs LTV ของ Question Mark ที่กำลังทดสอบอยู่ — ถ้าเป็นบวกให้ maintain ในโหมด low-spend ถ้าไม่ → หยุดทันทีและ redirect</span><span class="t-en">Review CAC vs LTV of all active tests. If positive → maintain in low-spend mode. If not → stop immediately and redirect.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตั้ง milestone ว่าเมื่อไรจะกลับมา invest อีกครั้ง</span><span class="t-en">Set a Clear Milestone for When You Will Resume Testing</span></div><div class="cmp-st-sub"><span class="t-th">กำหนดเงื่อนไขล่วงหน้าว่า "เมื่อ Cash Cow ไม่มีสัญญาณ churn 60 วัน จะกลับมาทดสอบ Question Mark อีกครั้ง" — ทำให้ทีมรู้ว่า pause ไม่ใช่ยกเลิก</span><span class="t-en">Define the condition in advance: "When Cash Cows are churn-free for 60 days, we resume Question Mark testing." This tells the team that pause ≠ cancel.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong><span class="t-th">หยุดชั่วคราว / On Pause</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">จนกว่า base จะมั่นคง</span><span class="t-en">Until base is secure</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ประหยัดงบ 20–30% จาก Question Mark ไปป้องกัน Cash Cow แทน</span><span class="t-en">Expected: 20–30% budget saved from paused tests redirected to Cash Cow protection</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-quest" data-preset="3" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">โยก Question Mark ที่หยุดแล้วไปสู่ Nurture Track ต้นทุนต่ำ — รักษาความสัมพันธ์ไว้ก่อน</span><span class="t-en">Move Paused Question Marks to a Low-Cost Nurture Track — Keep the Relationship Warm</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: หยุด campaign แล้ว แต่ไม่อยากตัดความสัมพันธ์ทั้งหมดกับ Question Mark</span><span class="t-en">Trigger: Question Mark campaigns paused but don't want to sever the relationship entirely</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">รักษาความสัมพันธ์</span><span class="t-en">Keep Warm</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">การ pause ไม่จำเป็นต้อง silent ถ้า Question Mark ยังมีศักยภาพ เพียงแต่ไม่ใช่เวลาของมัน ใช้ nurture track ต้นทุนต่ำ (1–2 message ต่อเดือน) เพื่อรักษาความสัมพันธ์ไว้จนกว่าจะถึงเวลา invest จริงอีกครั้ง</span><span class="t-en">A pause doesn't have to mean silence. If Question Marks still have potential — just not the right time — use a low-cost nurture track (1–2 messages/month) to keep the relationship warm until it's time to invest again.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">แยก Question Mark เป็น 2 กลุ่ม: มีสัญญาณ vs ไม่มีสัญญาณ</span><span class="t-en">Split Question Marks: Those with Signal vs. Those Showing None</span></div><div class="cmp-st-sub"><span class="t-th">Question Mark ที่ engage อย่างน้อย 1 ครั้งใน 60 วัน → nurture track ส่วนที่ไม่มีสัญญาณใดเลยใน 90 วัน → archive ทันที ไม่ต้อง nurture สิ่งที่ไม่มีสัญญาณ</span><span class="t-en">Question Marks who engaged at least once in 60 days → nurture track. Those with zero signal in 90 days → archive immediately. Don't nurture what shows no signal.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง value content 1 ชิ้นต่อเดือน — ไม่ใช่ promotion</span><span class="t-en">Send 1 Value Content Piece Monthly — Not Promotions</span></div><div class="cmp-st-sub"><span class="t-th">ส่ง market insight, tip ที่ใช้ได้จริง หรือ industry news nurture track ที่ให้ value จริงทำให้ Question Mark จำเราได้ในแง่บวกเมื่อถึงเวลาซื้ออีกครั้ง</span><span class="t-en">Send market insights, actionable tips, or industry news. Nurture that delivers real value keeps Question Marks remembering you positively when they're ready to buy again.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตั้ง trigger: ถ้า Question Mark ใน nurture track engage → escalate กลับทันที</span><span class="t-en">Set a Trigger: If Nurture Track Question Mark Engages → Escalate Back Immediately</span></div><div class="cmp-st-sub"><span class="t-th">ถ้า Question Mark ใน nurture track click หรือ reply → flag ทันทีสำหรับ Account Manager follow-up อย่าปล่อยให้ signal ที่มีค่านี้หลุดระหว่างโหมดป้องกัน</span><span class="t-en">If a nurture-track Question Mark clicks or replies → immediately flag for Account Manager follow-up. Don't let this valuable signal slip through during defensive mode.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE OA (Automated)</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>1 ครั้ง/เดือน · 1×/month</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: 30–40% ของ Question Mark ใน nurture track กลับมา active ใน 3 เดือนหลัง defensive mode จบ</span><span class="t-en">Expected: 30–40% of nurture-track Question Marks return to active within 3 months after defensive mode ends</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-dog" data-preset="3" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">ตัด Dog ก่อนเลย — ทุกบาทที่ได้คืนไปป้องกัน Cash Cow</span><span class="t-en">Cut Dogs First — Every Freed Baht Protects a Cash Cow</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: โหมดป้องกัน — ต้องประหยัดทรัพยากรสูงสุดเพื่อรักษาฐาน</span><span class="t-en">Trigger: Defensive mode — maximize resource savings to protect the base</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-high"><span class="t-th">ตัดทันที</span><span class="t-en">Cut First</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">ใน Defensive Mode Dog คือสิ่งแรกที่ต้องตัด เพราะทุกบาทที่ประหยัดได้จาก Dog ไปเสริมการป้องกัน Cash Cow ได้โดยตรง ความท้าทายคืออารมณ์ — Dog บางตัวเคยดีมาก่อน แต่ defensive math ชัดเจน: รักษา Cash Cow 1 ร้าน ดีกว่าพยายาม revive Dog 10 ร้าน</span><span class="t-en">In Defensive Mode, Dogs are the first to cut. Every baht saved here directly reinforces Cash Cow protection. The challenge is emotional — some Dogs once showed promise — but the defensive math is clear: protecting 1 Cash Cow outperforms reviving 10 Dogs.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">หยุด Dog campaign ทั้งหมดทันที — ไม่มีข้อยกเว้น</span><span class="t-en">Stop All Dog Campaigns Immediately — No Exceptions</span></div><div class="cmp-st-sub"><span class="t-th">ไม่มีเวลาสำหรับ "ลองอีกรอบ" ใน Defensive Mode หยุดทั้งหมดแล้ว redirect งบไปที่ Cash Cow protection program ทันที</span><span class="t-en">There is no time for "one more try" in Defensive Mode. Stop everything and redirect budget to Cash Cow protection programs immediately.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง last-chance offer 1 ครั้ง — deadline 7 วัน</span><span class="t-en">Send One Last-Chance Offer — 7-Day Deadline</span></div><div class="cmp-st-sub"><span class="t-th">ส่งข้อเสนอสุดท้ายพร้อม deadline ชัดเจน ถ้าตอบสนอง → ยกมาอยู่ใน watch list ถ้าไม่ตอบ → archive ไม่ต้องรีรอ</span><span class="t-en">Send a final offer with a hard deadline. If they respond → move to watch list. If not → archive without hesitation.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">นำเสนอการตัด Dog ต่อผู้บริหารในฐานะ portfolio discipline</span><span class="t-en">Present Dog Exits to Management as Portfolio Discipline</span></div><div class="cmp-st-sub"><span class="t-th">การตัด Dog ในช่วง Defensive Mode คือหลักฐานของการบริหาร portfolio ที่ดี — แสดงให้ผู้บริหารเห็นว่าทีมตัดสินใจด้วยข้อมูล ไม่ใช่ความผูกพันทางอารมณ์</span><span class="t-en">Cutting Dogs in Defensive Mode is evidence of sound portfolio management. Show management that decisions are data-driven, not emotional attachments to past performance.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · One-time</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>7 วัน / 7 days</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Dog overhead เป็นศูนย์ — งบทั้งหมดโอนไปป้องกัน Cash Cow ทันที</span><span class="t-en">Expected: Zero Dog overhead — full budget transferred to Cash Cow protection immediately</span></span>
+        </div>
+      </div>
+      <div class="cmp-card qa-dog" data-preset="3" style="display:none">
+        <div class="cmp-head">
+          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+          <div class="cmp-titles">
+            <div class="cmp-name"><span class="t-th">Offboarding อย่างมีระบบ — ปลูก Win-back Seed ไว้สำหรับอนาคต</span><span class="t-en">Structured Offboarding — Plant Win-Back Seeds for Future Recovery</span></div>
+            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ตัดสินใจ cut Dog แล้ว แต่ต้องการประตูเปิดไว้สำหรับโอกาสในอนาคต</span><span class="t-en">Trigger: Dog cut decision made but want to keep the door open for future re-engagement</span></div>
+          </div>
+          <span class="cmp-badge cmp-badge-low"><span class="t-th">ปลูกเมล็ดพันธุ์</span><span class="t-en">Plant Seeds</span></span>
+        </div>
+        <div class="cmp-body">
+          <div class="cmp-desc"><span class="t-th">การตัด Dog ในโหมดป้องกันไม่จำเป็นต้องเป็นการ "เลิกกัน" — offboarding ที่ออกแบบดีทำให้ Dog จำการออกจากเราในแง่บวก เมื่อตลาดเปลี่ยนหรือธุรกิจเขาฟื้น โอกาสที่พวกเขาจะกลับมาสูงขึ้นอย่างมีนัยสำคัญ</span><span class="t-en">Cutting Dogs in defensive mode doesn't have to be a "breakup." Well-designed offboarding leaves Dogs with a positive memory of their exit. When the market shifts or their business recovers, the return probability is significantly higher.</span></div>
+          <div class="cmp-steps">
+            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่ง "ขอบคุณ" message ที่จริงใจ — ระบุสิ่งดีๆ ที่ร้านนี้เคยทำจริง</span><span class="t-en">Send a Genuine "Thank You" — Reference Something Real This Shop Actually Contributed</span></div><div class="cmp-st-sub"><span class="t-th">ระบุผลงานหรือ contribution จริงๆ ของ Dog ร้านนี้ในอดีตก่อนส่ง final offboarding message ความจริงใจที่จับต้องได้ทำให้การออกเป็นเรื่องบวก ไม่ใช่เรื่องน่าขมขื่น</span><span class="t-en">Reference a real past contribution before the final offboarding message. Tangible sincerity makes the exit a positive memory, not a bitter one.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เสนอ "กลับมาได้เสมอ" ด้วยเงื่อนไขที่ชัดเจนและวัดได้</span><span class="t-en">Offer a "Welcome Back" Path with Clear, Measurable Conditions</span></div><div class="cmp-st-sub"><span class="t-th">บอก Dog ว่า "ถ้ายอดขายถึง X หรือ engagement กลับมา → เราพร้อมต้อนรับกลับทันที" เงื่อนไขที่ชัดเจนทำให้ประตูรู้สึกเปิดจริง ไม่ใช่แค่ courtesy ที่ไม่มีความหมาย</span><span class="t-en">Tell Dogs: "When sales reach X or engagement recovers → we'll welcome you back immediately." Explicit conditions make the open door feel real, not just polite empty words.</span></div></div></div>
+            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตั้ง reminder 6 เดือน ให้ Account Manager reach out อีกครั้ง</span><span class="t-en">Set a 6-Month Reminder for Account Manager to Reach Out Again</span></div><div class="cmp-st-sub"><span class="t-th">ตั้ง task ให้ Account Manager ติดตามใน 6 เดือน ถ้าตอนนั้น Dog ผ่านเกณฑ์ที่กำหนด → escalate กลับเป็น Question Mark ทันที ถ้ายังไม่ผ่าน → เลื่อน 6 เดือน</span><span class="t-en">Schedule an Account Manager check-in at 6 months. If the Dog now meets the stated criteria → immediately escalate back to Question Mark status. If not → extend another 6 months.</span></div></div></div>
+          </div>
+        </div>
+        <div class="cmp-foot">
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · One-time</strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong><span class="t-th">ก่อนตัด + ติดตาม 6 เดือน</span><span class="t-en">At cut + 6-month follow-up</span></strong></span>
+          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: 10–15% ของ Dog ที่ offboard อย่างมีระบบกลับมาเป็นลูกค้าอีกครั้งใน 6–12 เดือน</span><span class="t-en">Expected: 10–15% of properly offboarded Dogs return as customers within 6–12 months</span></span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+
+<footer>
+  <div>crm_lab · BCG Matrix · <span class="t-th">สร้างโดย</span><span class="t-en">by</span> John Oracle</div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <span>Data: Apr 2024 – Apr 2026</span>
+    <a href="/index.html" style="color:var(--acc);text-decoration:none;font-weight:600;">← <span class="t-th">กลับหน้าหลัก</span><span class="t-en">Back to Hub</span></a>
+  </div>
+</footer>
+
+<script>
+  const el=id=>document.getElementById(id);
+  const fmt=n=>Number(n).toLocaleString();
+  let lang=localStorage.getItem('crm_lang')||'th',dark=localStorage.getItem('crm_theme')!=='light';
+  document.body.classList.toggle('lang-en',lang==='en');
+  document.querySelector('[onclick="toggleLang()"]').innerHTML = lang === 'th' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> ภาษาไทย';
+  document.querySelector('[onclick="toggleTheme()"]').innerHTML = dark ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Dark';
+
+  function toggleLang(){lang=lang==='th'?'en':'th';localStorage.setItem('crm_lang',lang);document.body.classList.toggle('lang-en',lang==='en');document.querySelector('[onclick="toggleLang()"]').innerHTML = lang === 'th' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> ภาษาไทย'}
+  function toggleTheme(){dark=!dark;localStorage.setItem('crm_theme',dark?'dark':'light');document.body.classList.toggle('light',!dark);document.querySelector('[onclick="toggleTheme()"]').innerHTML = dark ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Dark';updateChartsTheme(!dark)}
+  function updateChartsTheme(isLight){const g=isLight?'rgba(0,0,0,.08)':'rgba(255,255,255,.08)';const t=isLight?'#64748b':'#8892a4';Chart.defaults.color=t;if(bcgChart){bcgChart.options.scales.x.grid.color=g;bcgChart.options.scales.y.grid.color=g;bcgChart.update('none')}}
+
+  Chart.defaults.color='#8892a4';
+  Chart.defaults.font.family="'Segoe UI','Noto Sans Thai',Arial,sans-serif";
+
+  const qColors={star:'rgba(251,191,36,.8)',cash_cow:'rgba(16,185,129,.8)',question:'rgba(34,211,238,.8)',dog:'rgba(100,116,139,.6)'};
+
+  const bcgChart=new Chart(el('bcgChart'),{
+    type:'bubble',
+    data:{datasets:[
+      {label:'Stars',       data:[],backgroundColor:'rgba(251,191,36,.7)',borderColor:'#fbbf24',borderWidth:1},
+      {label:'Cash Cows',   data:[],backgroundColor:'rgba(16,185,129,.7)',borderColor:'#10b981',borderWidth:1},
+      {label:'Questions',   data:[],backgroundColor:'rgba(34,211,238,.7)',borderColor:'#22d3ee',borderWidth:1},
+      {label:'Dogs',        data:[],backgroundColor:'rgba(100,116,139,.5)',borderColor:'#64748b',borderWidth:1},
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{font:{size:11},boxWidth:12}},
+        tooltip:{callbacks:{label:ctx=>{const d=ctx.raw;return`${d.label||''} · ${fmt(d.members)} members · Growth: ${d.growth}%`}}}},
+      scales:{
+        x:{title:{display:true,text:'Relative Share (vs avg)',font:{size:10}},grid:{color:'rgba(255,255,255,.08)'},border:{color:'transparent'},ticks:{callback:v=>v+'x'}},
+        y:{title:{display:true,text:'Growth Rate %',font:{size:10}},grid:{color:'rgba(255,255,255,.08)'},border:{color:'transparent'},ticks:{callback:v=>v+'%'}},
+      }
+    }
+  });
+
+  function populate(d){
+    const shops=d.shops;
+    // Quadrant counts
+    const qc=d.quadrant_counts;
+    el('n-star').textContent=qc.star||0;
+    el('n-cash').textContent=qc.cash_cow||0;
+    el('n-quest').textContent=qc.question||0;
+    el('n-dog').textContent=qc.dog||0;
+
+    // Scatter data — bubble size proportional to sqrt(members)/3
+    const byQ={star:[],cash_cow:[],question:[],dog:[]};
+    shops.forEach(s=>{
+      const r=Math.max(Math.sqrt(s.total_members)/60,3);
+      byQ[s.quadrant].push({x:s.rel_share,y:s.growth_rate,r,label:s.shop_name,members:s.total_members,growth:s.growth_rate});
+    });
+    bcgChart.data.datasets[0].data=byQ.star;
+    bcgChart.data.datasets[1].data=byQ.cash_cow;
+    bcgChart.data.datasets[2].data=byQ.question;
+    bcgChart.data.datasets[3].data=byQ.dog;
+    bcgChart.update();
+
+    // Top shop lists
+    const topStars=byQ.star.sort((a,b)=>b.members-a.members).slice(0,5);
+    const topCows =byQ.cash_cow.sort((a,b)=>b.members-a.members).slice(0,5);
+    const renderList=(listId,items,color,badge)=>{
+      const ul=el(listId);ul.innerHTML='';
+      if(!items.length){ul.innerHTML='<li style="color:var(--muted)">—</li>';return}
+      items.forEach(s=>{
+        ul.innerHTML+=`<li>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.label}</span>
+          <span style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <span style="color:var(--muted);font-size:11px">${fmt(s.members)}</span>
+            <span class="shop-badge" style="background:${color}22;color:${color}">${s.growth}%</span>
+          </span>
+        </li>`;
+      });
+    };
+    renderList('list-stars',topStars,'#fbbf24','growth');
+    renderList('list-cows', topCows, '#10b981','growth');
+
+    // Conclusion
+    const starN=Number(qc.star||0),cashN=Number(qc.cash_cow||0),questN=Number(qc.question||0),dogN=Number(qc.dog||0);
+    el('conclusion').innerHTML=`
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        <div class="concl-title"><span class="t-th">ดาวรุ่ง: <span class="concl-highlight" data-tooltip="rel_share ≥ 1.0 (members above shop avg)\nAND growth_rate ≥ 0% (member count grew)\nThreshold: avg members across all 947 shops">${starN}</span> ร้าน → ลงทุนเพิ่มทันที</span><span class="t-en">Stars: <span class="concl-highlight" data-tooltip="rel_share ≥ 1.0 (members above shop avg)\nAND growth_rate ≥ 0% (member count grew)\nThreshold: avg members across all 947 shops">${starN}</span> Shops → Invest Now</span></div>
+        <div class="concl-body"><span class="t-th">ร้าน ดาวรุ่ง โตเร็วและมีฐานสมาชิกดี AM ควร visit ทุกร้านภายใน 30 วัน ถามว่าต้องการ support อะไรเพิ่มเพื่อ scale</span><span class="t-en">Star shops grow fast with strong member bases. Account managers should visit every Star within 30 days — ask what support they need to scale.</span></div>
+        <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+        <div class="concl-title"><span class="t-th">Cash Cow: <span class="concl-highlight" data-tooltip="rel_share ≥ 1.0 (above avg shop size)\nBUT growth_rate < 0% (member count declining)\nLarge but shrinking — protect retention">${cashN}</span> ร้าน → ปกป้อง Retention</span><span class="t-en">Cash Cows: <span class="concl-highlight" data-tooltip="rel_share ≥ 1.0 (above avg shop size)\nBUT growth_rate < 0% (member count declining)\nLarge but shrinking — protect retention">${cashN}</span> Shops → Protect Retention</span></div>
+        <div class="concl-body"><span class="t-th">Cash Cow คือ revenue backbone ไม่จำเป็นต้องโตแต่ต้อง retain ไว้ สูญ Cash Cow หนึ่งร้านหมายถึง member หายไปจำนวนมากทันที</span><span class="t-en">Cash Cows are the revenue backbone. They don't need to grow — they need to stay. Losing one Cash Cow means an immediate large member loss.</span></div>
+        <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+        <div class="concl-title"><span class="t-th">Question Mark: <span class="concl-highlight" data-tooltip="growth_rate ≥ 0% (member count growing)\nBUT rel_share < 1.0 (smaller than avg shop)\nSmall shops with momentum — future Stars">${questN}</span> ร้าน → 90-Day Intensive</span><span class="t-en">Question Marks: <span class="concl-highlight" data-tooltip="growth_rate ≥ 0% (member count growing)\nBUT rel_share < 1.0 (smaller than avg shop)\nSmall shops with momentum — future Stars">${questN}</span> Shops → 90-Day Intensive</span></div>
+        <div class="concl-body"><span class="t-th">โตเร็วแต่ยังเล็ก คือ ดาวรุ่ง ในอนาคต ใส่ intensive support 90 วัน: dedicated AM และ special promotions เพื่อผลักให้ข้ามเส้นไปยัง ดาวรุ่ง</span><span class="t-en">Growing fast but still small — tomorrow's Stars. Run a 90-day intensive: dedicated AM and special promotions to push them into the Star quadrant.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
+      </div>
+      <div class="concl-card">
+        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+        <div class="concl-title"><span class="t-th">Dog: <span class="concl-highlight" data-tooltip="rel_share < 1.0 (below avg shop size)\nAND growth_rate < 0% (member count declining)\nSmall AND shrinking — lowest priority">${dogN}</span> ร้าน → ทบทวนกลยุทธ์</span><span class="t-en">Dogs: <span class="concl-highlight" data-tooltip="rel_share < 1.0 (below avg shop size)\nAND growth_rate < 0% (member count declining)\nSmall AND shrinking — lowest priority">${dogN}</span> Shops → Strategy Review</span></div>
+        <div class="concl-body"><span class="t-th">ไม่โตและ member น้อย action plan ชัด: re-activate ด้วย special program ภายใน 60 วัน หรือ redirect resource ไปที่ ดาวรุ่ง/Question Mark</span><span class="t-en">Not growing, few members. Clear action: re-activate with a special program within 60 days, or redirect AM resources to Stars and Question Marks.</span></div>
+        <span class="concl-badge badge-low"><span class="t-th">ทบทวน</span><span class="t-en">Review</span></span>
+      </div>
+    `;
+    el('last-updated').textContent=new Date(d.updated_at).toLocaleString(lang==='th'?'th-TH':'en-GB');
+    el('loading').classList.add('hide');
+    setTimeout(()=>el('loading').style.display='none',400);
+  }
+
+  async function loadData(fresh=false){
+    try{const res=await fetch(fresh?'/api/bcg?refresh=1':'/api/bcg');if(!res.ok)throw new Error(res.statusText);populate(await res.json())}
+    catch(err){el('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}
+  }
+  async function refreshData(){const btn=el('refresh-btn');btn.disabled=true;btn.classList.add('btn-refreshing');el('loading').style.display='flex';el('loading').classList.remove('hide');await loadData(true);btn.disabled=false;btn.classList.remove('btn-refreshing')}
+  loadData();
+</script>
+<script>
+(function(){
+  // ── Quadrant labels ─────────────────────────────────────────────
+  (function(){
+    var map={
+      'qa-star': {th:'ดาวรุ่ง',        en:'Stars',          color:'#fbbf24', svg:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'},
+      'qa-cash': {th:'Cash Cow',       en:'Cash Cow',       color:'#10b981', svg:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'},
+      'qa-quest':{th:'Question Mark',  en:'Question Mark',  color:'#22d3ee', svg:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>'},
+      'qa-dog':  {th:'Dog',            en:'Dog',            color:'#64748b', svg:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>'}
+    };
+    document.querySelectorAll('.cmp-card').forEach(function(card){
+      for(var cls in map){
+        if(card.classList.contains(cls)){
+          var d=map[cls];
+          var lbl=document.createElement('div');
+          lbl.className='cmp-qlabel';
+          lbl.style.color=d.color;
+          lbl.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;flex-shrink:0">'+d.svg+'</svg>'
+            +'<span class="t-th">'+d.th+'</span>'
+            +'<span class="t-en">'+d.en+'</span>';
+          card.insertBefore(lbl,card.firstChild);
+          break;
+        }
+      }
+    });
+  })();
+  // ── Carousel + preset switcher ──────────────────────────────────
+  (function(){
+    var grid=document.getElementById('bcg-campaign-grid');
+    if(!grid) return;
+    var qs=['qa-star','qa-cash','qa-quest','qa-dog'],ps=['1','2','3'];
+    ps.forEach(function(p){
+      qs.forEach(function(q){
+        var cards=Array.from(grid.querySelectorAll('.cmp-card[data-preset="'+p+'"].'+q));
+        if(!cards.length) return;
+        var grp=document.createElement('div');
+        grp.className='cmp-group';
+        grp.dataset.preset=p;
+        if(p!=='1') grp.style.display='none';
+        grid.insertBefore(grp,cards[0]);
+        cards.forEach(function(c,i){
+          grp.appendChild(c);
+          c.removeAttribute('data-preset');
+          c.style.display=i===0?'':'none';
+          if(cards.length>1) c.style.borderRadius='12px 12px 0 0';
+        });
+        if(cards.length>1){
+          (function(cardArr){
+            var cur=0;
+            var nav=document.createElement('div');
+            nav.className='cmp-group-nav';
+            nav.innerHTML='<button class="cmp-nav-btn cmp-prev-btn" aria-label="Previous">‹</button>'
+              +'<span class="cmp-slide-pos">1 / '+cardArr.length+'</span>'
+              +'<button class="cmp-nav-btn cmp-next-btn" aria-label="Next">›</button>';
+            grp.appendChild(nav);
+            var counter=nav.querySelector('.cmp-slide-pos');
+            function show(idx){
+              cardArr.forEach(function(c,i){c.style.display=i===idx?'':'none';});
+              counter.textContent=(idx+1)+' / '+cardArr.length;
+              cur=idx;
+            }
+            nav.querySelector('.cmp-prev-btn').addEventListener('click',function(){show((cur-1+cardArr.length)%cardArr.length);});
+            nav.querySelector('.cmp-next-btn').addEventListener('click',function(){show((cur+1)%cardArr.length);});
+          })(cards);
+        }
+      });
+    });
+    var btns=document.querySelectorAll('.preset-btn');
+    btns.forEach(function(btn){
+      btn.addEventListener('click',function(){
+        btns.forEach(function(b){b.classList.remove('active');});
+        this.classList.add('active');
+        var preset=this.dataset.preset;
+        document.querySelectorAll('.cmp-group[data-preset]').forEach(function(grp){
+          grp.style.display=grp.dataset.preset===preset?'':'none';
+        });
+      });
+    });
+  })();
+})();
+</script>
+</body>
+</html>
