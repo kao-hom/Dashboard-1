@@ -1,6 +1,7 @@
 const express = require('express');
 const mysql   = require('mysql2/promise');
 const cors    = require('cors');
+const { execSync } = require('child_process');
 
 const app = express();
 app.use(cors());
@@ -1005,4 +1006,28 @@ app.get('/api/swot', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
-app.listen(3001, () => console.log('API listening on :3001'));
+async function maybeInitSchema() {
+  const host = process.env.DB_HOST || 'mariadb';
+  const pass = process.env.DB_ROOT_PASSWORD || '';
+  const db   = process.env.DB_NAME || 'crm_lab';
+  for (let i = 0; i < 30; i++) {
+    try {
+      const conn = await mysql.createConnection({ host, user: 'root', password: pass, database: db });
+      const [rows] = await conn.query("SHOW TABLES LIKE 'member'");
+      if (rows.length === 0) {
+        console.log('No tables found — importing schema...');
+        execSync(`mariadb -h ${host} -u root -p'${pass}' ${db} < /app/schema.sql`, { stdio: 'inherit' });
+        console.log('Schema imported.');
+      }
+      await conn.end();
+      return;
+    } catch (e) {
+      console.log(`DB not ready (${e.message}), retrying...`);
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+}
+
+maybeInitSchema().then(() => {
+  app.listen(3001, () => console.log('API listening on :3001'));
+});
