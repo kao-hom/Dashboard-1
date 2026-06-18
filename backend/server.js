@@ -2,7 +2,7 @@ const express = require('express');
 const mysql   = require('mysql2/promise');
 const cors    = require('cors');
 const multer  = require('multer');
-const { execSync } = require('child_process');
+const { execSync, spawn } = require('child_process');
 const upload  = multer({ dest: '/tmp/uploads/' });
 
 const app = express();
@@ -1022,7 +1022,7 @@ app.post('/api/seed-truncate', async (req, res) => {
   }
 });
 
-// Upload + import endpoint — accepts a .sql.gz file and imports directly into DB
+// Upload + import endpoint — async: returns immediately, imports in background
 app.post('/api/seed-import', upload.single('file'), async (req, res) => {
   if (req.body.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
   if (!req.file) return res.status(400).json({ error: 'no file' });
@@ -1030,24 +1030,28 @@ app.post('/api/seed-import', upload.single('file'), async (req, res) => {
   const user = process.env.DB_ROOT_USER || 'root';
   const pass = process.env.DB_ROOT_PASSWORD || '';
   const db   = process.env.DB_NAME || 'crm_lab';
-  try {
-    if (req.body.reset === '1') {
+  const filePath = req.file.path;
+  const fileName = req.file.originalname;
+
+  if (req.body.reset === '1') {
+    try {
       await pool.execute('SET FOREIGN_KEY_CHECKS=0');
       await pool.execute('DELETE FROM member');
       await pool.execute('DELETE FROM pointhistory');
       await pool.execute('SET FOREIGN_KEY_CHECKS=1');
       console.log('Tables cleared.');
+    } catch (e) {
+      return res.status(500).json({ error: e.message });
     }
-    console.log(`Importing uploaded file ${req.file.originalname}...`);
-    execSync(`gunzip -c ${req.file.path} | grep -v 'enable the sandbox mode' | mariadb --force -h ${host} -u ${user} -p'${pass}' ${db}`, { stdio: 'pipe', timeout: 300000 });
-    execSync(`rm ${req.file.path}`);
-    console.log('Import done.');
-    res.json({ ok: true, file: req.file.originalname });
-  } catch (e) {
-    const detail = e.stderr ? e.stderr.toString() : e.message;
-    console.error(detail);
-    res.status(500).json({ error: detail });
   }
+
+  // Respond immediately — import runs in background
+  res.json({ ok: true, file: fileName, status: 'importing' });
+
+  const cmd = `gunzip -c ${filePath} | grep -v 'enable the sandbox mode' | mariadb --force -h ${host} -u ${user} -p'${pass}' ${db} && rm ${filePath}`;
+  const child = spawn('sh', ['-c', cmd], { stdio: 'ignore', detached: true });
+  child.unref();
+  console.log(`Background import started: ${fileName}`);
 });
 
 // One-time seed endpoint — imports a SQL.GZ file from a URL directly into the DB
