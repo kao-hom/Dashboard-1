@@ -1031,6 +1031,13 @@ app.post('/api/seed-import', upload.single('file'), async (req, res) => {
   const pass = process.env.DB_ROOT_PASSWORD || '';
   const db   = process.env.DB_NAME || 'crm_lab';
   try {
+    if (req.body.reset === '1') {
+      await pool.execute('SET FOREIGN_KEY_CHECKS=0');
+      await pool.execute('DELETE FROM member');
+      await pool.execute('DELETE FROM pointhistory');
+      await pool.execute('SET FOREIGN_KEY_CHECKS=1');
+      console.log('Tables cleared.');
+    }
     console.log(`Importing uploaded file ${req.file.originalname}...`);
     execSync(`gunzip -c ${req.file.path} | mariadb --force -h ${host} -u ${user} -p'${pass}' ${db}`, { stdio: 'pipe', timeout: 300000 });
     execSync(`rm ${req.file.path}`);
