@@ -11,7 +11,7 @@ services:
       MYSQL_USER: ${DB_USER:-crm_user}
       MYSQL_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "3307:3306"
+      - "13306:3306"
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./db:/docker-entrypoint-initdb.d
