@@ -24,6 +24,7 @@ services:
       PMA_PORT: 3306
       PMA_USER: root
       PMA_PASSWORD: ${DB_ROOT_PASSWORD}
+      UPLOAD_LIMIT: 500M
     depends_on:
       - mariadb
 
@@ -44,10 +45,8 @@ services:
     build: ./backend
     container_name: john_backend
     restart: unless-stopped
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     environment:
-      DB_HOST: host.docker.internal
+      DB_HOST: mariadb
       DB_ROOT_USER: root
       DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       DB_NAME: ${DB_NAME:-crm_lab}
