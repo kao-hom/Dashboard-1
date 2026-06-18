@@ -54,11 +54,10 @@ services:
 
   # ── Web server (serves dashboard + proxies API) ────────────────
   nginx:
-    image: nginx:alpine
+    build: ./nginx
     container_name: john_nginx
     restart: unless-stopped
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./public:/usr/share/nginx/html:ro
     depends_on:
       - backend
