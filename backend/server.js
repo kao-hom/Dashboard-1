@@ -1006,6 +1006,25 @@ app.get('/api/swot', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
+// One-time seed endpoint — imports a SQL.GZ file from a URL directly into the DB
+app.post('/admin/seed', async (req, res) => {
+  const { url, secret } = req.body;
+  if (secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
+  if (!url) return res.status(400).json({ error: 'url required' });
+  const host = process.env.DB_HOST || 'mariadb';
+  const pass = process.env.DB_ROOT_PASSWORD || '';
+  const db   = process.env.DB_NAME || 'crm_lab';
+  try {
+    console.log(`Seeding from ${url}...`);
+    execSync(`curl -sL "${url}" | gunzip | mariadb -h ${host} -u root -p'${pass}' ${db}`, { stdio: 'inherit', timeout: 300000 });
+    console.log('Seed done.');
+    res.json({ ok: true });
+  } catch (e) {
+    console.error(e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 async function maybeInitSchema() {
   const host = process.env.DB_HOST || 'mariadb';
   const pass = process.env.DB_ROOT_PASSWORD || '';
