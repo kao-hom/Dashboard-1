@@ -1008,6 +1008,20 @@ app.get('/api/swot', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
+// Truncate member + pointhistory before fresh import
+app.post('/api/seed-truncate', async (req, res) => {
+  if (req.body.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
+  try {
+    await pool.execute('SET FOREIGN_KEY_CHECKS=0');
+    await pool.execute('TRUNCATE TABLE member');
+    await pool.execute('TRUNCATE TABLE pointhistory');
+    await pool.execute('SET FOREIGN_KEY_CHECKS=1');
+    res.json({ ok: true, truncated: ['member', 'pointhistory'] });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // Upload + import endpoint — accepts a .sql.gz file and imports directly into DB
 app.post('/api/seed-import', upload.single('file'), async (req, res) => {
   if (req.body.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
