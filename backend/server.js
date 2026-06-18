@@ -1,9 +1,6 @@
 const express = require('express');
 const mysql   = require('mysql2/promise');
 const cors    = require('cors');
-const multer  = require('multer');
-const { execSync, spawn } = require('child_process');
-const upload  = multer({ dest: '/tmp/uploads/' });
 
 const app = express();
 app.use(cors());
@@ -1008,82 +1005,6 @@ app.get('/api/swot', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
-// Truncate member + pointhistory before fresh import
-app.post('/api/seed-truncate', async (req, res) => {
-  if (req.body.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
-  try {
-    await pool.execute('SET FOREIGN_KEY_CHECKS=0');
-    await pool.execute('TRUNCATE TABLE member');
-    await pool.execute('TRUNCATE TABLE pointhistory');
-    await pool.execute('SET FOREIGN_KEY_CHECKS=1');
-    res.json({ ok: true, truncated: ['member', 'pointhistory'] });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Upload + import endpoint — async: returns immediately, imports in background
-app.post('/api/seed-import', upload.single('file'), async (req, res) => {
-  if (req.body.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
-  if (!req.file) return res.status(400).json({ error: 'no file' });
-  const host = process.env.DB_HOST || 'mariadb';
-  const user = process.env.DB_ROOT_USER || 'root';
-  const pass = process.env.DB_ROOT_PASSWORD || '';
-  const db   = process.env.DB_NAME || 'crm_lab';
-  const filePath = req.file.path;
-  const fileName = req.file.originalname;
-
-  if (req.body.reset === '1') {
-    try {
-      await pool.execute('SET FOREIGN_KEY_CHECKS=0');
-      await pool.execute('DELETE FROM member');
-      await pool.execute('DELETE FROM pointhistory');
-      await pool.execute('SET FOREIGN_KEY_CHECKS=1');
-      console.log('Tables cleared.');
-    } catch (e) {
-      return res.status(500).json({ error: e.message });
-    }
-  }
-
-  // Respond immediately — import runs in background
-  res.json({ ok: true, file: fileName, status: 'importing' });
-
-  const logFile = `/tmp/import_${Date.now()}.log`;
-  const cmd = `gunzip -c ${filePath} | grep -v 'enable the sandbox mode' | mariadb --force -h ${host} -u ${user} -p'${pass}' ${db} > ${logFile} 2>&1; echo "exit:$?" >> ${logFile}; rm -f ${filePath}`;
-  const child = spawn('sh', ['-c', cmd], { stdio: 'ignore', detached: true });
-  child.unref();
-  console.log(`Background import started: ${fileName} log: ${logFile}`);
-});
-
-// Read latest import log for debugging
-app.get('/api/seed-log', async (req, res) => {
-  if (req.query.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
-  try {
-    const { execSync: es } = require('child_process');
-    const latest = es('ls -t /tmp/import_*.log 2>/dev/null | head -3').toString().trim().split('\n').filter(Boolean);
-    const logs = latest.map(f => { try { return { file: f, content: es(`tail -20 ${f}`).toString() }; } catch { return { file: f, content: 'unreadable' }; } });
-    res.json(logs);
-  } catch (e) { res.json([]); }
-});
-
-// One-time seed endpoint — imports a SQL.GZ file from a URL directly into the DB
-app.post('/api/seed-url', async (req, res) => {
-  const { url, secret } = req.body;
-  if (secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
-  if (!url) return res.status(400).json({ error: 'url required' });
-  const host = process.env.DB_HOST || 'mariadb';
-  const pass = process.env.DB_ROOT_PASSWORD || '';
-  const db   = process.env.DB_NAME || 'crm_lab';
-  try {
-    console.log(`Seeding from ${url}...`);
-    execSync(`curl -sL "${url}" | gunzip | mariadb -h ${host} -u root -p'${pass}' ${db}`, { stdio: 'inherit', timeout: 300000 });
-    console.log('Seed done.');
-    res.json({ ok: true });
-  } catch (e) {
-    console.error(e.message);
-    res.status(500).json({ error: e.message });
-  }
-});
 
 async function maybeInitSchema() {
   const host = process.env.DB_HOST || 'mariadb';
