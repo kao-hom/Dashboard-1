@@ -1,7 +1,9 @@
 const express = require('express');
 const mysql   = require('mysql2/promise');
 const cors    = require('cors');
+const multer  = require('multer');
 const { execSync } = require('child_process');
+const upload  = multer({ dest: '/tmp/uploads/' });
 
 const app = express();
 app.use(cors());
@@ -1004,6 +1006,25 @@ app.get('/api/swot', async (req, res) => {
     setCache('swot', data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
+// Upload + import endpoint — accepts a .sql.gz file and imports directly into DB
+app.post('/admin/upload-seed', upload.single('file'), async (req, res) => {
+  if (req.body.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
+  if (!req.file) return res.status(400).json({ error: 'no file' });
+  const host = process.env.DB_HOST || 'mariadb';
+  const pass = process.env.DB_ROOT_PASSWORD || '';
+  const db   = process.env.DB_NAME || 'crm_lab';
+  try {
+    console.log(`Importing uploaded file ${req.file.originalname}...`);
+    execSync(`gunzip -c ${req.file.path} | mariadb -h ${host} -u root -p'${pass}' ${db}`, { stdio: 'inherit', timeout: 300000 });
+    execSync(`rm ${req.file.path}`);
+    console.log('Import done.');
+    res.json({ ok: true, file: req.file.originalname });
+  } catch (e) {
+    console.error(e.message);
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // One-time seed endpoint — imports a SQL.GZ file from a URL directly into the DB
