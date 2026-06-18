@@ -10,8 +10,6 @@ services:
       MYSQL_DATABASE: ${DB_NAME:-crm_lab}
       MYSQL_USER: ${DB_USER:-crm_user}
       MYSQL_PASSWORD: ${DB_PASSWORD}
-    ports:
-      - "3306:3306"
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./init:/docker-entrypoint-initdb.d
@@ -26,8 +24,6 @@ services:
       PMA_PORT: 3306
       PMA_USER: root
       PMA_PASSWORD: ${DB_ROOT_PASSWORD}
-    ports:
-      - "8080:80"
     depends_on:
       - mariadb
 
@@ -35,8 +31,6 @@ services:
     image: metabase/metabase:latest
     container_name: john_metabase
     restart: unless-stopped
-    ports:
-      - "3000:3000"
     volumes:
       - metabase_data:/metabase-data
     environment:
@@ -63,8 +57,6 @@ services:
     image: nginx:alpine
     container_name: john_nginx
     restart: unless-stopped
-    ports:
-      - "80:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./public:/usr/share/nginx/html:ro
