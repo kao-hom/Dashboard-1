@@ -1018,7 +1018,7 @@ app.post('/api/seed-import', upload.single('file'), async (req, res) => {
   const db   = process.env.DB_NAME || 'crm_lab';
   try {
     console.log(`Importing uploaded file ${req.file.originalname}...`);
-    execSync(`gunzip -c ${req.file.path} | mariadb -h ${host} -u ${user} -p'${pass}' ${db}`, { stdio: 'pipe', timeout: 300000 });
+    execSync(`gunzip -c ${req.file.path} | mariadb --force -h ${host} -u ${user} -p'${pass}' ${db}`, { stdio: 'pipe', timeout: 300000 });
     execSync(`rm ${req.file.path}`);
     console.log('Import done.');
     res.json({ ok: true, file: req.file.originalname });
