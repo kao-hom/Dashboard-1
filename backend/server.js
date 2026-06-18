@@ -1009,7 +1009,7 @@ app.get('/api/swot', async (req, res) => {
 });
 
 // Upload + import endpoint — accepts a .sql.gz file and imports directly into DB
-app.post('/admin/upload-seed', upload.single('file'), async (req, res) => {
+app.post('/api/seed-import', upload.single('file'), async (req, res) => {
   if (req.body.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
   if (!req.file) return res.status(400).json({ error: 'no file' });
   const host = process.env.DB_HOST || 'mariadb';
@@ -1028,7 +1028,7 @@ app.post('/admin/upload-seed', upload.single('file'), async (req, res) => {
 });
 
 // One-time seed endpoint — imports a SQL.GZ file from a URL directly into the DB
-app.post('/admin/seed', async (req, res) => {
+app.post('/api/seed-url', async (req, res) => {
   const { url, secret } = req.body;
   if (secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
   if (!url) return res.status(400).json({ error: 'url required' });
