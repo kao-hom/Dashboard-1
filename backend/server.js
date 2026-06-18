@@ -1048,10 +1048,22 @@ app.post('/api/seed-import', upload.single('file'), async (req, res) => {
   // Respond immediately — import runs in background
   res.json({ ok: true, file: fileName, status: 'importing' });
 
-  const cmd = `gunzip -c ${filePath} | grep -v 'enable the sandbox mode' | mariadb --force -h ${host} -u ${user} -p'${pass}' ${db} && rm ${filePath}`;
+  const logFile = `/tmp/import_${Date.now()}.log`;
+  const cmd = `gunzip -c ${filePath} | grep -v 'enable the sandbox mode' | mariadb --force -h ${host} -u ${user} -p'${pass}' ${db} > ${logFile} 2>&1; echo "exit:$?" >> ${logFile}; rm -f ${filePath}`;
   const child = spawn('sh', ['-c', cmd], { stdio: 'ignore', detached: true });
   child.unref();
-  console.log(`Background import started: ${fileName}`);
+  console.log(`Background import started: ${fileName} log: ${logFile}`);
+});
+
+// Read latest import log for debugging
+app.get('/api/seed-log', async (req, res) => {
+  if (req.query.secret !== 'john2025seed') return res.status(403).json({ error: 'forbidden' });
+  try {
+    const { execSync: es } = require('child_process');
+    const latest = es('ls -t /tmp/import_*.log 2>/dev/null | head -3').toString().trim().split('\n').filter(Boolean);
+    const logs = latest.map(f => { try { return { file: f, content: es(`tail -20 ${f}`).toString() }; } catch { return { file: f, content: 'unreadable' }; } });
+    res.json(logs);
+  } catch (e) { res.json([]); }
 });
 
 // One-time seed endpoint — imports a SQL.GZ file from a URL directly into the DB
