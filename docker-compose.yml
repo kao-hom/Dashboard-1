@@ -54,11 +54,11 @@ services:
 
   # ── Web server (serves dashboard + proxies API) ────────────────
   nginx:
-    build: ./nginx
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
     container_name: john_nginx
     restart: unless-stopped
-    volumes:
-      - ./public:/usr/share/nginx/html:ro
     depends_on:
       - backend
 
