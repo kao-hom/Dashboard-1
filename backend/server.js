@@ -1232,10 +1232,16 @@ app.get('/api/export/nps', async (_req, res) => {
         DATE(m.member_dateregister) AS date_register,
         m.member_lastlogin     AS last_login,
         COALESCE(m.member_report_use_topupmoney_count, 0) AS tx_count
-      FROM member m
+      FROM (
+        SELECT member_id, member_name, member_surname, member_email3,
+               member_linename, shop_id, member_dateregister, member_lastlogin,
+               member_report_use_topupmoney_count
+        FROM member
+        WHERE member_lastlogin IS NOT NULL
+        ORDER BY member_lastlogin DESC
+        LIMIT 100000
+      ) m
       LEFT JOIN shop s ON m.shop_id = s.shop_id
-      WHERE m.member_lastlogin IS NOT NULL
-      LIMIT 100000
     `);
 
     const ref  = new Date();
