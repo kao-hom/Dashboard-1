@@ -14,20 +14,6 @@ services:
       - mariadb_data:/var/lib/mysql
       - ./db:/docker-entrypoint-initdb.d
 
-  # ── Tools ─────────────────────────────────────────────────────
-  phpmyadmin:
-    image: phpmyadmin:latest
-    container_name: john_phpmyadmin
-    restart: unless-stopped
-    environment:
-      PMA_HOST: mariadb
-      PMA_PORT: 3306
-      PMA_USER: root
-      PMA_PASSWORD: ${DB_ROOT_PASSWORD}
-      UPLOAD_LIMIT: 500M
-    depends_on:
-      - mariadb
-
   metabase:
     image: metabase/metabase:latest
     container_name: john_metabase
