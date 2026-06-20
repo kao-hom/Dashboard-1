@@ -1234,6 +1234,7 @@ app.get('/api/export/nps', async (_req, res) => {
         COALESCE(m.member_report_use_topupmoney_count, 0) AS tx_count
       FROM member m
       LEFT JOIN shop s ON m.shop_id = s.shop_id
+      WHERE m.member_lastlogin IS NOT NULL
       LIMIT 100000
     `);
 
