@@ -1276,18 +1276,6 @@ app.get('/api/export/nps', async (_req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
-// ── ONE-TIME INDEX BUILDER (remove after use) ─────────────────────────────────
-app.get('/admin/build-indexes-2', async (_req, res) => {
-  const results = [];
-  const indexes = [
-    { name: 'idx_member_shop_id', sql: 'CREATE INDEX idx_member_shop_id ON member(shop_id)' },
-  ];
-  for (const { name, sql } of indexes) {
-    try { await pool.execute(sql); results.push(`${name}: created`); }
-    catch (e) { results.push(`${name}: ${e.message}`); }
-  }
-  res.json({ results });
-});
 
 async function warmupCache() {
   const paths = ['/api/okr','/api/bcg','/api/rfm','/api/churn','/api/cohort','/api/clv','/api/pareto','/api/nps'];
