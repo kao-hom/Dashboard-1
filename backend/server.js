@@ -1276,8 +1276,21 @@ app.get('/api/export/nps', async (_req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
+// ── ONE-TIME INDEX BUILDER (remove after use) ─────────────────────────────────
+app.get('/admin/build-indexes-2', async (_req, res) => {
+  const results = [];
+  const indexes = [
+    { name: 'idx_member_shop_id', sql: 'CREATE INDEX idx_member_shop_id ON member(shop_id)' },
+  ];
+  for (const { name, sql } of indexes) {
+    try { await pool.execute(sql); results.push(`${name}: created`); }
+    catch (e) { results.push(`${name}: ${e.message}`); }
+  }
+  res.json({ results });
+});
+
 async function warmupCache() {
-  const paths = ['/api/okr','/api/rfm','/api/churn','/api/clv','/api/pareto','/api/nps','/api/cohort','/api/race','/api/bcg'];
+  const paths = ['/api/okr','/api/bcg','/api/rfm','/api/churn','/api/cohort','/api/clv','/api/pareto','/api/nps'];
   for (const path of paths) {
     await new Promise(resolve => {
       http.get({ hostname: 'localhost', port: 3001, path }, res => { res.resume(); resolve(); }).on('error', resolve);
