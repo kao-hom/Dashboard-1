@@ -1019,14 +1019,6 @@ async function maybeInitSchema() {
         execSync(`mariadb -h ${host} -u root -p'${pass}' ${db} < /app/schema.sql`, { stdio: 'inherit' });
         console.log('Schema imported.');
       }
-      // One-time indexes — no-op if already exist; online DDL, no table lock
-      for (const ddl of [
-        'CREATE INDEX IF NOT EXISTS idx_member_lastlogin    ON member(member_lastlogin)',
-        'CREATE INDEX IF NOT EXISTS idx_member_dateregister ON member(member_dateregister)',
-        'CREATE INDEX IF NOT EXISTS idx_topupmoney_member   ON topupmoney(member_id)',
-      ]) {
-        await conn.query(ddl).catch(e => console.warn('Index skipped:', e.message));
-      }
       await conn.end();
       return;
     } catch (e) {
