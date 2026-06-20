@@ -1271,6 +1271,82 @@ app.get('/api/export/nps', async (_req, res) => {
 });
 
 
+// ── EXPORT: OKR ───────────────────────────────────────────────────────────────
+app.get('/api/export/okr', async (_req, res) => {
+  try {
+    const [[memberRows], [avgTopupRows], [promoRows]] = await Promise.all([
+      pool.execute(`
+        SELECT
+          COUNT(*) AS total_members,
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) THEN 1 ELSE 0 END) AS active_90d,
+          SUM(CASE WHEN member_dateregister >= '2026-01-01' THEN 1 ELSE 0 END) AS new_2026,
+          SUM(CASE WHEN member_dateregister >= '2025-01-01' AND member_dateregister < '2026-01-01' THEN 1 ELSE 0 END) AS new_2025,
+          SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) AS line_connected,
+          SUM(CASE WHEN COALESCE(member_report_use_topupmoney_count,0) > 0 THEN 1 ELSE 0 END) AS paying_members,
+          SUM(CASE WHEN COALESCE(member_report_use_topupmoney_count,0) >= 2 THEN 1 ELSE 0 END) AS repeat_buyers
+        FROM member
+      `),
+      pool.execute(`SELECT ROUND(AVG(topupmoney_amount),0) AS avg_topup FROM topupmoney WHERE topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL`),
+      pool.execute(`SELECT COUNT(DISTINCT member_id) AS promo_users FROM promotionrecieve`),
+    ]);
+
+    const m = { ...memberRows[0], avg_topup: avgTopupRows[0].avg_topup, promo_users: promoRows[0].promo_users };
+    const total=Number(m.total_members), active=Number(m.active_90d), paying=Number(m.paying_members);
+    const line=Number(m.line_connected), promoU=Number(m.promo_users), repeatB=Number(m.repeat_buyers);
+    const n26=Number(m.new_2026), n25=Number(m.new_2025);
+
+    const krScore = (current, target) => target > 0 ? Math.min(100, Math.round(current / target * 100)) : 0;
+
+    const rows = [
+      { objective: 'Grow Active Member Base', kr: '90-day active rate',       current: total>0?Math.round(active/total*100):0,          target: 35,  unit: '%',  score_pct: krScore(total>0?Math.round(active/total*100):0, 35) },
+      { objective: 'Grow Active Member Base', kr: 'New member growth YoY',    current: n25>0?Math.round((n26-n25)/n25*100):0,            target: 20,  unit: '%',  score_pct: krScore(n25>0?Math.round((n26-n25)/n25*100):0, 20) },
+      { objective: 'Grow Active Member Base', kr: 'LINE connectivity',         current: total>0?Math.round(line/total*100):0,             target: 80,  unit: '%',  score_pct: krScore(total>0?Math.round(line/total*100):0, 80) },
+      { objective: 'Increase Revenue Per Member', kr: 'Paying member rate',   current: total>0?Math.round(paying/total*100):0,           target: 15,  unit: '%',  score_pct: krScore(total>0?Math.round(paying/total*100):0, 15) },
+      { objective: 'Increase Revenue Per Member', kr: 'Avg topup amount',     current: Number(m.avg_topup)||0,                           target: 500, unit: '฿',  score_pct: krScore(Number(m.avg_topup)||0, 500) },
+      { objective: 'Increase Revenue Per Member', kr: 'Repeat buyer rate',    current: paying>0?Math.round(repeatB/paying*100):0,        target: 60,  unit: '%',  score_pct: krScore(paying>0?Math.round(repeatB/paying*100):0, 60) },
+      { objective: 'Improve Engagement',          kr: 'Promotion reach rate', current: total>0?Math.round(promoU/total*100):0,            target: 50,  unit: '%',  score_pct: krScore(total>0?Math.round(promoU/total*100):0, 50) },
+      { objective: 'Improve Engagement',          kr: 'Activated member rate',current: total>0?Math.round(active/total*100):0,            target: 40,  unit: '%',  score_pct: krScore(total>0?Math.round(active/total*100):0, 40) },
+    ];
+    sendCSV(res, 'okr_scorecard.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
+// ── EXPORT: BCG ───────────────────────────────────────────────────────────────
+app.get('/api/export/bcg', async (_req, res) => {
+  try {
+    const [shopRows] = await pool.execute(`
+      SELECT
+        s.shop_id,
+        COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', s.shop_id)) AS shop_name,
+        COUNT(m.member_id) AS total_members,
+        SUM(CASE WHEN m.member_dateregister >= '2025-04-01' THEN 1 ELSE 0 END) AS new_12m,
+        SUM(CASE WHEN m.member_dateregister >= '2024-04-01' AND m.member_dateregister < '2025-04-01' THEN 1 ELSE 0 END) AS prev_12m
+      FROM shop s
+      INNER JOIN member m ON s.shop_id = m.shop_id
+      WHERE (s.shop_disable IS NULL OR s.shop_disable != 'Y')
+      GROUP BY s.shop_id, s.shop_name
+      HAVING total_members >= 20
+      ORDER BY total_members DESC
+      LIMIT 120
+    `);
+
+    const total = shopRows.reduce((s, r) => s + Number(r.total_members), 0);
+    const avg   = shopRows.length ? total / shopRows.length : 1;
+
+    const rows = shopRows.map(r => {
+      const newN  = Number(r.new_12m);
+      const prevN = Number(r.prev_12m);
+      const growthRate = prevN > 0 ? Math.round((newN - prevN) / prevN * 1000) / 10 : (newN > 0 ? 100 : 0);
+      const relShare   = Math.round(Number(r.total_members) / avg * 100) / 100;
+      const quadrant   = relShare >= 1
+        ? (growthRate >= 0 ? 'Star' : 'Cash Cow')
+        : (growthRate >= 0 ? 'Question Mark' : 'Dog');
+      return { shop_id: Number(r.shop_id), shop_name: r.shop_name, quadrant, total_members: Number(r.total_members), new_12m: newN, prev_12m: prevN, growth_rate_pct: growthRate, relative_share: relShare };
+    });
+    sendCSV(res, 'bcg_shops.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
 async function warmupCache() {
   const paths = ['/api/okr','/api/bcg','/api/rfm','/api/churn','/api/cohort','/api/clv','/api/pareto','/api/nps'];
   for (const path of paths) {
