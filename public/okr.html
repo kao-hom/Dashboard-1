@@ -513,12 +513,20 @@
     });
   }
 
+  const CACHE_KEY = 'okr_data';
   async function loadData(fresh=false){
     try{
+      const cached = localStorage.getItem(CACHE_KEY);
+      if(cached && !fresh){ render(JSON.parse(cached)); }
       const res=await fetch(fresh?'/api/okr?refresh=1':'/api/okr');
       if(!res.ok) throw new Error(res.statusText);
-      render(await res.json());
-    }catch(err){document.getElementById('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}
+      const data = await res.json();
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      render(data);
+    }catch(err){
+      if(!localStorage.getItem(CACHE_KEY))
+        document.getElementById('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`;
+    }
   }
   async function refreshData(){const btn=document.getElementById('refresh-btn');btn.disabled=true;btn.classList.add('btn-refreshing');document.getElementById('loading').style.cssText='display:flex;opacity:1';document.getElementById('loading').classList.remove('hide');await loadData(true);btn.disabled=false;btn.classList.remove('btn-refreshing')}
   loadData();

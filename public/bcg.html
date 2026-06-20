@@ -972,9 +972,14 @@
     setTimeout(()=>el('loading').style.display='none',400);
   }
 
+  const BCG_CACHE='bcg_data';
   async function loadData(fresh=false){
-    try{const res=await fetch(fresh?'/api/bcg?refresh=1':'/api/bcg');if(!res.ok)throw new Error(res.statusText);populate(await res.json())}
-    catch(err){el('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}
+    try{
+      const cached=localStorage.getItem(BCG_CACHE);
+      if(cached&&!fresh)populate(JSON.parse(cached));
+      const res=await fetch(fresh?'/api/bcg?refresh=1':'/api/bcg');if(!res.ok)throw new Error(res.statusText);
+      const data=await res.json();localStorage.setItem(BCG_CACHE,JSON.stringify(data));populate(data);
+    }catch(err){if(!localStorage.getItem(BCG_CACHE))el('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}
   }
   async function refreshData(){const btn=el('refresh-btn');btn.disabled=true;btn.classList.add('btn-refreshing');el('loading').style.display='flex';el('loading').classList.remove('hide');await loadData(true);btn.disabled=false;btn.classList.remove('btn-refreshing')}
   loadData();

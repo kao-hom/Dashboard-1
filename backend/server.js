@@ -892,28 +892,22 @@ app.get('/api/okr', async (req, res) => {
     const hit   = getCache('okr');
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
-    // Each table scanned once in parallel instead of 9 sequential subqueries
-    const [[memberRows], [topupRows], [promoRows], [trendRows]] = await Promise.all([
+    // member scan covers all metrics — paying_members/repeat_buyers from pre-computed column
+    const [[memberRows], [avgTopupRows], [promoRows], [trendRows]] = await Promise.all([
       pool.execute(`
         SELECT
           COUNT(*) AS total_members,
           SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) THEN 1 ELSE 0 END) AS active_90d,
           SUM(CASE WHEN member_dateregister >= '2026-01-01' THEN 1 ELSE 0 END) AS new_2026,
           SUM(CASE WHEN member_dateregister >= '2025-01-01' AND member_dateregister < '2026-01-01' THEN 1 ELSE 0 END) AS new_2025,
-          SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) AS line_connected
+          SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) AS line_connected,
+          SUM(CASE WHEN COALESCE(member_report_use_topupmoney_count,0) > 0 THEN 1 ELSE 0 END) AS paying_members,
+          SUM(CASE WHEN COALESCE(member_report_use_topupmoney_count,0) >= 2 THEN 1 ELSE 0 END) AS repeat_buyers
         FROM member
       `),
       pool.execute(`
-        SELECT
-          COUNT(*) AS paying_members,
-          ROUND(SUM(t_amount) / NULLIF(SUM(t_count), 0), 0) AS avg_topup,
-          SUM(CASE WHEN t_count >= 2 THEN 1 ELSE 0 END) AS repeat_buyers
-        FROM (
-          SELECT member_id, COUNT(*) AS t_count, SUM(topupmoney_amount) AS t_amount
-          FROM topupmoney
-          WHERE topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL
-          GROUP BY member_id
-        ) grp
+        SELECT ROUND(AVG(topupmoney_amount),0) AS avg_topup
+        FROM topupmoney WHERE topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL
       `),
       pool.execute(`SELECT COUNT(DISTINCT member_id) AS promo_users FROM promotionrecieve`),
       pool.execute(`
@@ -922,7 +916,7 @@ app.get('/api/okr', async (req, res) => {
       `),
     ]);
 
-    const m = { ...memberRows[0], ...topupRows[0], promo_users: promoRows[0].promo_users };
+    const m = { ...memberRows[0], avg_topup: avgTopupRows[0].avg_topup, promo_users: promoRows[0].promo_users };
     const total=Number(m.total_members), active=Number(m.active_90d), paying=Number(m.paying_members);
     const line=Number(m.line_connected), promoU=Number(m.promo_users), repeatB=Number(m.repeat_buyers);
     const n26=Number(m.new_2026), n25=Number(m.new_2025);
