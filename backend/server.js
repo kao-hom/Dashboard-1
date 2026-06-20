@@ -11,7 +11,7 @@ const pool = mysql.createPool({
   password:         process.env.DB_ROOT_PASSWORD,
   database:         process.env.DB_NAME     || 'crm_lab',
   waitForConnections: true,
-  connectionLimit:  10,
+  connectionLimit:  50,
 });
 
 // Per-endpoint cache (1 hour TTL)
@@ -81,7 +81,7 @@ app.get('/api/race', async (req, res) => {
 
       pool.execute(`
         SELECT
-          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB('2026-04-01', INTERVAL 90 DAY)) AS active_90d,
+          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS active_90d,
           (SELECT COUNT(*) FROM (SELECT member_id FROM pointhistory WHERE pointhistory_type='add' GROUP BY member_id HAVING COUNT(*)>=3) t) AS repeat_earners
       `),
 
@@ -129,12 +129,12 @@ app.get('/api/rfm', async (req, res) => {
           ROUND(AVG(freq),2)                                                          AS avg_frequency
         FROM (
           SELECT
-            DATEDIFF('2026-04-01', member_lastlogin) AS recency_days,
+            DATEDIFF(CURDATE(), member_lastlogin) AS recency_days,
             COALESCE(member_report_use_topupmoney_count, 0) AS freq,
-            CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=30  THEN 5
-                 WHEN DATEDIFF('2026-04-01',member_lastlogin)<=90  THEN 4
-                 WHEN DATEDIFF('2026-04-01',member_lastlogin)<=180 THEN 3
-                 WHEN DATEDIFF('2026-04-01',member_lastlogin)<=365 THEN 2
+            CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=30  THEN 5
+                 WHEN DATEDIFF(CURDATE(),member_lastlogin)<=90  THEN 4
+                 WHEN DATEDIFF(CURDATE(),member_lastlogin)<=180 THEN 3
+                 WHEN DATEDIFF(CURDATE(),member_lastlogin)<=365 THEN 2
                  ELSE 1 END AS r,
             CASE WHEN COALESCE(member_report_use_topupmoney_count,0)>=5 THEN 5
                  WHEN COALESCE(member_report_use_topupmoney_count,0)>=3 THEN 4
@@ -147,12 +147,12 @@ app.get('/api/rfm', async (req, res) => {
 
       pool.execute(`
         SELECT
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=7             THEN 1 ELSE 0 END) AS d7,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 8  AND 30  THEN 1 ELSE 0 END) AS d30,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 31 AND 90  THEN 1 ELSE 0 END) AS d90,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 91 AND 180 THEN 1 ELSE 0 END) AS d180,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 181 AND 365 THEN 1 ELSE 0 END) AS d365,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) > 365               THEN 1 ELSE 0 END) AS d365plus
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=7             THEN 1 ELSE 0 END) AS d7,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 8  AND 30  THEN 1 ELSE 0 END) AS d30,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 31 AND 90  THEN 1 ELSE 0 END) AS d90,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 91 AND 180 THEN 1 ELSE 0 END) AS d180,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 181 AND 365 THEN 1 ELSE 0 END) AS d365,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) > 365               THEN 1 ELSE 0 END) AS d365plus
         FROM member WHERE member_lastlogin IS NOT NULL
       `),
 
@@ -186,10 +186,10 @@ app.get('/api/cohort', async (req, res) => {
         SELECT
           YEAR(member_dateregister)                                                                   AS cohort_year,
           COUNT(*)                                                                                     AS cohort_size,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=30  THEN 1 ELSE 0 END)               AS active_30d,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=90  THEN 1 ELSE 0 END)               AS active_90d,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=180 THEN 1 ELSE 0 END)               AS active_180d,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=365 THEN 1 ELSE 0 END)               AS active_365d
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=30  THEN 1 ELSE 0 END)               AS active_30d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=90  THEN 1 ELSE 0 END)               AS active_90d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=180 THEN 1 ELSE 0 END)               AS active_180d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=365 THEN 1 ELSE 0 END)               AS active_365d
         FROM member
         WHERE member_dateregister IS NOT NULL AND YEAR(member_dateregister) BETWEEN 2019 AND 2026
         GROUP BY cohort_year ORDER BY cohort_year
@@ -199,8 +199,8 @@ app.get('/api/cohort', async (req, res) => {
         SELECT
           DATE_FORMAT(member_dateregister,'%Y-%m')                                                     AS cohort_month,
           COUNT(*)                                                                                       AS cohort_size,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=90  THEN 1 ELSE 0 END)                AS active_90d,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=365 THEN 1 ELSE 0 END)                AS active_365d
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=90  THEN 1 ELSE 0 END)                AS active_90d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=365 THEN 1 ELSE 0 END)                AS active_365d
         FROM member
         WHERE member_dateregister >= '2023-01-01'
         GROUP BY cohort_month ORDER BY cohort_month
@@ -290,10 +290,10 @@ app.get('/api/stp', async (req, res) => {
 
       pool.execute(`
         SELECT
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=30                                 THEN 1 ELSE 0 END) AS active_30d,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 31 AND 90                   THEN 1 ELSE 0 END) AS active_31_90d,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 91 AND 365                  THEN 1 ELSE 0 END) AS active_91_365d,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) > 365 OR member_lastlogin IS NULL   THEN 1 ELSE 0 END) AS dormant
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=30                                 THEN 1 ELSE 0 END) AS active_30d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 31 AND 90                   THEN 1 ELSE 0 END) AS active_31_90d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 91 AND 365                  THEN 1 ELSE 0 END) AS active_91_365d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) > 365 OR member_lastlogin IS NULL   THEN 1 ELSE 0 END) AS dormant
         FROM member
       `),
 
@@ -359,8 +359,8 @@ app.get('/api/bsc', async (req, res) => {
       pool.execute(`
         SELECT
           COUNT(*)                                                                                           AS total_members,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=90  THEN 1 ELSE 0 END)                    AS active_90d,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin)<=365 THEN 1 ELSE 0 END)                    AS active_365d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=90  THEN 1 ELSE 0 END)                    AS active_90d,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=365 THEN 1 ELSE 0 END)                    AS active_365d,
           SUM(CASE WHEN YEAR(member_dateregister)=2025 THEN 1 ELSE 0 END)                                  AS new_2025,
           SUM(CASE WHEN YEAR(member_dateregister)=2024 THEN 1 ELSE 0 END)                                  AS new_2024,
           SUM(CASE WHEN YEAR(member_dateregister)=2023 THEN 1 ELSE 0 END)                                  AS new_2023
@@ -373,7 +373,7 @@ app.get('/api/bsc', async (req, res) => {
           (SELECT COUNT(*) FROM member)                                                                          AS total_members,
           (SELECT COUNT(*) FROM promotionrecieve)                                                                AS promo_uses,
           (SELECT COUNT(*) FROM couponrecieve)                                                                   AS coupon_uses,
-          (SELECT COUNT(DISTINCT shop_id) FROM member WHERE member_lastlogin >= DATE_SUB('2026-04-01', INTERVAL 90 DAY)) AS active_shops,
+          (SELECT COUNT(DISTINCT shop_id) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS active_shops,
           (SELECT COUNT(*) FROM shop WHERE shop_disable IS NULL OR shop_disable != 'Y')                         AS total_shops
         FROM dual
       `),
@@ -449,12 +449,12 @@ app.get('/api/churn', async (req, res) => {
 
       pool.execute(`
         SELECT
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 90  AND 180 THEN 1 ELSE 0 END) AS risk_90_180,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 181 AND 365 THEN 1 ELSE 0 END) AS risk_180_365,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) > 365               THEN 1 ELSE 0 END) AS lost_365plus,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) BETWEEN 90  AND 365
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 90  AND 180 THEN 1 ELSE 0 END) AS risk_90_180,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 181 AND 365 THEN 1 ELSE 0 END) AS risk_180_365,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) > 365               THEN 1 ELSE 0 END) AS lost_365plus,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 90  AND 365
             AND COALESCE(member_report_use_topupmoney_count,0) >= 2                 THEN 1 ELSE 0 END) AS high_value_at_risk,
-          SUM(CASE WHEN DATEDIFF('2026-04-01',member_lastlogin) <= 90               THEN 1 ELSE 0 END) AS active,
+          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) <= 90               THEN 1 ELSE 0 END) AS active,
           COUNT(*)                                                                                       AS total
         FROM member WHERE member_lastlogin IS NOT NULL
       `),
@@ -469,19 +469,19 @@ app.get('/api/churn', async (req, res) => {
       pool.execute(`
         SELECT
           m.member_id,
-          DATEDIFF('2026-04-01',m.member_lastlogin)                                          AS days_silent,
+          DATEDIFF(CURDATE(),m.member_lastlogin)                                          AS days_silent,
           COALESCE(m.member_report_use_topupmoney_count,0)                                    AS tx_count,
           COALESCE(m.member_point,0)                                                          AS points,
           COALESCE(NULLIF(TRIM(s.shop_name),''),CONCAT('Shop #',m.shop_id))                  AS shop_name,
           CASE
-            WHEN DATEDIFF('2026-04-01',m.member_lastlogin) BETWEEN 90  AND 180 THEN 'warning'
-            WHEN DATEDIFF('2026-04-01',m.member_lastlogin) BETWEEN 181 AND 365 THEN 'danger'
+            WHEN DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 90  AND 180 THEN 'warning'
+            WHEN DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 181 AND 365 THEN 'danger'
             ELSE 'lost'
           END AS risk_level
         FROM member m
         LEFT JOIN shop s ON m.shop_id = s.shop_id
         WHERE m.member_lastlogin IS NOT NULL
-          AND DATEDIFF('2026-04-01',m.member_lastlogin) BETWEEN 90 AND 365
+          AND DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 90 AND 365
           AND COALESCE(m.member_report_use_topupmoney_count,0) >= 2
         ORDER BY tx_count DESC, days_silent ASC
         LIMIT 100
@@ -494,7 +494,7 @@ app.get('/api/churn', async (req, res) => {
         FROM member m
         LEFT JOIN shop s ON m.shop_id = s.shop_id
         WHERE m.member_lastlogin IS NOT NULL
-          AND DATEDIFF('2026-04-01',m.member_lastlogin) BETWEEN 90 AND 365
+          AND DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 90 AND 365
           AND COALESCE(m.member_report_use_topupmoney_count,0) >= 2
         GROUP BY m.shop_id, s.shop_name
         ORDER BY at_risk_count DESC
@@ -653,7 +653,7 @@ app.get('/api/funnel', async (req, res) => {
           (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member')) AS activated,
           (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve) AS promo_engaged,
           (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS converted,
-          (SELECT COUNT(DISTINCT member_id) FROM member WHERE member_lastlogin >= DATE_SUB('2026-04-01', INTERVAL 90 DAY)) AS retained
+          (SELECT COUNT(DISTINCT member_id) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS retained
       `),
       pool.execute(`
         SELECT DATE_FORMAT(member_dateregister,'%Y-%m') AS month, COUNT(*) AS registered
@@ -779,7 +779,7 @@ app.get('/api/nps', async (req, res) => {
       `),
     ]);
 
-    const ref = new Date('2026-04-01');
+    const ref = new Date();
     const d90  = new Date(ref); d90.setDate(d90.getDate() - 90);
     const d365 = new Date(ref); d365.setDate(d365.getDate() - 365);
     let promoters = 0, passives = 0, detractors = 0;
@@ -817,7 +817,7 @@ app.get('/api/ansoff', async (req, res) => {
       pool.execute(`
         SELECT COUNT(*) AS total_members,
           (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS paying_members,
-          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB('2026-04-01', INTERVAL 90 DAY)) AS active_90d,
+          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS active_90d,
           (SELECT ROUND(AVG(topupmoney_amount),0) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS avg_spend
         FROM member
       `),
@@ -871,7 +871,7 @@ app.get('/api/sevenpee', async (req, res) => {
       pool.execute(`SELECT ROUND(AVG(topupmoney_amount),0) AS avg_price, ROUND(MIN(topupmoney_amount),0) AS min_price, ROUND(MAX(topupmoney_amount),0) AS max_price, COUNT(*) AS transactions FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL`),
       pool.execute(`SELECT COUNT(*) AS total_shops, SUM(CASE WHEN shop_datestart>='2025-01-01' THEN 1 ELSE 0 END) AS new_2025, (SELECT COUNT(DISTINCT shop_id) FROM member) AS shops_with_members FROM shop WHERE shop_disable IS NULL OR shop_disable!='Y'`),
       pool.execute(`SELECT COUNT(*) AS promo_uses, COUNT(DISTINCT member_id) AS promo_users, (SELECT COUNT(*) FROM couponrecieve) AS coupon_uses, (SELECT COUNT(DISTINCT member_id) FROM couponrecieve) AS coupon_users FROM promotionrecieve`),
-      pool.execute(`SELECT COUNT(*) AS total_members, SUM(CASE WHEN member_lastlogin>=DATE_SUB('2026-04-01',INTERVAL 90 DAY) THEN 1 ELSE 0 END) AS active_90d FROM member`),
+      pool.execute(`SELECT COUNT(*) AS total_members, SUM(CASE WHEN member_lastlogin>=DATE_SUB(CURDATE(),INTERVAL 90 DAY) THEN 1 ELSE 0 END) AS active_90d FROM member`),
       pool.execute(`SELECT (SELECT COUNT(*) FROM member) AS total, (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member')) AS activated, (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS paid`),
       pool.execute(`SELECT SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) AS line_connected, SUM(CASE WHEN member_facebook_id IS NOT NULL THEN 1 ELSE 0 END) AS fb_connected, COUNT(*) AS total FROM member`),
     ]);
@@ -897,7 +897,7 @@ app.get('/api/okr', async (req, res) => {
       pool.execute(`
         SELECT
           (SELECT COUNT(*) FROM member) AS total_members,
-          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB('2026-04-01', INTERVAL 90 DAY)) AS active_90d,
+          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS active_90d,
           (SELECT COUNT(*) FROM member WHERE member_dateregister >= '2026-01-01') AS new_2026,
           (SELECT COUNT(*) FROM member WHERE member_dateregister >= '2025-01-01' AND member_dateregister < '2026-01-01') AS new_2025,
           (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS paying_members,
@@ -954,14 +954,14 @@ app.get('/api/swot', async (req, res) => {
       pool.execute(`
         SELECT
           (SELECT COUNT(*) FROM member) AS total_members,
-          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB('2026-04-01', INTERVAL 90 DAY)) AS active_90d,
+          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS active_90d,
           (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS paying_members,
           (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member')) AS activated,
           (SELECT SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) FROM member) AS line_connected,
           (SELECT COUNT(*) FROM shop WHERE shop_disable IS NULL OR shop_disable!='Y') AS active_shops,
           (SELECT COUNT(*) FROM shop WHERE shop_datestart >= '2025-01-01') AS new_shops_2025,
           (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve) AS promo_users,
-          (SELECT COUNT(*) FROM member WHERE member_lastlogin < DATE_SUB('2026-04-01', INTERVAL 365 DAY) OR member_lastlogin IS NULL) AS churned
+          (SELECT COUNT(*) FROM member WHERE member_lastlogin < DATE_SUB(CURDATE(), INTERVAL 365 DAY) OR member_lastlogin IS NULL) AS churned
         FROM dual
       `),
     ]);
@@ -1027,6 +1027,235 @@ async function maybeInitSchema() {
     }
   }
 }
+
+// ── CSV EXPORT HELPERS ────────────────────────────────────────────────────────
+function escCsv(v) {
+  const s = v == null ? '' : String(v);
+  return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function toCSV(rows) {
+  if (!rows.length) return '';
+  return Object.keys(rows[0]).join(',') + '\n' + rows.map(r => Object.values(r).map(escCsv).join(',')).join('\n');
+}
+function sendCSV(res, filename, rows) {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send('﻿' + toCSV(rows)); // BOM so Excel opens Thai correctly
+}
+
+// ── EXPORT: RFM ───────────────────────────────────────────────────────────────
+app.get('/api/export/rfm', async (_req, res) => {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT
+        m.member_id,
+        m.member_name,
+        m.member_surname,
+        m.member_email3        AS email,
+        m.member_linename      AS line_name,
+        COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', m.shop_id)) AS shop_name,
+        DATE(m.member_dateregister) AS date_register,
+        m.member_lastlogin     AS last_login,
+        rfm.recency_days,
+        rfm.frequency,
+        rfm.r_score,
+        rfm.f_score,
+        CASE
+          WHEN rfm.r_score>=4 AND rfm.f_score>=4                              THEN 'Champions'
+          WHEN rfm.r_score>=3 AND rfm.f_score>=4                              THEN 'Loyal'
+          WHEN rfm.r_score>=4 AND rfm.f_score BETWEEN 2 AND 3                 THEN 'Potential Loyalist'
+          WHEN rfm.r_score>=4 AND rfm.f_score=1                               THEN 'New Member'
+          WHEN rfm.r_score=3  AND rfm.f_score BETWEEN 2 AND 3                 THEN 'Needs Attention'
+          WHEN rfm.r_score<=2 AND rfm.f_score>=3                              THEN 'At Risk'
+          WHEN rfm.r_score=1  AND rfm.f_score>=4                              THEN 'Cannot Lose'
+          WHEN rfm.r_score<=2 AND rfm.f_score<=2                              THEN 'Hibernating'
+          ELSE 'Other'
+        END AS segment
+      FROM member m
+      LEFT JOIN shop s ON m.shop_id = s.shop_id
+      JOIN (
+        SELECT member_id,
+          DATEDIFF(CURDATE(), member_lastlogin) AS recency_days,
+          COALESCE(member_report_use_topupmoney_count, 0) AS frequency,
+          CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=30  THEN 5
+               WHEN DATEDIFF(CURDATE(),member_lastlogin)<=90  THEN 4
+               WHEN DATEDIFF(CURDATE(),member_lastlogin)<=180 THEN 3
+               WHEN DATEDIFF(CURDATE(),member_lastlogin)<=365 THEN 2
+               ELSE 1 END AS r_score,
+          CASE WHEN COALESCE(member_report_use_topupmoney_count,0)>=5 THEN 5
+               WHEN COALESCE(member_report_use_topupmoney_count,0)>=3 THEN 4
+               WHEN COALESCE(member_report_use_topupmoney_count,0)>=2 THEN 3
+               WHEN COALESCE(member_report_use_topupmoney_count,0)>=1 THEN 2
+               ELSE 1 END AS f_score
+        FROM member WHERE member_lastlogin IS NOT NULL
+      ) rfm ON m.member_id = rfm.member_id
+      ORDER BY rfm.r_score DESC, rfm.f_score DESC
+      LIMIT 100000
+    `);
+    sendCSV(res, 'rfm_members.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
+// ── EXPORT: CHURN ─────────────────────────────────────────────────────────────
+app.get('/api/export/churn', async (_req, res) => {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT
+        m.member_id,
+        m.member_name,
+        m.member_surname,
+        m.member_email3        AS email,
+        m.member_linename      AS line_name,
+        COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', m.shop_id)) AS shop_name,
+        m.member_lastlogin     AS last_login,
+        DATEDIFF(CURDATE(), m.member_lastlogin) AS days_silent,
+        COALESCE(m.member_report_use_topupmoney_count, 0) AS tx_count,
+        COALESCE(m.member_point, 0) AS points,
+        CASE
+          WHEN DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 90  AND 180 THEN 'Warning'
+          WHEN DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 181 AND 365 THEN 'Danger'
+          ELSE 'Lost'
+        END AS risk_level
+      FROM member m
+      LEFT JOIN shop s ON m.shop_id = s.shop_id
+      WHERE m.member_lastlogin IS NOT NULL
+        AND DATEDIFF(CURDATE(), m.member_lastlogin) >= 90
+      ORDER BY days_silent ASC
+      LIMIT 100000
+    `);
+    sendCSV(res, 'churn_risk_members.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
+// ── EXPORT: CLV ───────────────────────────────────────────────────────────────
+app.get('/api/export/clv', async (_req, res) => {
+  try {
+    const [spendRows] = await pool.execute(`
+      SELECT
+        m.member_id,
+        m.member_name,
+        m.member_surname,
+        m.member_email3        AS email,
+        m.member_linename      AS line_name,
+        COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', m.shop_id)) AS shop_name,
+        DATE(m.member_dateregister) AS date_register,
+        m.member_lastlogin     AS last_login,
+        ROUND(SUM(t.topupmoney_amount), 2) AS total_spend,
+        COUNT(t.topupmoney_id) AS tx_count,
+        ROUND(AVG(t.topupmoney_amount), 2) AS avg_spend
+      FROM member m
+      JOIN topupmoney t ON m.member_id = t.member_id
+        AND (t.topupmoney_notcancel != 'Y' OR t.topupmoney_notcancel IS NULL)
+      LEFT JOIN shop s ON m.shop_id = s.shop_id
+      GROUP BY m.member_id, m.member_name, m.member_surname, m.member_email3,
+               m.member_linename, m.shop_id, s.shop_name,
+               m.member_dateregister, m.member_lastlogin
+      ORDER BY total_spend DESC
+      LIMIT 100000
+    `);
+
+    // Compute segment thresholds (same logic as /api/clv)
+    const sorted = [...spendRows].sort((a, b) => Number(b.total_spend) - Number(a.total_spend));
+    const n = sorted.length;
+    const p80 = Number(sorted[Math.floor(n * 0.20)]?.total_spend || 0);
+    const p50 = Number(sorted[Math.floor(n * 0.50)]?.total_spend || 0);
+    const p20 = Number(sorted[Math.floor(n * 0.80)]?.total_spend || 0);
+
+    const rows = spendRows.map(r => {
+      const spend = Number(r.total_spend);
+      const seg = spend >= p80 ? 'Champions' : spend >= p50 ? 'Loyal' : spend >= p20 ? 'Potential' : 'At Risk';
+      return { ...r, clv_segment: seg };
+    });
+
+    sendCSV(res, 'clv_members.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
+// ── EXPORT: PARETO ────────────────────────────────────────────────────────────
+app.get('/api/export/pareto', async (_req, res) => {
+  try {
+    const [spendRows] = await pool.execute(`
+      SELECT
+        m.member_id,
+        m.member_name,
+        m.member_surname,
+        m.member_email3        AS email,
+        m.member_linename      AS line_name,
+        COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', m.shop_id)) AS shop_name,
+        ROUND(SUM(t.topupmoney_amount), 2) AS total_spend
+      FROM member m
+      JOIN topupmoney t ON m.member_id = t.member_id
+        AND (t.topupmoney_notcancel != 'Y' OR t.topupmoney_notcancel IS NULL)
+      LEFT JOIN shop s ON m.shop_id = s.shop_id
+      GROUP BY m.member_id, m.member_name, m.member_surname, m.member_email3,
+               m.member_linename, m.shop_id, s.shop_name
+      ORDER BY total_spend DESC
+      LIMIT 100000
+    `);
+
+    const totalRev = spendRows.reduce((s, r) => s + Number(r.total_spend), 0);
+    let cumRev = 0;
+    const rows = spendRows.map((r, i) => {
+      cumRev += Number(r.total_spend);
+      return {
+        rank: i + 1,
+        ...r,
+        cumulative_revenue: Math.round(cumRev),
+        cumulative_pct: totalRev > 0 ? Math.round(cumRev / totalRev * 1000) / 10 : 0,
+        top_20pct: i < Math.ceil(spendRows.length * 0.2) ? 'yes' : 'no',
+      };
+    });
+
+    sendCSV(res, 'pareto_members.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
+// ── EXPORT: NPS ───────────────────────────────────────────────────────────────
+app.get('/api/export/nps', async (_req, res) => {
+  try {
+    const [memberRows] = await pool.execute(`
+      SELECT
+        m.member_id,
+        m.member_name,
+        m.member_surname,
+        m.member_email3        AS email,
+        m.member_linename      AS line_name,
+        COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', m.shop_id)) AS shop_name,
+        DATE(m.member_dateregister) AS date_register,
+        m.member_lastlogin     AS last_login,
+        COALESCE(t.tx_count, 0)   AS tx_count,
+        COALESCE(p.promo_count, 0) AS promo_count
+      FROM member m
+      LEFT JOIN shop s ON m.shop_id = s.shop_id
+      LEFT JOIN (
+        SELECT member_id, COUNT(*) AS tx_count
+        FROM topupmoney WHERE topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL
+        GROUP BY member_id
+      ) t ON m.member_id = t.member_id
+      LEFT JOIN (
+        SELECT member_id, COUNT(*) AS promo_count FROM promotionrecieve GROUP BY member_id
+      ) p ON m.member_id = p.member_id
+      LIMIT 100000
+    `);
+
+    const ref  = new Date();
+    const d90  = new Date(ref); d90.setDate(d90.getDate() - 90);
+    const d365 = new Date(ref); d365.setDate(d365.getDate() - 365);
+
+    const rows = memberRows.map(r => {
+      const ll = r.last_login ? new Date(r.last_login) : null;
+      const tx = Number(r.tx_count), pr = Number(r.promo_count);
+      let nps_category;
+      if (ll && ll >= d90 && tx >= 3)              nps_category = 'Promoter';
+      else if (ll && ll >= d90 && (tx >= 1 || pr >= 2)) nps_category = 'Passive';
+      else if (!ll || ll < d365)                   nps_category = 'Detractor';
+      else                                          nps_category = 'Passive';
+      return { ...r, nps_category };
+    });
+
+    sendCSV(res, 'nps_members.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
 
 maybeInitSchema().then(() => {
   app.listen(3001, () => console.log('API listening on :3001'));
