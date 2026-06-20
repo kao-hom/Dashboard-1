@@ -1255,22 +1255,6 @@ app.get('/api/export/nps', async (_req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
-// One-time index builder — hit /admin/build-indexes once then this auto-removes itself
-app.get('/admin/build-indexes', async (req, res) => {
-  if (req.query.secret !== 'john2025idx') return res.status(403).json({ error: 'forbidden' });
-  res.json({ status: 'started — check logs, takes a few minutes' });
-  for (const ddl of [
-    'CREATE INDEX IF NOT EXISTS idx_member_lastlogin    ON member(member_lastlogin)',
-    'CREATE INDEX IF NOT EXISTS idx_member_dateregister ON member(member_dateregister)',
-    'CREATE INDEX IF NOT EXISTS idx_topupmoney_member   ON topupmoney(member_id)',
-  ]) {
-    console.log('Running:', ddl);
-    await pool.query(ddl).catch(e => console.warn('Index error:', e.message));
-    console.log('Done:', ddl);
-  }
-  console.log('All indexes complete.');
-});
-
 maybeInitSchema().then(() => {
   app.listen(3001, () => console.log('API listening on :3001'));
 });
