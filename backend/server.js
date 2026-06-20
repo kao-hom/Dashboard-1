@@ -1223,18 +1223,9 @@ app.get('/api/export/nps', async (_req, res) => {
         COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', m.shop_id)) AS shop_name,
         DATE(m.member_dateregister) AS date_register,
         m.member_lastlogin     AS last_login,
-        COALESCE(t.tx_count, 0)   AS tx_count,
-        COALESCE(p.promo_count, 0) AS promo_count
+        COALESCE(m.member_report_use_topupmoney_count, 0) AS tx_count
       FROM member m
       LEFT JOIN shop s ON m.shop_id = s.shop_id
-      LEFT JOIN (
-        SELECT member_id, COUNT(*) AS tx_count
-        FROM topupmoney WHERE topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL
-        GROUP BY member_id
-      ) t ON m.member_id = t.member_id
-      LEFT JOIN (
-        SELECT member_id, COUNT(*) AS promo_count FROM promotionrecieve GROUP BY member_id
-      ) p ON m.member_id = p.member_id
       LIMIT 100000
     `);
 
@@ -1244,12 +1235,12 @@ app.get('/api/export/nps', async (_req, res) => {
 
     const rows = memberRows.map(r => {
       const ll = r.last_login ? new Date(r.last_login) : null;
-      const tx = Number(r.tx_count), pr = Number(r.promo_count);
+      const tx = Number(r.tx_count);
       let nps_category;
-      if (ll && ll >= d90 && tx >= 3)              nps_category = 'Promoter';
-      else if (ll && ll >= d90 && (tx >= 1 || pr >= 2)) nps_category = 'Passive';
-      else if (!ll || ll < d365)                   nps_category = 'Detractor';
-      else                                          nps_category = 'Passive';
+      if (ll && ll >= d90 && tx >= 3)   nps_category = 'Promoter';
+      else if (ll && ll >= d90 && tx >= 1) nps_category = 'Passive';
+      else if (!ll || ll < d365)         nps_category = 'Detractor';
+      else                               nps_category = 'Passive';
       return { ...r, nps_category };
     });
 
