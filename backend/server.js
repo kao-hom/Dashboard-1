@@ -1,4 +1,5 @@
 const express = require('express');
+const http    = require('http');
 const mysql   = require('mysql2/promise');
 const cors    = require('cors');
 
@@ -893,27 +894,37 @@ app.get('/api/okr', async (req, res) => {
     const hit   = getCache('okr');
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
-    const [[metricsRows], [trendRows]] = await Promise.all([
+    // Each table scanned once in parallel instead of 9 sequential subqueries
+    const [[memberRows], [topupRows], [promoRows], [trendRows]] = await Promise.all([
       pool.execute(`
         SELECT
-          (SELECT COUNT(*) FROM member) AS total_members,
-          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS active_90d,
-          (SELECT COUNT(*) FROM member WHERE member_dateregister >= '2026-01-01') AS new_2026,
-          (SELECT COUNT(*) FROM member WHERE member_dateregister >= '2025-01-01' AND member_dateregister < '2026-01-01') AS new_2025,
-          (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS paying_members,
-          (SELECT ROUND(AVG(topupmoney_amount),0) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS avg_topup,
-          (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve) AS promo_users,
-          (SELECT SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) FROM member) AS line_connected,
-          (SELECT COUNT(DISTINCT member_id) FROM (SELECT member_id FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL GROUP BY member_id HAVING COUNT(*)>=2) t) AS repeat_buyers
-        FROM dual
+          COUNT(*) AS total_members,
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) THEN 1 ELSE 0 END) AS active_90d,
+          SUM(CASE WHEN member_dateregister >= '2026-01-01' THEN 1 ELSE 0 END) AS new_2026,
+          SUM(CASE WHEN member_dateregister >= '2025-01-01' AND member_dateregister < '2026-01-01' THEN 1 ELSE 0 END) AS new_2025,
+          SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) AS line_connected
+        FROM member
       `),
+      pool.execute(`
+        SELECT
+          COUNT(*) AS paying_members,
+          ROUND(SUM(t_amount) / NULLIF(SUM(t_count), 0), 0) AS avg_topup,
+          SUM(CASE WHEN t_count >= 2 THEN 1 ELSE 0 END) AS repeat_buyers
+        FROM (
+          SELECT member_id, COUNT(*) AS t_count, SUM(topupmoney_amount) AS t_amount
+          FROM topupmoney
+          WHERE topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL
+          GROUP BY member_id
+        ) grp
+      `),
+      pool.execute(`SELECT COUNT(DISTINCT member_id) AS promo_users FROM promotionrecieve`),
       pool.execute(`
         SELECT DATE_FORMAT(member_dateregister,'%Y-%m') AS month, COUNT(*) AS members
         FROM member WHERE member_dateregister >= '2025-01-01' GROUP BY month ORDER BY month
       `),
     ]);
 
-    const m = metricsRows[0];
+    const m = { ...memberRows[0], ...topupRows[0], promo_users: promoRows[0].promo_users };
     const total=Number(m.total_members), active=Number(m.active_90d), paying=Number(m.paying_members);
     const line=Number(m.line_connected), promoU=Number(m.promo_users), repeatB=Number(m.repeat_buyers);
     const n26=Number(m.new_2026), n25=Number(m.new_2025);
@@ -950,23 +961,35 @@ app.get('/api/swot', async (req, res) => {
     const hit   = getCache('swot');
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
-    const [[metricsRows]] = await Promise.all([
+    // Each table scanned once in parallel instead of 9 sequential subqueries
+    const [[memberRows], [topupRows], [pointRows], [shopRows], [promoRows]] = await Promise.all([
       pool.execute(`
         SELECT
-          (SELECT COUNT(*) FROM member) AS total_members,
-          (SELECT COUNT(*) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS active_90d,
-          (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS paying_members,
-          (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member')) AS activated,
-          (SELECT SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) FROM member) AS line_connected,
-          (SELECT COUNT(*) FROM shop WHERE shop_disable IS NULL OR shop_disable!='Y') AS active_shops,
-          (SELECT COUNT(*) FROM shop WHERE shop_datestart >= '2025-01-01') AS new_shops_2025,
-          (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve) AS promo_users,
-          (SELECT COUNT(*) FROM member WHERE member_lastlogin < DATE_SUB(CURDATE(), INTERVAL 365 DAY) OR member_lastlogin IS NULL) AS churned
-        FROM dual
+          COUNT(*) AS total_members,
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) THEN 1 ELSE 0 END) AS active_90d,
+          SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) AS line_connected,
+          SUM(CASE WHEN member_lastlogin < DATE_SUB(CURDATE(), INTERVAL 365 DAY) OR member_lastlogin IS NULL THEN 1 ELSE 0 END) AS churned
+        FROM member
       `),
+      pool.execute(`
+        SELECT COUNT(DISTINCT member_id) AS paying_members
+        FROM topupmoney
+        WHERE topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL
+      `),
+      pool.execute(`
+        SELECT COUNT(DISTINCT member_id) AS activated
+        FROM pointhistory WHERE pointhistory_type IN ('add','New member')
+      `),
+      pool.execute(`
+        SELECT
+          SUM(CASE WHEN shop_disable IS NULL OR shop_disable != 'Y' THEN 1 ELSE 0 END) AS active_shops,
+          SUM(CASE WHEN shop_datestart >= '2025-01-01' THEN 1 ELSE 0 END) AS new_shops_2025
+        FROM shop
+      `),
+      pool.execute(`SELECT COUNT(DISTINCT member_id) AS promo_users FROM promotionrecieve`),
     ]);
 
-    const m = metricsRows[0];
+    const m = { ...memberRows[0], ...topupRows[0], ...pointRows[0], ...shopRows[0], promo_users: promoRows[0].promo_users };
     const total=Number(m.total_members), active=Number(m.active_90d), paying=Number(m.paying_members);
     const line=Number(m.line_connected), churned=Number(m.churned), activated=Number(m.activated);
     const linePct=total>0?Math.round(line/total*100):0;
@@ -1255,6 +1278,16 @@ app.get('/api/export/nps', async (_req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
+function warmupCache() {
+  const paths = ['/api/race','/api/rfm','/api/cohort','/api/bcg','/api/stp','/api/bsc','/api/churn','/api/clv','/api/pareto','/api/nps','/api/okr','/api/swot'];
+  paths.forEach(path => {
+    http.get({ hostname: 'localhost', port: 3001, path }, res => res.resume()).on('error', () => {});
+  });
+}
+
 maybeInitSchema().then(() => {
-  app.listen(3001, () => console.log('API listening on :3001'));
+  app.listen(3001, () => {
+    console.log('API listening on :3001');
+    warmupCache();
+  });
 });
