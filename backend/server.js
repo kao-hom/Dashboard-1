@@ -187,10 +187,10 @@ app.get('/api/cohort', async (req, res) => {
         SELECT
           YEAR(member_dateregister)                                                                   AS cohort_year,
           COUNT(*)                                                                                     AS cohort_size,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=30  THEN 1 ELSE 0 END)               AS active_30d,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=90  THEN 1 ELSE 0 END)               AS active_90d,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=180 THEN 1 ELSE 0 END)               AS active_180d,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=365 THEN 1 ELSE 0 END)               AS active_365d
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 30  DAY) THEN 1 ELSE 0 END) AS active_30d,
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90  DAY) THEN 1 ELSE 0 END) AS active_90d,
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 180 DAY) THEN 1 ELSE 0 END) AS active_180d,
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS active_365d
         FROM member
         WHERE member_dateregister IS NOT NULL AND YEAR(member_dateregister) BETWEEN 2019 AND 2026
         GROUP BY cohort_year ORDER BY cohort_year
@@ -200,8 +200,8 @@ app.get('/api/cohort', async (req, res) => {
         SELECT
           DATE_FORMAT(member_dateregister,'%Y-%m')                                                     AS cohort_month,
           COUNT(*)                                                                                       AS cohort_size,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=90  THEN 1 ELSE 0 END)                AS active_90d,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin)<=365 THEN 1 ELSE 0 END)                AS active_365d
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90  DAY) THEN 1 ELSE 0 END) AS active_90d,
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS active_365d
         FROM member
         WHERE member_dateregister >= '2023-01-01'
         GROUP BY cohort_month ORDER BY cohort_month
@@ -583,12 +583,7 @@ app.get('/api/clv', async (req, res) => {
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[summaryRows], [memberSpendRows], [monthlyRows], [shopRows]] = await Promise.all([
-      pool.execute(`
-        SELECT COUNT(*) AS total_members,
-          (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS paying_members,
-          (SELECT ROUND(AVG(topupmoney_amount),0) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS avg_topup
-        FROM member
-      `),
+      pool.execute(`SELECT COUNT(*) AS total_members FROM member`),
       pool.execute(`
         SELECT member_id, SUM(topupmoney_amount) AS total_spend, COUNT(*) AS tx_count
         FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL
@@ -623,9 +618,12 @@ app.get('/api/clv', async (req, res) => {
       const k = s >= p80 ? 'Champions' : s >= p50 ? 'Loyal' : s >= p20 ? 'Potential' : 'AtRisk';
       segs[k][0]++; segs[k][1] += s;
     }
-    const avgTx = n > 0 ? memberSpendRows.reduce((acc, r) => acc + Number(r.tx_count), 0) / n : 0;
+    const totalTx = memberSpendRows.reduce((acc, r) => acc + Number(r.tx_count), 0);
+    const avgTx = n > 0 ? totalTx / n : 0;
+    const avg_topup = totalTx > 0 ? Math.round(totalRev / totalTx) : 0;
     const data = {
-      summary: { ...summaryRows[0], avg_clv: n > 0 ? Math.round(totalRev / n) : 0,
+      summary: { ...summaryRows[0], paying_members: n, avg_topup,
+        avg_clv: n > 0 ? Math.round(totalRev / n) : 0,
         avg_transactions: Math.round(avgTx * 100) / 100, total_revenue: totalRev },
       segments: [
         { name:'Champions', count:segs.Champions[0], avg_spend:segs.Champions[0]>0?Math.round(segs.Champions[1]/segs.Champions[0]):0, pct_revenue:totalRev>0?Math.round(segs.Champions[1]/totalRev*100):0 },
@@ -1278,11 +1276,13 @@ app.get('/api/export/nps', async (_req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
-function warmupCache() {
-  const paths = ['/api/race','/api/rfm','/api/cohort','/api/bcg','/api/stp','/api/bsc','/api/churn','/api/clv','/api/pareto','/api/nps','/api/okr','/api/swot'];
-  paths.forEach(path => {
-    http.get({ hostname: 'localhost', port: 3001, path }, res => res.resume()).on('error', () => {});
-  });
+async function warmupCache() {
+  const paths = ['/api/okr','/api/rfm','/api/churn','/api/clv','/api/pareto','/api/nps','/api/cohort','/api/race','/api/bcg'];
+  for (const path of paths) {
+    await new Promise(resolve => {
+      http.get({ hostname: 'localhost', port: 3001, path }, res => { res.resume(); resolve(); }).on('error', resolve);
+    });
+  }
 }
 
 maybeInitSchema().then(() => {
