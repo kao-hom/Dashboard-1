@@ -450,13 +450,13 @@ app.get('/api/churn', async (req, res) => {
 
       pool.execute(`
         SELECT
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 90  AND 180 THEN 1 ELSE 0 END) AS risk_90_180,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 181 AND 365 THEN 1 ELSE 0 END) AS risk_180_365,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) > 365               THEN 1 ELSE 0 END) AS lost_365plus,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 90  AND 365
-            AND COALESCE(member_report_use_topupmoney_count,0) >= 2                 THEN 1 ELSE 0 END) AS high_value_at_risk,
-          SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) <= 90               THEN 1 ELSE 0 END) AS active,
-          COUNT(*)                                                                                       AS total
+          SUM(CASE WHEN member_lastlogin BETWEEN DATE_SUB(CURDATE(), INTERVAL 180 DAY) AND DATE_SUB(CURDATE(), INTERVAL 90 DAY)  THEN 1 ELSE 0 END) AS risk_90_180,
+          SUM(CASE WHEN member_lastlogin BETWEEN DATE_SUB(CURDATE(), INTERVAL 365 DAY) AND DATE_SUB(CURDATE(), INTERVAL 181 DAY) THEN 1 ELSE 0 END) AS risk_180_365,
+          SUM(CASE WHEN member_lastlogin < DATE_SUB(CURDATE(), INTERVAL 365 DAY)                                                 THEN 1 ELSE 0 END) AS lost_365plus,
+          SUM(CASE WHEN member_lastlogin BETWEEN DATE_SUB(CURDATE(), INTERVAL 365 DAY) AND DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+            AND COALESCE(member_report_use_topupmoney_count,0) >= 2                                                               THEN 1 ELSE 0 END) AS high_value_at_risk,
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)                                                 THEN 1 ELSE 0 END) AS active,
+          COUNT(*) AS total
         FROM member WHERE member_lastlogin IS NOT NULL
       `),
 
@@ -470,19 +470,20 @@ app.get('/api/churn', async (req, res) => {
       pool.execute(`
         SELECT
           m.member_id,
-          DATEDIFF(CURDATE(),m.member_lastlogin)                                          AS days_silent,
-          COALESCE(m.member_report_use_topupmoney_count,0)                                    AS tx_count,
-          COALESCE(m.member_point,0)                                                          AS points,
-          COALESCE(NULLIF(TRIM(s.shop_name),''),CONCAT('Shop #',m.shop_id))                  AS shop_name,
+          DATEDIFF(CURDATE(), m.member_lastlogin)                                        AS days_silent,
+          COALESCE(m.member_report_use_topupmoney_count,0)                               AS tx_count,
+          COALESCE(m.member_point,0)                                                     AS points,
+          COALESCE(NULLIF(TRIM(s.shop_name),''),CONCAT('Shop #',m.shop_id))              AS shop_name,
           CASE
-            WHEN DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 90  AND 180 THEN 'warning'
-            WHEN DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 181 AND 365 THEN 'danger'
+            WHEN m.member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 180 DAY) THEN 'warning'
+            WHEN m.member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 'danger'
             ELSE 'lost'
           END AS risk_level
         FROM member m
         LEFT JOIN shop s ON m.shop_id = s.shop_id
         WHERE m.member_lastlogin IS NOT NULL
-          AND DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 90 AND 365
+          AND m.member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY)
+          AND m.member_lastlogin <= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
           AND COALESCE(m.member_report_use_topupmoney_count,0) >= 2
         ORDER BY tx_count DESC, days_silent ASC
         LIMIT 100
@@ -495,7 +496,8 @@ app.get('/api/churn', async (req, res) => {
         FROM member m
         LEFT JOIN shop s ON m.shop_id = s.shop_id
         WHERE m.member_lastlogin IS NOT NULL
-          AND DATEDIFF(CURDATE(),m.member_lastlogin) BETWEEN 90 AND 365
+          AND m.member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY)
+          AND m.member_lastlogin <= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
           AND COALESCE(m.member_report_use_topupmoney_count,0) >= 2
         GROUP BY m.shop_id, s.shop_name
         ORDER BY at_risk_count DESC
@@ -758,14 +760,20 @@ app.get('/api/nps', async (req, res) => {
     const hit   = getCache('nps');
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
-    const [[memberRows], [trendRows], [groupRows]] = await Promise.all([
+    const [[summaryRows], [trendRows], [groupRows]] = await Promise.all([
       pool.execute(`
-        SELECT m.member_id, m.member_lastlogin,
-          COALESCE(t.tx_count,0) AS tx_count,
-          COALESCE(p.promo_count,0) AS promo_count
+        SELECT
+          COUNT(*) AS total_members,
+          SUM(CASE WHEN m.member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+                   AND COALESCE(t.tx_count,0) >= 3 THEN 1 ELSE 0 END) AS promoters,
+          SUM(CASE WHEN m.member_lastlogin IS NULL
+                    OR m.member_lastlogin < DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS detractors
         FROM member m
-        LEFT JOIN (SELECT member_id, COUNT(*) AS tx_count FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL GROUP BY member_id) t ON m.member_id=t.member_id
-        LEFT JOIN (SELECT member_id, COUNT(*) AS promo_count FROM promotionrecieve GROUP BY member_id) p ON m.member_id=p.member_id
+        LEFT JOIN (
+          SELECT member_id, COUNT(*) AS tx_count
+          FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL
+          GROUP BY member_id
+        ) t ON m.member_id = t.member_id
       `),
       pool.execute(`
         SELECT DATE_FORMAT(member_dateregister,'%Y-%m') AS month, COUNT(*) AS new_members
@@ -778,19 +786,11 @@ app.get('/api/nps', async (req, res) => {
       `),
     ]);
 
-    const ref = new Date();
-    const d90  = new Date(ref); d90.setDate(d90.getDate() - 90);
-    const d365 = new Date(ref); d365.setDate(d365.getDate() - 365);
-    let promoters = 0, passives = 0, detractors = 0;
-    for (const m of memberRows) {
-      const ll = m.member_lastlogin ? new Date(m.member_lastlogin) : null;
-      const tx = Number(m.tx_count), pr = Number(m.promo_count);
-      if (ll && ll >= d90 && tx >= 3) promoters++;
-      else if (ll && ll >= d90 && (tx >= 1 || pr >= 2)) passives++;
-      else if (!ll || ll < d365) detractors++;
-      else passives++;
-    }
-    const total = memberRows.length;
+    const s = summaryRows[0];
+    const total = Number(s.total_members);
+    const promoters = Number(s.promoters);
+    const detractors = Number(s.detractors);
+    const passives = total - promoters - detractors;
     const data = {
       summary: { total_members:total, promoters, passives, detractors,
         promoter_pct:total>0?Math.round(promoters/total*100):0,
@@ -1033,6 +1033,15 @@ async function maybeInitSchema() {
         console.log('No tables found — importing schema...');
         execSync(`mariadb -h ${host} -u root -p'${pass}' ${db} < /app/schema.sql`, { stdio: 'inherit' });
         console.log('Schema imported.');
+      }
+      for (const sql of [
+        'CREATE INDEX IF NOT EXISTS idx_member_lastlogin    ON member(member_lastlogin)',
+        'CREATE INDEX IF NOT EXISTS idx_member_dateregister ON member(member_dateregister)',
+        'CREATE INDEX IF NOT EXISTS idx_ph_type_dt          ON pointhistory(pointhistory_type, pointhistory_datetime)',
+        'CREATE INDEX IF NOT EXISTS idx_topupmoney_member   ON topupmoney(member_id)',
+        'CREATE INDEX IF NOT EXISTS idx_pr_member           ON promotionrecieve(member_id)',
+      ]) {
+        try { await conn.query(sql); } catch (e) { console.log('Index skip:', e.message); }
       }
       await conn.end();
       return;
