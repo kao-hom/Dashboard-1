@@ -764,16 +764,11 @@ app.get('/api/nps', async (req, res) => {
       pool.execute(`
         SELECT
           COUNT(*) AS total_members,
-          SUM(CASE WHEN m.member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
-                   AND COALESCE(t.tx_count,0) >= 3 THEN 1 ELSE 0 END) AS promoters,
-          SUM(CASE WHEN m.member_lastlogin IS NULL
-                    OR m.member_lastlogin < DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS detractors
-        FROM member m
-        LEFT JOIN (
-          SELECT member_id, COUNT(*) AS tx_count
-          FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL
-          GROUP BY member_id
-        ) t ON m.member_id = t.member_id
+          SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+                   AND COALESCE(member_report_use_topupmoney_count,0) >= 3 THEN 1 ELSE 0 END) AS promoters,
+          SUM(CASE WHEN member_lastlogin IS NULL
+                    OR member_lastlogin < DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS detractors
+        FROM member
       `),
       pool.execute(`
         SELECT DATE_FORMAT(member_dateregister,'%Y-%m') AS month, COUNT(*) AS new_members
