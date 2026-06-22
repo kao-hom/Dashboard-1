@@ -1347,6 +1347,67 @@ app.get('/api/export/bcg', async (_req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
+// ── EXPORT: COHORT ────────────────────────────────────────────────────────────
+app.get('/api/export/cohort', async (_req, res) => {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT
+        YEAR(member_dateregister)                                                                       AS cohort_year,
+        COUNT(*)                                                                                         AS cohort_size,
+        SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 30  DAY) THEN 1 ELSE 0 END)     AS active_30d,
+        SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90  DAY) THEN 1 ELSE 0 END)     AS active_90d,
+        SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 180 DAY) THEN 1 ELSE 0 END)     AS active_180d,
+        SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END)     AS active_365d,
+        ROUND(SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 30  DAY) THEN 1 ELSE 0 END) / COUNT(*) * 100, 1) AS retention_30d_pct,
+        ROUND(SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90  DAY) THEN 1 ELSE 0 END) / COUNT(*) * 100, 1) AS retention_90d_pct,
+        ROUND(SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 180 DAY) THEN 1 ELSE 0 END) / COUNT(*) * 100, 1) AS retention_180d_pct,
+        ROUND(SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) / COUNT(*) * 100, 1) AS retention_365d_pct
+      FROM member
+      WHERE member_dateregister IS NOT NULL AND YEAR(member_dateregister) BETWEEN 2019 AND 2026
+      GROUP BY cohort_year ORDER BY cohort_year
+    `);
+    sendCSV(res, 'cohort_retention.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
+// ── EXPORT: FUNNEL ────────────────────────────────────────────────────────────
+app.get('/api/export/funnel', async (_req, res) => {
+  try {
+    const [[s]] = await pool.execute(`
+      SELECT
+        (SELECT COUNT(*) FROM member) AS registered,
+        (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member')) AS activated,
+        (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve) AS promo_engaged,
+        (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS converted,
+        (SELECT COUNT(DISTINCT member_id) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS retained
+    `);
+    const reg=Number(s.registered), act=Number(s.activated), promo=Number(s.promo_engaged), conv=Number(s.converted), ret=Number(s.retained);
+    const rows = [
+      { stage:'Registered',    count:reg,  conversion_rate_pct:100 },
+      { stage:'Activated',     count:act,  conversion_rate_pct:reg>0?+(act/reg*100).toFixed(1):0 },
+      { stage:'Promo Engaged', count:promo, conversion_rate_pct:reg>0?+(promo/reg*100).toFixed(1):0 },
+      { stage:'Converted',     count:conv, conversion_rate_pct:reg>0?+(conv/reg*100).toFixed(1):0 },
+      { stage:'Retained',      count:ret,  conversion_rate_pct:reg>0?+(ret/reg*100).toFixed(1):0 },
+    ];
+    sendCSV(res, 'funnel_stages.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
+// ── EXPORT: TIMEPATTERNS ──────────────────────────────────────────────────────
+app.get('/api/export/timepatterns', async (_req, res) => {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT DATE_FORMAT(pointhistory_datetime,'%Y-%m') AS month, COUNT(*) AS events
+      FROM pointhistory
+      WHERE pointhistory_type = 'add'
+        AND pointhistory_datetime IS NOT NULL
+        AND pointhistory_datetime >= '2023-01-01'
+      GROUP BY month ORDER BY month
+    `);
+    sendCSV(res, 'timepatterns_monthly.csv', rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
 async function warmupCache() {
   const paths = ['/api/okr','/api/bcg','/api/rfm','/api/churn','/api/cohort','/api/clv','/api/pareto','/api/nps'];
   for (const path of paths) {
