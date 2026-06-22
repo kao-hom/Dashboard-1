@@ -67,6 +67,7 @@
     .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
     body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
     body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-highlight[data-csv]{cursor:pointer!important;border-bottom-style:solid!important}.concl-highlight[data-csv]:hover{filter:brightness(1.2)}
     .concl-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:10px;margin-top:10px}
     .badge-high{background:rgba(239,68,68,.15);color:#f87171}
     .badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
@@ -233,6 +234,9 @@
 
 <script>
   const el=id=>document.getElementById(id);
+  let _data=null;
+  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
+  function _dlCohort(){downloadCSV('cohort_retention_breakdown.csv',(_data.yearly||[]).map(r=>({cohort_year:r.cohort_year,cohort_size:r.cohort_size,active_90d:r.active_90d,active_365d:r.active_365d,retention_90d_pct:Number(r.cohort_size)>0?Math.round(Number(r.active_90d)/Number(r.cohort_size)*100)+'%':'0%',retention_365d_pct:Number(r.cohort_size)>0?Math.round(Number(r.active_365d)/Number(r.cohort_size)*100)+'%':'0%'})))}
   const fmt=n=>Number(n).toLocaleString();
   let lang=localStorage.getItem('crm_lang')||'th',dark=localStorage.getItem('crm_theme')!=='light';
   document.body.classList.toggle('lang-en',lang==='en');
@@ -253,6 +257,7 @@
   const yearColors=['2019:#334155','2020:#475569','2021:#64748b','2022:#818cf8','2023:#22d3ee','2024:#06b6d4','2025:#a5f3fc','2026:#cffafe'];
 
   function populate(d){
+    _data=d;
     const yearly=d.yearly;
     // Summary cards
     const container=el('yearly-cards');
@@ -315,7 +320,7 @@
     el('conclusion').innerHTML=`
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
-        <div class="concl-title"><span class="t-th">กลุ่มโคฮอร์ตดีที่สุด: <span class="concl-highlight" data-tooltip="Enrollment year with highest active_90d ÷ cohort_size\n% of that year's members still active at 90 days\nBest = strongest early retention signal">${bestC?.cohort_year||'—'}</span> (90d Retention ${bestRet}%)</span><span class="t-en">Best Cohort: <span class="concl-highlight" data-tooltip="Enrollment year with highest active_90d ÷ cohort_size\n% of that year's members still active at 90 days\nBest = strongest early retention signal">${bestC?.cohort_year||'—'}</span> (${bestRet}% 90d Retention)</span></div>
+        <div class="concl-title"><span class="t-th">กลุ่มโคฮอร์ตดีที่สุด: <span class="concl-highlight" data-csv data-tooltip="Enrollment year with highest active_90d ÷ cohort_size\n% of that year's members still active at 90 days\nBest = strongest early retention signal\n↓ Click to download cohort breakdown" onclick="_dlCohort()">${bestC?.cohort_year||'—'}</span> (90d Retention ${bestRet}%)</span><span class="t-en">Best Cohort: <span class="concl-highlight" data-csv data-tooltip="Enrollment year with highest active_90d ÷ cohort_size\n% of that year's members still active at 90 days\nBest = strongest early retention signal\n↓ Click to download cohort breakdown" onclick="_dlCohort()">${bestC?.cohort_year||'—'}</span> (${bestRet}% 90d Retention)</span></div>
         <div class="concl-body"><span class="t-th">วิเคราะห์ว่า channel หรือ campaign อะไรทำให้ cohort ปี ${bestC?.cohort_year||'—'} มีคุณภาพดี แล้ว replicate ในปีต่อไป</span><span class="t-en">Find what channel or campaign drove the ${bestC?.cohort_year||'—'} cohort quality — then replicate it in the next cycle.</span></div>
         <span class="concl-badge badge-low"><span class="t-th">แนวทาง</span><span class="t-en">Strategy</span></span>
       </div>
@@ -327,7 +332,7 @@
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.4 2.4 0 0 0 0 3.41l7.56 7.57a2.4 2.4 0 0 0 3.41 0l7.57-7.57a2.4 2.4 0 0 0 0-3.41l-7.57-7.56a2.4 2.4 0 0 0-3.41 0L2.7 10.3"/></svg></span>
-        <div class="concl-title"><span class="t-th">ระยะยาว: <span class="concl-highlight" data-tooltip="SUM(active_365d) ÷ SUM(cohort_size) × 100\nacross all yearly cohorts\nMembers still active 1 year after joining">${ret365}%</span> ยังอยู่ที่ 365 วัน</span><span class="t-en">Long-Term: <span class="concl-highlight" data-tooltip="SUM(active_365d) ÷ SUM(cohort_size) × 100\nacross all yearly cohorts\nMembers still active 1 year after joining">${ret365}%</span> Retained at 365 Days</span></div>
+        <div class="concl-title"><span class="t-th">ระยะยาว: <span class="concl-highlight" data-csv data-tooltip="SUM(active_365d) ÷ SUM(cohort_size) × 100\nacross all yearly cohorts\nMembers still active 1 year after joining\n↓ Click to download cohort breakdown" onclick="_dlCohort()">${ret365}%</span> ยังอยู่ที่ 365 วัน</span><span class="t-en">Long-Term: <span class="concl-highlight" data-csv data-tooltip="SUM(active_365d) ÷ SUM(cohort_size) × 100\nacross all yearly cohorts\nMembers still active 1 year after joining\n↓ Click to download cohort breakdown" onclick="_dlCohort()">${ret365}%</span> Retained at 365 Days</span></div>
         <div class="concl-body"><span class="t-th">สมาชิกที่อยู่ครบ 1 ปีคือ core base ที่มั่นคง ให้รางวัล tier upgrade หรือ exclusive offer เพื่อ lock in loyalty ระยะยาว</span><span class="t-en">Members who survive 1 year are your stable core base. Reward them with tier upgrades or exclusive offers to lock in long-term loyalty.</span></div>
         <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
       </div>

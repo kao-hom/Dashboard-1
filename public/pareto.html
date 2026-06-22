@@ -59,6 +59,7 @@
     .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
     body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
     body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-highlight[data-csv]{cursor:pointer!important;border-bottom-style:solid!important}.concl-highlight[data-csv]:hover{filter:brightness(1.2)}
     .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
     .next-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px}
     .next-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
@@ -237,6 +238,8 @@
 </footer>
 
 <script>
+  let _data=null;
+  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
   let chartPareto, chartGroups;
   function fmt(n){return Number(n||0).toLocaleString();}
   function fmtB(n){return '฿'+Number(n||0).toLocaleString();}
@@ -257,6 +260,7 @@
   }
 
   function render(d){
+    _data=d;
     const s=d.summary;
     document.getElementById('last-updated').textContent=new Date(d.updated_at).toLocaleString('th-TH');
     document.getElementById('member-pareto-pct').textContent=s.member_pareto_pct+'%';
@@ -270,6 +274,7 @@
     document.getElementById('total-shops').textContent=fmt(s.total_shops);
     document.getElementById('c-members-for-80').textContent=fmt(s.members_for_80pct);
     document.getElementById('c-members-for-802').textContent=fmt(s.members_for_80pct);
+    ['c-members-for-80','c-members-for-802'].forEach(id=>{const el2=document.getElementById(id);el2.setAttribute('data-csv','');el2.title='↓ Click to download Pareto breakdown';el2.onclick=()=>downloadCSV('pareto_breakdown.csv',[{metric:'Total Paying Members',value:d.summary.total_paying_members},{metric:'Members Generating 80% Revenue',value:d.summary.members_for_80pct},{metric:'Member Pareto %',value:d.summary.member_pareto_pct+'%'},{metric:'Total Revenue (Baht)',value:d.summary.total_revenue},{metric:'Top 10% Member Revenue Share',value:d.summary.top10_revenue_pct+'%'},{metric:'Total Shops',value:d.summary.total_shops},{metric:'Shops Generating 80% Members',value:d.summary.shops_for_80pct},{metric:'Shop Pareto %',value:d.summary.shop_pareto_pct+'%'}])});
 
     // Pareto curve
     const curve=d.member_curve||[];

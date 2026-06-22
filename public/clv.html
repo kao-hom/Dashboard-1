@@ -65,6 +65,7 @@
     .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
     body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
     body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-highlight[data-csv]{cursor:pointer!important;border-bottom-style:solid!important}.concl-highlight[data-csv]:hover{filter:brightness(1.2)}
     .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
     .next-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px}
     .next-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
@@ -265,6 +266,8 @@
 </footer>
 
 <script>
+  let _data=null;
+  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
   let chartSeg, chartMonthly;
 
   function fmt(n){ return Number(n||0).toLocaleString(); }
@@ -294,6 +297,7 @@
   }
 
   function render(d){
+    _data=d;
     const s = d.summary;
     document.getElementById('total-members').textContent = fmt(s.total_members);
     document.getElementById('paying-members').textContent = fmt(s.paying_members);
@@ -331,6 +335,7 @@
 
     document.getElementById('c-champ-pct').textContent = champ.pct_revenue;
     document.getElementById('c-champ-pct2').textContent = champ.pct_revenue;
+    ['c-champ-pct','c-champ-pct2'].forEach(id=>{const el2=document.getElementById(id);el2.setAttribute('data-csv','');el2.title='↓ Click to download CLV segment breakdown';el2.onclick=()=>downloadCSV('clv_segment_breakdown.csv',(d.segments||[]).map(sg=>({segment:sg.name,count:sg.count,avg_spend_thb:sg.avg_spend,revenue_pct:sg.pct_revenue+'%'})))});
 
     // Segment donut
     const isDark = !document.body.classList.contains('light');

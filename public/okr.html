@@ -397,6 +397,9 @@
 
 <script>
   const fmt=n=>Number(n||0).toLocaleString();
+  let _data=null;
+  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
+  function _dlOKR(){downloadCSV('okr_scorecard.csv',(_data.objectives||[]).flatMap(obj=>obj.krs.map(kr=>({objective:obj.name,key_result:kr.name,current:kr.current,target:kr.target,unit:kr.unit,score_pct:krScore(kr.current,kr.target)+'%'}))))}
   let lang=localStorage.getItem('crm_lang')||'th';
   document.body.classList.toggle('lang-en',lang==='en');
   document.querySelector('[onclick="toggleLang()"]').innerHTML = lang === 'th' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> ภาษาไทย';
@@ -452,6 +455,7 @@
   }
 
   function render(d){
+    _data=d;
     // OKR grid
     const grid=document.getElementById('okr-grid');
     grid.innerHTML=(d.objectives||[]).map((o,i)=>renderObj(o,i)).join('');
@@ -466,7 +470,7 @@
       return `<div style="display:flex;align-items:center;gap:12px">
         <div style="font-size:11px;color:var(--muted);width:200px;flex-shrink:0"><span class="t-th">${obj.name_th}</span><span class="t-en">${obj.name}</span></div>
         <div style="flex:1;height:8px;background:var(--track);border-radius:4px;overflow:hidden"><div style="height:100%;width:${avg}%;background:${sc};border-radius:4px;transition:width .6s"></div></div>
-        <div style="font-size:13px;font-weight:800;color:${sc};width:44px;text-align:right">${avg}%</div>
+        <div style="font-size:13px;font-weight:800;color:${sc};width:44px;text-align:right;cursor:pointer;border-bottom:1px solid ${sc}" title="↓ Click to download OKR scorecard CSV" onclick="_dlOKR()">${avg}%</div>
       </div>`;
     }).join('');
 

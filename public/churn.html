@@ -87,6 +87,7 @@
     .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
     body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
     body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-highlight[data-csv]{cursor:pointer!important;border-bottom-style:solid!important}.concl-highlight[data-csv]:hover{filter:brightness(1.2)}
     .concl-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:10px;margin-top:10px}
     .badge-high{background:rgba(239,68,68,.15);color:#f87171}
     .badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
@@ -254,6 +255,11 @@
 </footer>
 
 <script>
+  let _data = null;
+  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
+  function _dlRisk(){downloadCSV('churn_risk_breakdown.csv',[{risk_level:'At Risk (90-180d)',count:_data.summary.risk_90_180},{risk_level:'Critical (181-365d)',count:_data.summary.risk_180_365},{risk_level:'Total At Risk',count:Number(_data.summary.risk_90_180)+Number(_data.summary.risk_180_365)},{risk_level:'Lost (365d+)',count:_data.summary.lost_365plus},{risk_level:'Grand Total',count:_data.summary.total}])}
+  function _dlHighVal(){downloadCSV('churn_high_value_at_risk.csv',_data.top_risk)}
+  function _dlShops(){downloadCSV('churn_shops_at_risk.csv',_data.by_shop)}
   const el = id => document.getElementById(id);
   const fmt = n => Number(n).toLocaleString();
   const pct = (n, t) => (Number(t) > 0 ? (Number(n) / Number(t) * 100).toFixed(1) : '0') + '%';
@@ -293,6 +299,7 @@
   }
 
   function render(d) {
+    _data = d;
     const s = d.summary;
     el('risk-90-180').textContent  = fmt(s.risk_90_180);
     el('risk-180-365').textContent = fmt(s.risk_180_365);
@@ -372,8 +379,8 @@
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
         <div class="concl-title"><span class="t-th">ขนาดของปัญหา</span><span class="t-en">Scale of the Problem</span></div>
         <div class="concl-body">
-          <span class="t-th">สมาชิก <span class="concl-highlight" data-tooltip="risk_90_180 + risk_180_365\nLast login 90–365 days ago (not yet lost)\nFilter: member_lastlogin vs 2026-04-01">${fmt(totalAtRisk)}</span> คน (${atRiskPct}%) กำลังจะหาย — ก่อนที่จะสาย ควรเริ่ม win-back campaign ทันที</span>
-          <span class="t-en"><span class="concl-highlight" data-tooltip="risk_90_180 + risk_180_365\nLast login 90–365 days ago (not yet lost)\nFilter: member_lastlogin vs 2026-04-01">${fmt(totalAtRisk)}</span> members (${atRiskPct}%) are going silent. Launch a win-back campaign before they're gone.</span>
+          <span class="t-th">สมาชิก <span class="concl-highlight" data-csv data-tooltip="risk_90_180 + risk_180_365\nLast login 90–365 days ago (not yet lost)\nFilter: member_lastlogin vs 2026-04-01\n↓ Click to download breakdown CSV" onclick="_dlRisk()">${fmt(totalAtRisk)}</span> คน (${atRiskPct}%) กำลังจะหาย — ก่อนที่จะสาย ควรเริ่ม win-back campaign ทันที</span>
+          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="risk_90_180 + risk_180_365\nLast login 90–365 days ago (not yet lost)\nFilter: member_lastlogin vs 2026-04-01\n↓ Click to download breakdown CSV" onclick="_dlRisk()">${fmt(totalAtRisk)}</span> members (${atRiskPct}%) are going silent. Launch a win-back campaign before they're gone.</span>
         </div>
         <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
       </div>
@@ -381,8 +388,8 @@
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.4 2.4 0 0 0 0 3.41l7.56 7.57a2.4 2.4 0 0 0 3.41 0l7.57-7.57a2.4 2.4 0 0 0 0-3.41l-7.57-7.56a2.4 2.4 0 0 0-3.41 0L2.7 10.3"/></svg></span>
         <div class="concl-title"><span class="t-th">กู้คืน High-Value ก่อน</span><span class="t-en">Win Back High-Value First</span></div>
         <div class="concl-body">
-          <span class="t-th">มีสมาชิกที่เคยซื้อ ≥2 ครั้งและกำลังเงียบ <span class="concl-highlight" data-tooltip="Inactive 90–365 days\nAND lifetime topup_count ≥ 2\nProven buyers — highest ROI to recover">${fmt(highVal)}</span> คน — กลุ่มนี้คุ้มค่าที่สุดที่จะลงทุนกู้คืน</span>
-          <span class="t-en"><span class="concl-highlight" data-tooltip="Inactive 90–365 days\nAND lifetime topup_count ≥ 2\nProven buyers — highest ROI to recover">${fmt(highVal)}</span> members with ≥2 purchases are going silent. These are your highest-ROI win-back targets.</span>
+          <span class="t-th">มีสมาชิกที่เคยซื้อ ≥2 ครั้งและกำลังเงียบ <span class="concl-highlight" data-csv data-tooltip="Inactive 90–365 days\nAND lifetime topup_count ≥ 2\nProven buyers — highest ROI to recover\n↓ Click to download member list" onclick="_dlHighVal()">${fmt(highVal)}</span> คน — กลุ่มนี้คุ้มค่าที่สุดที่จะลงทุนกู้คืน</span>
+          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Inactive 90–365 days\nAND lifetime topup_count ≥ 2\nProven buyers — highest ROI to recover\n↓ Click to download member list" onclick="_dlHighVal()">${fmt(highVal)}</span> members with ≥2 purchases are going silent. These are your highest-ROI win-back targets.</span>
         </div>
         <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
       </div>
@@ -390,8 +397,8 @@
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
         <div class="concl-title"><span class="t-th">ร้านที่ต้องเร่งแก้</span><span class="t-en">Shop Needing Attention</span></div>
         <div class="concl-body">
-          <span class="t-th"><span class="concl-highlight" data-tooltip="Shop ranked #1 by at_risk_count\nAt-risk = silent 90–365 days AND ≥ 2 tx\nSource: /api/churn by_shop[0]">${topShop}</span> มีสมาชิกเสี่ยงสูงสุด (${topShopCount} คน) — แจ้ง account manager ของร้านนี้ให้ดำเนินการ</span>
-          <span class="t-en"><span class="concl-highlight" data-tooltip="Shop ranked #1 by at_risk_count\nAt-risk = silent 90–365 days AND ≥ 2 tx\nSource: /api/churn by_shop[0]">${topShop}</span> has the most at-risk members (${topShopCount}). Flag the account manager to act now.</span>
+          <span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Shop ranked #1 by at_risk_count\nAt-risk = silent 90–365 days AND ≥ 2 tx\nSource: /api/churn by_shop[0]\n↓ Click to download all shops ranking" onclick="_dlShops()">${topShop}</span> มีสมาชิกเสี่ยงสูงสุด (${topShopCount} คน) — แจ้ง account manager ของร้านนี้ให้ดำเนินการ</span>
+          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Shop ranked #1 by at_risk_count\nAt-risk = silent 90–365 days AND ≥ 2 tx\nSource: /api/churn by_shop[0]\n↓ Click to download all shops ranking" onclick="_dlShops()">${topShop}</span> has the most at-risk members (${topShopCount}). Flag the account manager to act now.</span>
         </div>
         <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
       </div>

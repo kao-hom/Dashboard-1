@@ -73,6 +73,7 @@
     .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
     body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
     body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-highlight[data-csv]{cursor:pointer!important;border-bottom-style:solid!important}.concl-highlight[data-csv]:hover{filter:brightness(1.2)}
     .next-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
     .next-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px}
     .next-label{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
@@ -350,6 +351,9 @@
 </footer>
 
 <script>
+  let _data=null;
+  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
+  function _dlNPS(){downloadCSV('nps_segment_breakdown.csv',[{nps_category:'Promoter',count:_data.summary.promoters,pct:_data.summary.promoter_pct+'%',criteria:'Active <=90d AND tx_count >= 3'},{nps_category:'Passive',count:_data.summary.passives,pct:_data.summary.passive_pct+'%',criteria:'Active <=90d AND tx_count >= 1'},{nps_category:'Detractor',count:_data.summary.detractors,pct:_data.summary.detractor_pct+'%',criteria:'Inactive > 365d or no login'},{nps_category:'NPS Score',count:_data.summary.proxy_nps,pct:'',criteria:'Promoter% minus Detractor%'}])}
   let chartTrend, chartGroups;
   function fmt(n){return Number(n||0).toLocaleString();}
   function toggleLang(){document.body.classList.toggle('lang-en');localStorage.setItem('crm_lang',document.body.classList.contains('lang-en')?'en':'th');}
@@ -369,6 +373,7 @@
   }
 
   function render(d){
+    _data=d;
     const s=d.summary;
     document.getElementById('last-updated').textContent=new Date(d.updated_at).toLocaleString('th-TH');
 
@@ -397,14 +402,14 @@
     document.getElementById('p-detractors').textContent=s.detractor_pct+'% of total';
 
     document.getElementById('concl-promoters').innerHTML=
-      `<span class="t-th">คุณมี <span class="concl-highlight" data-tooltip="last_login ≤ 90 days from 2026-04-01\nAND topup_count ≥ 3 (repeat buyer)\nActive + loyal behaviour = Promoter proxy">${fmt(s.promoters)}</span> Promoters — กลุ่มนี้คือ word-of-mouth engine ที่ดีที่สุด ลงทุน referral program และ exclusive rewards เพื่อรักษาพวกเขาไว้</span>
-       <span class="t-en">You have <span class="concl-highlight" data-tooltip="last_login ≤ 90 days from 2026-04-01\nAND topup_count ≥ 3 (repeat buyer)\nActive + loyal behaviour = Promoter proxy">${fmt(s.promoters)}</span> Promoters — this is your best word-of-mouth engine. Invest in referral programs and exclusive rewards to keep them loyal.</span>`;
+      `<span class="t-th">คุณมี <span class="concl-highlight" data-csv data-tooltip="last_login ≤ 90 days from 2026-04-01\nAND topup_count ≥ 3 (repeat buyer)\nActive + loyal behaviour = Promoter proxy\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.promoters)}</span> Promoters — กลุ่มนี้คือ word-of-mouth engine ที่ดีที่สุด ลงทุน referral program และ exclusive rewards เพื่อรักษาพวกเขาไว้</span>
+       <span class="t-en">You have <span class="concl-highlight" data-csv data-tooltip="last_login ≤ 90 days from 2026-04-01\nAND topup_count ≥ 3 (repeat buyer)\nActive + loyal behaviour = Promoter proxy\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.promoters)}</span> Promoters — this is your best word-of-mouth engine. Invest in referral programs and exclusive rewards to keep them loyal.</span>`;
     document.getElementById('concl-passives').innerHTML=
-      `<span class="t-th"><span class="concl-highlight" data-tooltip="last_login ≤ 90 days\nAND (topup ≥ 1 OR promo_used ≥ 2)\nEngaged but not yet loyal enough for Promoter">${fmt(s.passives)}</span> Passives อยู่ตรงกลาง — เพิ่มความถี่ด้วย personalized offers ทุกเดือน การซื้อซ้ำ 3-5 ครั้งจะเปลี่ยนให้เป็น Promoter ได้</span>
-       <span class="t-en"><span class="concl-highlight" data-tooltip="last_login ≤ 90 days\nAND (topup ≥ 1 OR promo_used ≥ 2)\nEngaged but not yet loyal enough for Promoter">${fmt(s.passives)}</span> Passives are on the fence — increase frequency with monthly personalized offers. 3-5 repeat purchases transforms them into Promoters.</span>`;
+      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="last_login ≤ 90 days\nAND (topup ≥ 1 OR promo_used ≥ 2)\nEngaged but not yet loyal enough for Promoter\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.passives)}</span> Passives อยู่ตรงกลาง — เพิ่มความถี่ด้วย personalized offers ทุกเดือน การซื้อซ้ำ 3-5 ครั้งจะเปลี่ยนให้เป็น Promoter ได้</span>
+       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="last_login ≤ 90 days\nAND (topup ≥ 1 OR promo_used ≥ 2)\nEngaged but not yet loyal enough for Promoter\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.passives)}</span> Passives are on the fence — increase frequency with monthly personalized offers. 3-5 repeat purchases transforms them into Promoters.</span>`;
     document.getElementById('concl-detractors').innerHTML=
-      `<span class="t-th"><span class="concl-highlight" data-tooltip="last_login > 365 days or NULL\nNo recent activity = Detractor proxy\nInactive over 1 year from 2026-04-01">${fmt(s.detractors)}</span> Detractors inactive >1 ปี — ส่ง win-back campaign ที่มี high-value offer ทันที ทุกคนที่กลับมาซื้อคือ Revenue ที่กู้คืนได้โดยไม่ต้องหาลูกค้าใหม่</span>
-       <span class="t-en"><span class="concl-highlight" data-tooltip="last_login > 365 days or NULL\nNo recent activity = Detractor proxy\nInactive over 1 year from 2026-04-01">${fmt(s.detractors)}</span> Detractors inactive >1 year — send a high-value win-back campaign now. Every returning member is revenue recovered without acquiring a new customer.</span>`;
+      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="last_login > 365 days or NULL\nNo recent activity = Detractor proxy\nInactive over 1 year from 2026-04-01\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.detractors)}</span> Detractors inactive >1 ปี — ส่ง win-back campaign ที่มี high-value offer ทันที ทุกคนที่กลับมาซื้อคือ Revenue ที่กู้คืนได้โดยไม่ต้องหาลูกค้าใหม่</span>
+       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="last_login > 365 days or NULL\nNo recent activity = Detractor proxy\nInactive over 1 year from 2026-04-01\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.detractors)}</span> Detractors inactive >1 year — send a high-value win-back campaign now. Every returning member is revenue recovered without acquiring a new customer.</span>`;
 
     // Trend chart
     const months=(d.monthly_new||[]).map(r=>r.month);

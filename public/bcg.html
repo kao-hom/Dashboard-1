@@ -96,6 +96,7 @@
     .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
     body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
     body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-highlight[data-csv]{cursor:pointer!important;border-bottom-style:solid!important}.concl-highlight[data-csv]:hover{filter:brightness(1.2)}
     .concl-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:10px;margin-top:10px}
     .badge-high{background:rgba(239,68,68,.15);color:#f87171}
     .badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
@@ -867,6 +868,9 @@
 <script>
   const el=id=>document.getElementById(id);
   const fmt=n=>Number(n).toLocaleString();
+  let _data=null;
+  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
+  function _dlBCG(q){downloadCSV('bcg_'+q+'_shops.csv',(_data.shops||[]).filter(s=>s.quadrant===q).map(s=>({shop_id:s.shop_id,shop_name:s.shop_name,total_members:s.total_members,new_12m:s.new_12m,prev_12m:s.prev_12m,growth_rate_pct:s.growth_rate,relative_share:s.rel_share,quadrant:s.quadrant})))}
   let lang=localStorage.getItem('crm_lang')||'th',dark=localStorage.getItem('crm_theme')!=='light';
   document.body.classList.toggle('lang-en',lang==='en');
   document.querySelector('[onclick="toggleLang()"]').innerHTML = lang === 'th' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> English' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> ภาษาไทย';
@@ -901,6 +905,7 @@
   });
 
   function populate(d){
+    _data=d;
     const shops=d.shops;
     // Quadrant counts
     const qc=d.quadrant_counts;
@@ -945,25 +950,25 @@
     el('conclusion').innerHTML=`
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
-        <div class="concl-title"><span class="t-th">ดาวรุ่ง: <span class="concl-highlight" data-tooltip="rel_share ≥ 1.0 (members above shop avg)\nAND growth_rate ≥ 0% (member count grew)\nThreshold: avg members across all 947 shops">${starN}</span> ร้าน → ลงทุนเพิ่มทันที</span><span class="t-en">Stars: <span class="concl-highlight" data-tooltip="rel_share ≥ 1.0 (members above shop avg)\nAND growth_rate ≥ 0% (member count grew)\nThreshold: avg members across all 947 shops">${starN}</span> Shops → Invest Now</span></div>
+        <div class="concl-title"><span class="t-th">ดาวรุ่ง: <span class="concl-highlight" data-csv data-tooltip="rel_share ≥ 1.0 (members above shop avg)\nAND growth_rate ≥ 0% (member count grew)\nThreshold: avg members across all 947 shops\n↓ Click to download Star shops" onclick="_dlBCG('star')">${starN}</span> ร้าน → ลงทุนเพิ่มทันที</span><span class="t-en">Stars: <span class="concl-highlight" data-csv data-tooltip="rel_share ≥ 1.0 (members above shop avg)\nAND growth_rate ≥ 0% (member count grew)\nThreshold: avg members across all 947 shops\n↓ Click to download Star shops" onclick="_dlBCG('star')">${starN}</span> Shops → Invest Now</span></div>
         <div class="concl-body"><span class="t-th">ร้าน ดาวรุ่ง โตเร็วและมีฐานสมาชิกดี AM ควร visit ทุกร้านภายใน 30 วัน ถามว่าต้องการ support อะไรเพิ่มเพื่อ scale</span><span class="t-en">Star shops grow fast with strong member bases. Account managers should visit every Star within 30 days — ask what support they need to scale.</span></div>
         <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-        <div class="concl-title"><span class="t-th">Cash Cow: <span class="concl-highlight" data-tooltip="rel_share ≥ 1.0 (above avg shop size)\nBUT growth_rate < 0% (member count declining)\nLarge but shrinking — protect retention">${cashN}</span> ร้าน → ปกป้อง Retention</span><span class="t-en">Cash Cows: <span class="concl-highlight" data-tooltip="rel_share ≥ 1.0 (above avg shop size)\nBUT growth_rate < 0% (member count declining)\nLarge but shrinking — protect retention">${cashN}</span> Shops → Protect Retention</span></div>
+        <div class="concl-title"><span class="t-th">Cash Cow: <span class="concl-highlight" data-csv data-tooltip="rel_share ≥ 1.0 (above avg shop size)\nBUT growth_rate < 0% (member count declining)\nLarge but shrinking — protect retention\n↓ Click to download Cash Cow shops" onclick="_dlBCG('cash_cow')">${cashN}</span> ร้าน → ปกป้อง Retention</span><span class="t-en">Cash Cows: <span class="concl-highlight" data-csv data-tooltip="rel_share ≥ 1.0 (above avg shop size)\nBUT growth_rate < 0% (member count declining)\nLarge but shrinking — protect retention\n↓ Click to download Cash Cow shops" onclick="_dlBCG('cash_cow')">${cashN}</span> Shops → Protect Retention</span></div>
         <div class="concl-body"><span class="t-th">Cash Cow คือ revenue backbone ไม่จำเป็นต้องโตแต่ต้อง retain ไว้ สูญ Cash Cow หนึ่งร้านหมายถึง member หายไปจำนวนมากทันที</span><span class="t-en">Cash Cows are the revenue backbone. They don't need to grow — they need to stay. Losing one Cash Cow means an immediate large member loss.</span></div>
         <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-        <div class="concl-title"><span class="t-th">Question Mark: <span class="concl-highlight" data-tooltip="growth_rate ≥ 0% (member count growing)\nBUT rel_share < 1.0 (smaller than avg shop)\nSmall shops with momentum — future Stars">${questN}</span> ร้าน → 90-Day Intensive</span><span class="t-en">Question Marks: <span class="concl-highlight" data-tooltip="growth_rate ≥ 0% (member count growing)\nBUT rel_share < 1.0 (smaller than avg shop)\nSmall shops with momentum — future Stars">${questN}</span> Shops → 90-Day Intensive</span></div>
+        <div class="concl-title"><span class="t-th">Question Mark: <span class="concl-highlight" data-csv data-tooltip="growth_rate ≥ 0% (member count growing)\nBUT rel_share < 1.0 (smaller than avg shop)\nSmall shops with momentum — future Stars\n↓ Click to download Question Mark shops" onclick="_dlBCG('question')">${questN}</span> ร้าน → 90-Day Intensive</span><span class="t-en">Question Marks: <span class="concl-highlight" data-csv data-tooltip="growth_rate ≥ 0% (member count growing)\nBUT rel_share < 1.0 (smaller than avg shop)\nSmall shops with momentum — future Stars\n↓ Click to download Question Mark shops" onclick="_dlBCG('question')">${questN}</span> Shops → 90-Day Intensive</span></div>
         <div class="concl-body"><span class="t-th">โตเร็วแต่ยังเล็ก คือ ดาวรุ่ง ในอนาคต ใส่ intensive support 90 วัน: dedicated AM และ special promotions เพื่อผลักให้ข้ามเส้นไปยัง ดาวรุ่ง</span><span class="t-en">Growing fast but still small — tomorrow's Stars. Run a 90-day intensive: dedicated AM and special promotions to push them into the Star quadrant.</span></div>
         <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
-        <div class="concl-title"><span class="t-th">Dog: <span class="concl-highlight" data-tooltip="rel_share < 1.0 (below avg shop size)\nAND growth_rate < 0% (member count declining)\nSmall AND shrinking — lowest priority">${dogN}</span> ร้าน → ทบทวนกลยุทธ์</span><span class="t-en">Dogs: <span class="concl-highlight" data-tooltip="rel_share < 1.0 (below avg shop size)\nAND growth_rate < 0% (member count declining)\nSmall AND shrinking — lowest priority">${dogN}</span> Shops → Strategy Review</span></div>
+        <div class="concl-title"><span class="t-th">Dog: <span class="concl-highlight" data-csv data-tooltip="rel_share < 1.0 (below avg shop size)\nAND growth_rate < 0% (member count declining)\nSmall AND shrinking — lowest priority\n↓ Click to download Dog shops" onclick="_dlBCG('dog')">${dogN}</span> ร้าน → ทบทวนกลยุทธ์</span><span class="t-en">Dogs: <span class="concl-highlight" data-csv data-tooltip="rel_share < 1.0 (below avg shop size)\nAND growth_rate < 0% (member count declining)\nSmall AND shrinking — lowest priority\n↓ Click to download Dog shops" onclick="_dlBCG('dog')">${dogN}</span> Shops → Strategy Review</span></div>
         <div class="concl-body"><span class="t-th">ไม่โตและ member น้อย action plan ชัด: re-activate ด้วย special program ภายใน 60 วัน หรือ redirect resource ไปที่ ดาวรุ่ง/Question Mark</span><span class="t-en">Not growing, few members. Clear action: re-activate with a special program within 60 days, or redirect AM resources to Stars and Question Marks.</span></div>
         <span class="concl-badge badge-low"><span class="t-th">ทบทวน</span><span class="t-en">Review</span></span>
       </div>

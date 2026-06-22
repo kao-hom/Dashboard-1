@@ -65,6 +65,7 @@
     .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
     body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
     body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
+    .concl-highlight[data-csv]{cursor:pointer!important;border-bottom-style:solid!important}.concl-highlight[data-csv]:hover{filter:brightness(1.2)}
     .concl-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:10px;margin-top:10px}
     .badge-high{background:rgba(239,68,68,.15);color:#f87171}
     .badge-med{background:rgba(245,158,11,.15);color:#f59e0b}
@@ -424,6 +425,9 @@
 </footer>
 
 <script>
+  let _data=null;
+  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
+  function _dlRFM(){const s=_data.segments;downloadCSV('rfm_segment_breakdown.csv',[{segment:'Champions',count:s.champions},{segment:'Loyal',count:s.loyal},{segment:'Potential Loyalist',count:s.potential},{segment:'New Member',count:s.new_members},{segment:'Needs Attention',count:s.needs_attention},{segment:'At Risk',count:s.at_risk},{segment:'Cannot Lose',count:s.cant_lose},{segment:'Hibernating',count:s.hibernating}])}
   const el = id => document.getElementById(id);
   const fmt = n => Number(n).toLocaleString();
   const pct = (n,d) => (n/d*100).toFixed(1)+'%';
@@ -468,6 +472,7 @@
   });
 
   function populate(d){
+    _data=d;
     const s=d.segments, total=Number(s.total);
     const seg=(id,key)=>{
       const n=Number(s[key]);
@@ -500,19 +505,19 @@
     el('conclusion').innerHTML=`
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
-        <div class="concl-title"><span class="t-th">แชมเปี้ยน: <span class="concl-highlight" data-tooltip="RFM: Recency score ≥ 4 AND Frequency score ≥ 4\nR-score: 5 = active ≤ 30d, 4 = ≤ 90d\nF-score: 5 = ≥ 5 tx, 4 = 3–4 tx">${fmt(champN)}</span> คน → ปกป้องกลุ่มนี้ก่อน</span><span class="t-en">Champions: <span class="concl-highlight" data-tooltip="RFM: Recency score ≥ 4 AND Frequency score ≥ 4\nR-score: 5 = active ≤ 30d, 4 = ≤ 90d\nF-score: 5 = ≥ 5 tx, 4 = 3–4 tx">${fmt(champN)}</span> → Protect This Group First</span></div>
+        <div class="concl-title"><span class="t-th">แชมเปี้ยน: <span class="concl-highlight" data-csv data-tooltip="RFM: Recency score ≥ 4 AND Frequency score ≥ 4\nR-score: 5 = active ≤ 30d, 4 = ≤ 90d\nF-score: 5 = ≥ 5 tx, 4 = 3–4 tx\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> คน → ปกป้องกลุ่มนี้ก่อน</span><span class="t-en">Champions: <span class="concl-highlight" data-csv data-tooltip="RFM: Recency score ≥ 4 AND Frequency score ≥ 4\nR-score: 5 = active ≤ 30d, 4 = ≤ 90d\nF-score: 5 = ≥ 5 tx, 4 = 3–4 tx\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> → Protect This Group First</span></div>
         <div class="concl-body"><span class="t-th">กลุ่ม แชมเปี้ยน ซื้อบ่อยและล่าสุดที่สุด ถ้า churn ROI หายทันที ส่ง VIP exclusive offer ก่อนที่พวกเขาจะกลายเป็น At-Risk</span><span class="t-en">Champions buy most recently and most often. If they churn, ROI drops fast. Send a VIP exclusive offer before they drift to At-Risk.</span></div>
         <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-        <div class="concl-title"><span class="t-th">กลุ่มเสี่ยง + ห้ามเสีย: <span class="concl-highlight" data-tooltip="at_risk (r ≤ 2, f ≥ 3): high-freq going silent\n+ cant_lose (r = 1, f ≥ 4): most loyal, now gone\nat_risk + cant_lose combined">${fmt(urgentN)}</span> คน → Win-back ด่วน</span><span class="t-en">At-Risk + Can't Lose: <span class="concl-highlight" data-tooltip="at_risk (r ≤ 2, f ≥ 3): high-freq going silent\n+ cant_lose (r = 1, f ≥ 4): most loyal, now gone\nat_risk + cant_lose combined">${fmt(urgentN)}</span> → Win-Back Now</span></div>
+        <div class="concl-title"><span class="t-th">กลุ่มเสี่ยง + ห้ามเสีย: <span class="concl-highlight" data-csv data-tooltip="at_risk (r ≤ 2, f ≥ 3): high-freq going silent\n+ cant_lose (r = 1, f ≥ 4): most loyal, now gone\nat_risk + cant_lose combined\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> คน → Win-back ด่วน</span><span class="t-en">At-Risk + Can't Lose: <span class="concl-highlight" data-csv data-tooltip="at_risk (r ≤ 2, f ≥ 3): high-freq going silent\n+ cant_lose (r = 1, f ≥ 4): most loyal, now gone\nat_risk + cant_lose combined\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> → Win-Back Now</span></div>
         <div class="concl-body"><span class="t-th">กลุ่มนี้เคยเป็นลูกค้าประจำมาก่อน การกระตุ้นกลับถูกกว่าหาสมาชิกใหม่ 5-10 เท่า ออก win-back offer (bonus coins, cashback) ภายใน 7 วัน</span><span class="t-en">These were once loyal. Re-engaging costs 5-10x less than new acquisition. Launch a win-back offer (bonus coins, cashback) within 7 days.</span></div>
         <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
-        <div class="concl-title"><span class="t-th">สมาชิกพักยาว: <span class="concl-highlight" data-tooltip="RFM: Recency score ≤ 2 AND Frequency score ≤ 2\nLow recency: last login > 180 days\nLow frequency: ≤ 2 lifetime transactions">${fmt(hibernatingN)}</span> คน → Re-engagement Pool</span><span class="t-en">Hibernating: <span class="concl-highlight" data-tooltip="RFM: Recency score ≤ 2 AND Frequency score ≤ 2\nLow recency: last login > 180 days\nLow frequency: ≤ 2 lifetime transactions">${fmt(hibernatingN)}</span> → Re-engagement Pool</span></div>
+        <div class="concl-title"><span class="t-th">สมาชิกพักยาว: <span class="concl-highlight" data-csv data-tooltip="RFM: Recency score ≤ 2 AND Frequency score ≤ 2\nLow recency: last login > 180 days\nLow frequency: ≤ 2 lifetime transactions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> คน → Re-engagement Pool</span><span class="t-en">Hibernating: <span class="concl-highlight" data-csv data-tooltip="RFM: Recency score ≤ 2 AND Frequency score ≤ 2\nLow recency: last login > 180 days\nLow frequency: ≤ 2 lifetime transactions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> → Re-engagement Pool</span></div>
         <div class="concl-body"><span class="t-th">ยังไม่หายไปจากระบบ — ลอง low-cost LINE broadcast หรือ push notification แม้ convert แค่ 5% ก็ยังคุ้มค่า</span><span class="t-en">Not gone yet — try a low-cost LINE blast or push notification. Even 5% conversion on this pool is high ROI.</span></div>
         <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
       </div>
