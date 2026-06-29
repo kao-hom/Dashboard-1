@@ -1477,6 +1477,7 @@ app.get('/api/reference', async (req, res) => {
         COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', s.shop_id)) AS shop_name,
         s.shop_datestart,
         s.shop_contactlink,
+        s.shop_type,
         COUNT(m.member_id)                                                                                AS total_members,
         SUM(CASE WHEN m.member_dateregister >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) THEN 1 ELSE 0 END) AS new_12m,
         SUM(CASE WHEN m.member_dateregister >= DATE_SUB(CURDATE(), INTERVAL 24 MONTH)
@@ -1506,11 +1507,11 @@ app.get('/api/reference', async (req, res) => {
         shop_name:    r.shop_name,
         date_joined:  r.shop_datestart ? r.shop_datestart.toISOString().slice(0, 10) : null,
         contact:      r.shop_contactlink || null,
+        shop_type:    r.shop_type === '1002' ? 'premium' : 'standard',
         total_members: total,
         new_12m:      newN,
         prev_12m:     prevN,
         growth_pct:   growth,
-        quadrant,
         last_activity: r.last_activity ? r.last_activity.toISOString().slice(0, 10) : null,
       };
     });
