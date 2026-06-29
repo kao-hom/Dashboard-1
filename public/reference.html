@@ -58,9 +58,17 @@
     .growth-pos{color:#34d399;font-weight:700}
     .growth-neg{color:#f87171;font-weight:700}
     .growth-neu{color:var(--muted)}
-    .type-tag{display:inline-block;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:700;letter-spacing:.3px}
-    .type-premium{background:rgba(250,204,21,.15);color:#facc15}
-    .type-standard{background:rgba(148,163,184,.12);color:#94a3b8}
+    .cat-tag{display:inline-block;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:600}
+    .cat-Restaurant{background:rgba(251,146,60,.15);color:#fb923c}
+    .cat-Clothing{background:rgba(232,121,249,.15);color:#e879f9}
+    .cat-Beauty{background:rgba(244,114,182,.15);color:#f472b6}
+    .cat-Café{background:rgba(251,191,36,.15);color:#fbbf24}
+    .cat-Health{background:rgba(52,211,153,.15);color:#34d399}
+    .cat-Electronics{background:rgba(56,189,248,.15);color:#38bdf8}
+    .cat-Grocery{background:rgba(163,230,53,.15);color:#a3e635}
+    .cat-Bakery{background:rgba(245,158,11,.15);color:#f59e0b}
+    .cat-Spa{background:rgba(167,139,250,.15);color:#a78bfa}
+    .cat-Sport{background:rgba(34,211,238,.15);color:#22d3ee}
     .no-data{text-align:center;padding:60px 20px;color:var(--muted);font-size:14px}
     @media(max-width:900px){main{padding:20px}.stat-row{grid-template-columns:1fr 1fr}}
     @media(max-width:600px){.stat-row{grid-template-columns:1fr}.controls{flex-direction:column}}
@@ -177,9 +185,9 @@ body.light table,body.light thead th,body.light tbody tr{border-color:rgba(130,8
       <div class="sc-sub">Joined last 12 months</div>
     </div>
     <div class="stat-card">
-      <div class="sc-val" id="stat-premium">—</div>
-      <div class="sc-lbl">Premium</div>
-      <div class="sc-sub">Premium plan shops</div>
+      <div class="sc-val" id="stat-top-cat">—</div>
+      <div class="sc-lbl" id="stat-top-cat-lbl">Top Category</div>
+      <div class="sc-sub">Most shops</div>
     </div>
   </div>
 
@@ -187,10 +195,8 @@ body.light table,body.light thead th,body.light tbody tr{border-color:rgba(130,8
 
   <div class="controls mb-24">
     <input class="search-box" id="search" type="text" placeholder="Search shop name or ID…" oninput="applyFilters()">
-    <div class="filter-btns">
-      <button class="fbtn active" data-type="" onclick="setType(this)">All</button>
-      <button class="fbtn" data-type="premium"  onclick="setType(this)">Premium</button>
-      <button class="fbtn" data-type="standard" onclick="setType(this)">Standard</button>
+    <div class="filter-btns" id="cat-filters">
+      <button class="fbtn active" data-cat="">All</button>
     </div>
     <span class="count-label" id="count-label"></span>
   </div>
@@ -200,7 +206,7 @@ body.light table,body.light thead th,body.light tbody tr{border-color:rgba(130,8
       <thead>
         <tr>
           <th onclick="sortBy('shop_name')">Shop <span class="sort-icon">↕</span></th>
-          <th onclick="sortBy('shop_type')">Type <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('category')">Category <span class="sort-icon">↕</span></th>
           <th class="num" onclick="sortBy('total_members')">Members <span class="sort-icon">↕</span></th>
           <th class="num" onclick="sortBy('new_12m')">New (12m) <span class="sort-icon">↕</span></th>
           <th class="num" onclick="sortBy('growth_pct')">Growth % <span class="sort-icon">↕</span></th>
@@ -231,30 +237,47 @@ body.light table,body.light thead th,body.light tbody tr{border-color:rgba(130,8
   }
   if(localStorage.getItem('crm_lang')==='en') document.body.classList.add('lang-en');
 
-  let allShops = [], activeType = '', sortKey = 'total_members', sortDir = -1;
+  let allShops = [], activeCat = '', sortKey = 'total_members', sortDir = -1;
 
   function fmt(n){ return Number(n).toLocaleString(); }
   function fmtDate(d){ return d ? d.slice(0,7) : '—'; }
   function fmtGrowth(g){
-    if(g === 0 || g === null || g === undefined) return '<span style="color:var(--muted)">0%</span>';
-    const cls = g > 0 ? 'growth-pos' : 'growth-neg';
-    return `<span class="${cls}">${g > 0 ? '+' : ''}${g}%</span>`;
+    if(!g) return '<span style="color:var(--muted)">0%</span>';
+    return `<span class="${g>0?'growth-pos':'growth-neg'}">${g>0?'+':''}${g}%</span>`;
+  }
+
+  function buildFilters(shops){
+    const cats = [...new Set(shops.map(s => s.category))].sort();
+    const wrap = document.getElementById('cat-filters');
+    wrap.innerHTML = '<button class="fbtn active" data-cat="">All</button>' +
+      cats.map(c => `<button class="fbtn" data-cat="${c}">${c}</button>`).join('');
+    wrap.querySelectorAll('.fbtn').forEach(btn =>
+      btn.addEventListener('click', () => {
+        wrap.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        applyFilters();
+      })
+    );
   }
 
   function updateStats(rows){
     const total = rows.reduce((s,r) => s + r.total_members, 0);
     const newM  = rows.reduce((s,r) => s + r.new_12m, 0);
-    const prem  = rows.filter(r => r.shop_type === 'premium').length;
+    const catCount = {};
+    rows.forEach(r => catCount[r.category] = (catCount[r.category]||0) + 1);
+    const topCat = Object.entries(catCount).sort((a,b)=>b[1]-a[1])[0];
     document.getElementById('stat-shops').textContent   = fmt(rows.length);
     document.getElementById('stat-members').textContent = total >= 1e6 ? (total/1e6).toFixed(2)+'M' : fmt(total);
     document.getElementById('stat-new').textContent     = fmt(newM);
-    document.getElementById('stat-premium').textContent = fmt(prem);
+    document.getElementById('stat-top-cat').textContent = topCat ? topCat[0] : '—';
+    document.getElementById('stat-top-cat-lbl').textContent = topCat ? `${topCat[0]} (${topCat[1]})` : 'Top Category';
   }
 
   function applyFilters(){
     const q = document.getElementById('search').value.toLowerCase().trim();
     let rows = allShops.filter(s =>
-      (!activeType || s.shop_type === activeType) &&
+      (!activeCat || s.category === activeCat) &&
       (!q || s.shop_name.toLowerCase().includes(q) || String(s.shop_id).includes(q))
     );
     rows.sort((a,b) => {
@@ -266,16 +289,9 @@ body.light table,body.light thead th,body.light tbody tr{border-color:rgba(130,8
     renderTable(rows);
   }
 
-  function setType(btn){
-    document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activeType = btn.dataset.type;
-    applyFilters();
-  }
-
   function sortBy(key){
     if(sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = -1; }
-    const keys = ['shop_name','shop_type','total_members','new_12m','growth_pct','date_joined','last_activity'];
+    const keys = ['shop_name','category','total_members','new_12m','growth_pct','date_joined','last_activity'];
     document.querySelectorAll('thead th').forEach((th, i) => {
       th.classList.toggle('sorted', keys[i] === key);
       const ic = th.querySelector('.sort-icon');
@@ -295,7 +311,7 @@ body.light table,body.light thead th,body.light tbody tr{border-color:rgba(130,8
           <div class="shop-name">${s.shop_name}</div>
           <div class="shop-id">#${s.shop_id}</div>
         </td>
-        <td><span class="type-tag type-${s.shop_type}">${s.shop_type === 'premium' ? 'Premium' : 'Standard'}</span></td>
+        <td><span class="cat-tag cat-${s.category}">${s.category}</span></td>
         <td class="num">${fmt(s.total_members)}</td>
         <td class="num">${fmt(s.new_12m)}</td>
         <td class="num">${fmtGrowth(s.growth_pct)}</td>
@@ -318,6 +334,7 @@ body.light table,body.light thead th,body.light tbody tr{border-color:rgba(130,8
       document.getElementById('page-sub').textContent =
         `${fmt(d.total_shops)} active shops${agent ? ` · Agent ${agent}` : ''} · crm_lab`;
       if(d.updated_at) document.getElementById('footer-updated').textContent = 'Updated: ' + d.updated_at.slice(0,16).replace('T',' ');
+      buildFilters(allShops);
       applyFilters();
     } catch(e){
       document.getElementById('tbl-body').innerHTML = '<tr><td colspan="7" class="no-data">Failed to load — check API</td></tr>';

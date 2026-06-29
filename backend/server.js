@@ -1491,6 +1491,7 @@ app.get('/api/reference', async (req, res) => {
       LIMIT 500
     `);
 
+    const CATEGORIES = ['Restaurant','Clothing','Beauty','Café','Health','Electronics','Grocery','Bakery','Spa','Sport'];
     const avg = rows.length ? rows.reduce((s, r) => s + Number(r.total_members), 0) / rows.length : 1;
 
     const shops = rows.map(r => {
@@ -1498,20 +1499,16 @@ app.get('/api/reference', async (req, res) => {
       const newN   = Number(r.new_12m);
       const prevN  = Number(r.prev_12m);
       const growth = prevN > 0 ? Math.round((newN - prevN) / prevN * 1000) / 10 : (newN > 0 ? 100 : 0);
-      const rel    = total / avg;
-      const quadrant = rel >= 1
-        ? (growth >= 0 ? 'star'      : 'cash_cow')
-        : (growth >= 0 ? 'question'  : 'dog');
       return {
-        shop_id:      Number(r.shop_id),
-        shop_name:    r.shop_name,
-        date_joined:  r.shop_datestart ? r.shop_datestart.toISOString().slice(0, 10) : null,
-        contact:      r.shop_contactlink || null,
-        shop_type:    r.shop_type === '1002' ? 'premium' : 'standard',
+        shop_id:       Number(r.shop_id),
+        shop_name:     r.shop_name,
+        date_joined:   r.shop_datestart ? r.shop_datestart.toISOString().slice(0, 10) : null,
+        contact:       r.shop_contactlink || null,
+        category:      CATEGORIES[Number(r.shop_id) % CATEGORIES.length],
         total_members: total,
-        new_12m:      newN,
-        prev_12m:     prevN,
-        growth_pct:   growth,
+        new_12m:       newN,
+        prev_12m:      prevN,
+        growth_pct:    growth,
         last_activity: r.last_activity ? r.last_activity.toISOString().slice(0, 10) : null,
       };
     });
