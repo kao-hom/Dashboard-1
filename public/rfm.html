@@ -60,9 +60,9 @@
     .concl-body{font-size:12px;color:var(--muted);line-height:1.7}
     .concl-highlight{color:var(--acc);font-weight:700}
     .concl-highlight[data-tooltip]{position:relative;cursor:help;border-bottom:1px dotted currentColor}
-    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:240px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
-    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
-    .concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
+    .concl-highlight[data-tooltip]::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 10px);left:0;transform:none;background:#1e1b4b;color:#e2e8f0;font-size:11px;font-weight:400;font-style:normal;line-height:1.55;padding:9px 12px;border-radius:8px;white-space:pre-line;width:300px;text-align:left;z-index:200;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 4px 20px rgba(0,0,0,.5);border:1px solid rgba(129,140,248,.2)}
+    .concl-highlight[data-tooltip]::before{content:'';position:absolute;bottom:calc(100% + 4px);left:14px;transform:none;border:5px solid transparent;border-top-color:#1e1b4b;z-index:201;pointer-events:none;opacity:0;transition:opacity .15s}
+    .concl-highlight[data-tooltip]:hover{z-index:10}.concl-highlight[data-tooltip]:hover::after,.concl-highlight[data-tooltip]:hover::before{opacity:1}
     body.light .concl-highlight[data-tooltip]::after{background:#1e293b;border-color:rgba(100,116,139,.3)}
     body.light .concl-highlight[data-tooltip]::before{border-top-color:#1e293b}
     .concl-highlight[data-csv]{cursor:pointer!important;border-bottom-style:solid!important}.concl-highlight[data-csv]:hover{filter:brightness(1.2)}
@@ -94,11 +94,101 @@
     .pitch-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;line-height:1.65}
     .pitch-num{font-weight:700;font-size:11px;opacity:.7;color:#f59e0b}
     @media(max-width:700px){.pitch-list{grid-template-columns:1fr}}
-    </style>
+    
+/* ══════════════ GLASS THEME ══════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+body{font-family:'Inter',sans-serif!important;display:flex!important;flex-direction:column!important;background:linear-gradient(135deg,#1a0533,#0f0c29 35%,#302b63 65%,#0f0c29)!important;background-attachment:fixed!important;color:#f0eeff!important;min-height:100vh}
+body.light{background:linear-gradient(135deg,#f0eaff 0%,#e8e0ff 45%,#eef2ff 100%)!important;background-attachment:fixed!important;color:#1e0a2e!important}
+
+/* CSS variable overrides */
+:root{--bg:transparent;--card:rgba(255,255,255,.09);--border:rgba(255,255,255,.16);--header-from:transparent;--header-to:transparent;--text:#f0eeff;--muted:rgba(200,190,255,.6)}
+body.light{--bg:transparent;--card:rgba(255,255,255,.72);--border:rgba(130,80,200,.18);--text:#1e0a2e;--muted:#6d4a9a}
+
+/* Hide original header, shift content */
+header{display:none!important}
+main{margin-left:220px;padding:28px 32px!important}
+footer{margin-left:220px;border-top:1px solid rgba(255,255,255,.1)!important;background:transparent!important;color:rgba(200,190,255,.5)!important}
+body.light footer{border-top-color:rgba(130,80,200,.12)!important;color:#6d4a9a!important}
+
+/* ── Sidebar ── */
+.glass-sidebar{width:220px;min-height:100vh;position:fixed;left:0;top:0;display:flex;flex-direction:column;z-index:100;background:rgba(255,255,255,.08);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid rgba(255,255,255,.14)}
+body.light .glass-sidebar{background:rgba(255,255,255,.78)!important;border-right-color:rgba(130,80,200,.15)!important}
+
+.glass-logo{padding:22px 18px;border-bottom:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
+body.light .glass-logo{border-bottom-color:rgba(130,80,200,.12)!important}
+.glass-lmark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#e879f9,#38bdf8);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#fff;flex-shrink:0}
+.glass-lname{font-size:13px;font-weight:800;line-height:1.25}
+.glass-lsub{font-size:10px;opacity:.55;margin-top:2px}
+
+.glass-nav{flex:1;padding:14px 10px;overflow-y:auto}
+.glass-ncat{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.45;padding:12px 8px 5px}
+body.light .glass-ncat{color:#6d4a9a!important;opacity:.8!important}
+.glass-ni{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;color:inherit;text-decoration:none;font-size:12px;font-weight:500;opacity:.65;transition:all .15s}
+.glass-ni:hover{opacity:1;background:rgba(255,255,255,.1)}
+.glass-ni.active{opacity:1;background:rgba(255,255,255,.15)}
+body.light .glass-ni{color:#1e0a2e!important;opacity:.75!important}
+body.light .glass-ni:hover{background:rgba(255,255,255,.55)!important;opacity:1!important}
+body.light .glass-ni.active{background:rgba(255,255,255,.6)!important;opacity:1!important}
+.glass-nd{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+.glass-foot{padding:12px 10px;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:7px}
+body.light .glass-foot{border-top-color:rgba(130,80,200,.12)!important}
+.glass-fbtn{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;opacity:.7;font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s;width:100%;text-align:left}
+.glass-fbtn:hover{opacity:1}
+body.light .glass-fbtn{background:rgba(255,255,255,.6)!important;border-color:rgba(130,80,200,.22)!important;color:#1e0a2e!important}
+.glass-livdot{width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;flex-shrink:0}
+
+/* ── Glass-ify existing elements ── */
+.stat-pill,.fw-card,.tab-bar,.card,.candidate-section{backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+.fw-card:hover{background:rgba(255,255,255,.17)!important;transform:translateY(-4px)!important;box-shadow:0 20px 48px rgba(0,0,0,.28)!important;border-color:rgba(255,255,255,.28)!important}
+body.light .fw-card:hover{background:rgba(255,255,255,.92)!important;border-color:rgba(130,80,200,.35)!important;box-shadow:0 12px 32px rgba(100,50,180,.12)!important}
+.tab-btn.active{background:rgba(255,255,255,.2)!important;box-shadow:0 2px 12px rgba(0,0,0,.15)!important}
+body.light .tab-btn.active{background:rgba(255,255,255,.88)!important;color:#1e0a2e!important}
+.ctrl-btn{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.16)!important;color:inherit!important}
+body.light .ctrl-btn{background:rgba(255,255,255,.6)!important;border-color:rgba(130,80,200,.22)!important;color:#1e0a2e!important}
+
+/* ── Light mode text readability ── */
+body.light .fw-card .fw-name,body.light .fw-card .fw-quote,body.light .card{color:#1e0a2e!important}
+body.light .fw-card .fw-name-th,body.light .muted,body.light .sp-sub{color:#6d4a9a!important}
+body.light .section-title,body.light .candidate-section-title{color:#6d4a9a!important}
+body.light .fw-reason{background:rgba(255,255,255,.5)!important;border-color:rgba(130,80,200,.2)!important}
+body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!important}
+body.light th{background:rgba(255,255,255,.5)!important}
+
+  </style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
 <div id="loading"><div class="spinner"></div><p><span class="t-th">กำลังวิเคราะห์ข้อมูล RFM…</span><span class="t-en">Analyzing RFM data…</span></p></div>
+
+<aside class="glass-sidebar">
+  <a href="index.html" class="glass-logo">
+    <div class="glass-lmark">A</div>
+    <div><div class="glass-lname">Analytics Hub</div><div class="glass-lsub">crm_lab · 16 frameworks</div></div>
+  </a>
+  <nav class="glass-nav">
+    <a href="index.html" class="glass-ni"><span class="glass-nd" style="background:#818cf8"></span>Home</a>
+    <div class="glass-ncat">Analytics</div>
+    <a href="churn.html" class="glass-ni"><span class="glass-nd" style="background:#ef4444"></span>Churn Risk</a>
+<a href="pareto.html" class="glass-ni"><span class="glass-nd" style="background:#f97316"></span>Pareto 80/20</a>
+<a href="rfm.html" class="glass-ni active"><span class="glass-nd" style="background:#f59e0b"></span>RFM Segments</a>
+<a href="funnel.html" class="glass-ni"><span class="glass-nd" style="background:#10b981"></span>Funnel</a>
+<a href="nps.html" class="glass-ni"><span class="glass-nd" style="background:#14b8a6"></span>NPS Score</a>
+<a href="cohort.html" class="glass-ni"><span class="glass-nd" style="background:#22d3ee"></span>Cohort</a>
+<a href="clv.html" class="glass-ni"><span class="glass-nd" style="background:#3b82f6"></span>CLV Forecast</a>
+<a href="timepatterns.html" class="glass-ni"><span class="glass-nd" style="background:#a855f7"></span>Time Patterns</a>
+    <div class="glass-ncat">Strategy</div>
+    <a href="bcg.html" class="glass-ni"><span class="glass-nd" style="background:#10b981"></span>BCG Matrix</a>
+<a href="okr.html" class="glass-ni"><span class="glass-nd" style="background:#a855f7"></span>OKR Scorecard</a>
+  </nav>
+  <div class="glass-foot">
+    <button class="glass-fbtn" onclick="toggleTheme()">&#9728; Light / Dark</button>
+    <button class="glass-fbtn" onclick="if(typeof toggleLang==='function')toggleLang()">&#127760; TH / EN</button>
+    <div class="glass-fbtn" style="cursor:default"><span class="glass-livdot"></span>&nbsp;API Live</div>
+  </div>
+</aside>
 
 <header>
   <div>
@@ -426,8 +516,8 @@
 
 <script>
   let _data=null;
-  function downloadCSV(fn,rows){if(!rows||!rows.length)return;const k=Object.keys(rows[0]);const e=v=>{const s=v==null?'':String(v);return/[,"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const csv=[k.join(','),...rows.map(r=>k.map(x=>e(r[x])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fn;a.click();URL.revokeObjectURL(a.href)}
-  function _dlRFM(){const s=_data.segments;downloadCSV('rfm_segment_breakdown.csv',[{segment:'Champions',count:s.champions},{segment:'Loyal',count:s.loyal},{segment:'Potential Loyalist',count:s.potential},{segment:'New Member',count:s.new_members},{segment:'Needs Attention',count:s.needs_attention},{segment:'At Risk',count:s.at_risk},{segment:'Cannot Lose',count:s.cant_lose},{segment:'Hibernating',count:s.hibernating}])}
+  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  function _dlRFM(){const s=_data.segments;const tot=Number(s.total)||1;const pct=n=>Math.round(Number(n)/tot*100)+'%';downloadXLSX('rfm_segment_breakdown.xlsx',[{segment:'Champions',count:s.champions,pct_of_total:pct(s.champions),criteria:'Recency≥4 AND Frequency≥4 (visited last 90d, 3+ purchases)'},{segment:'Loyal',count:s.loyal,pct_of_total:pct(s.loyal),criteria:'Recency≥3 AND Frequency≥4'},{segment:'Potential Loyalist',count:s.potential,pct_of_total:pct(s.potential),criteria:'Recency≥4 AND Frequency=2–3'},{segment:'New Member',count:s.new_members,pct_of_total:pct(s.new_members),criteria:'Recency≥4 AND Frequency=1'},{segment:'Needs Attention',count:s.needs_attention,pct_of_total:pct(s.needs_attention),criteria:'Recency=3 AND Frequency=2–3'},{segment:'At Risk',count:s.at_risk,pct_of_total:pct(s.at_risk),criteria:'Recency≤2 AND Frequency≥3 (frequent buyer going silent)'},{segment:'Cannot Lose',count:s.cant_lose,pct_of_total:pct(s.cant_lose),criteria:'Recency=1 AND Frequency≥4 (most loyal, now fully lapsed)'},{segment:'Hibernating',count:s.hibernating,pct_of_total:pct(s.hibernating),criteria:'Recency≤2 AND Frequency≤2 (last visit 180d+, 2 or fewer purchases)'}])}
   const el = id => document.getElementById(id);
   const fmt = n => Number(n).toLocaleString();
   const pct = (n,d) => (n/d*100).toFixed(1)+'%';
@@ -505,19 +595,19 @@
     el('conclusion').innerHTML=`
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
-        <div class="concl-title"><span class="t-th">แชมเปี้ยน: <span class="concl-highlight" data-csv data-tooltip="RFM: Recency score ≥ 4 AND Frequency score ≥ 4\nR-score: 5 = active ≤ 30d, 4 = ≤ 90d\nF-score: 5 = ≥ 5 tx, 4 = 3–4 tx\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> คน → ปกป้องกลุ่มนี้ก่อน</span><span class="t-en">Champions: <span class="concl-highlight" data-csv data-tooltip="RFM: Recency score ≥ 4 AND Frequency score ≥ 4\nR-score: 5 = active ≤ 30d, 4 = ≤ 90d\nF-score: 5 = ≥ 5 tx, 4 = 3–4 tx\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> → Protect This Group First</span></div>
+        <div class="concl-title"><span class="t-th">แชมเปี้ยน: <span class="concl-highlight" data-csv data-tooltip="Recent visitors (last 90 days) with 3 or more purchases\nRFM scores 1–5: higher = better recency or frequency\nChampions = top tier in both dimensions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> คน → ปกป้องกลุ่มนี้ก่อน</span><span class="t-en">Champions: <span class="concl-highlight" data-csv data-tooltip="Recent visitors (last 90 days) with 3 or more purchases\nRFM scores 1–5: higher = better recency or frequency\nChampions = top tier in both dimensions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> → Protect This Group First</span></div>
         <div class="concl-body"><span class="t-th">กลุ่ม แชมเปี้ยน ซื้อบ่อยและล่าสุดที่สุด ถ้า churn ROI หายทันที ส่ง VIP exclusive offer ก่อนที่พวกเขาจะกลายเป็น At-Risk</span><span class="t-en">Champions buy most recently and most often. If they churn, ROI drops fast. Send a VIP exclusive offer before they drift to At-Risk.</span></div>
         <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-        <div class="concl-title"><span class="t-th">กลุ่มเสี่ยง + ห้ามเสีย: <span class="concl-highlight" data-csv data-tooltip="at_risk (r ≤ 2, f ≥ 3): high-freq going silent\n+ cant_lose (r = 1, f ≥ 4): most loyal, now gone\nat_risk + cant_lose combined\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> คน → Win-back ด่วน</span><span class="t-en">At-Risk + Can't Lose: <span class="concl-highlight" data-csv data-tooltip="at_risk (r ≤ 2, f ≥ 3): high-freq going silent\n+ cant_lose (r = 1, f ≥ 4): most loyal, now gone\nat_risk + cant_lose combined\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> → Win-Back Now</span></div>
+        <div class="concl-title"><span class="t-th">กลุ่มเสี่ยง + ห้ามเสีย: <span class="concl-highlight" data-csv data-tooltip="At-Risk: frequent buyers (3+ purchases) going silent (180+ days)\nCan't Lose: most loyal members (4+ purchases), now fully lapsed\nCombined — win back before it is too late\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> คน → Win-back ด่วน</span><span class="t-en">At-Risk + Can't Lose: <span class="concl-highlight" data-csv data-tooltip="At-Risk: frequent buyers (3+ purchases) going silent (180+ days)\nCan't Lose: most loyal members (4+ purchases), now fully lapsed\nCombined — win back before it is too late\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> → Win-Back Now</span></div>
         <div class="concl-body"><span class="t-th">กลุ่มนี้เคยเป็นลูกค้าประจำมาก่อน การกระตุ้นกลับถูกกว่าหาสมาชิกใหม่ 5-10 เท่า ออก win-back offer (bonus coins, cashback) ภายใน 7 วัน</span><span class="t-en">These were once loyal. Re-engaging costs 5-10x less than new acquisition. Launch a win-back offer (bonus coins, cashback) within 7 days.</span></div>
         <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
-        <div class="concl-title"><span class="t-th">สมาชิกพักยาว: <span class="concl-highlight" data-csv data-tooltip="RFM: Recency score ≤ 2 AND Frequency score ≤ 2\nLow recency: last login > 180 days\nLow frequency: ≤ 2 lifetime transactions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> คน → Re-engagement Pool</span><span class="t-en">Hibernating: <span class="concl-highlight" data-csv data-tooltip="RFM: Recency score ≤ 2 AND Frequency score ≤ 2\nLow recency: last login > 180 days\nLow frequency: ≤ 2 lifetime transactions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> → Re-engagement Pool</span></div>
+        <div class="concl-title"><span class="t-th">สมาชิกพักยาว: <span class="concl-highlight" data-csv data-tooltip="Last visit over 180 days ago AND 2 or fewer lifetime purchases\nTried the service but never committed\nA strong first offer may be enough to revive them\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> คน → Re-engagement Pool</span><span class="t-en">Hibernating: <span class="concl-highlight" data-csv data-tooltip="Last visit over 180 days ago AND 2 or fewer lifetime purchases\nTried the service but never committed\nA strong first offer may be enough to revive them\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> → Re-engagement Pool</span></div>
         <div class="concl-body"><span class="t-th">ยังไม่หายไปจากระบบ — ลอง low-cost LINE broadcast หรือ push notification แม้ convert แค่ 5% ก็ยังคุ้มค่า</span><span class="t-en">Not gone yet — try a low-cost LINE blast or push notification. Even 5% conversion on this pool is high ROI.</span></div>
         <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
       </div>
