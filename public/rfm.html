@@ -157,7 +157,7 @@ body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!i
 body.light th{background:rgba(255,255,255,.5)!important}
 
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
@@ -364,8 +364,8 @@ body.light th{background:rgba(255,255,255,.5)!important}
   <!-- ══ CONCLUSION ══ -->
   <div class="mb-32">
     <div class="section-title">
-      <span class="t-th">สรุปผลและข้อเสนอแนะ</span>
-      <span class="t-en">Summary & Recommendations</span>
+      <span class="t-th">สรุปผลการวิเคราะห์</span>
+      <span class="t-en">Data Analysis Conclusion</span>
     </div>
     <div class="conclusion-grid" id="conclusion"></div>
   </div>
@@ -406,89 +406,6 @@ body.light th{background:rgba(255,255,255,.5)!important}
     </div>
   </div>
 
-  <!-- ══ NEXT STEPS ══ -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
-      <span class="t-en">Next Steps · Developer & Sales Team</span>
-    </div>
-    <div class="next-grid">
-      <div class="next-card" style="border-top:3px solid #818cf8">
-        <div class="next-label" style="color:#818cf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Developer</div>
-        <ul class="next-list">
-          <li><span class="next-num" style="color:#818cf8">01</span><span><span class="t-th">ทำให้การอัพเดตกลุ่มเป็นอัตโนมัติรายสัปดาห์: รัน RFM scoring ทุกวันจันทร์ แล้วส่งรายงานว่าสมาชิกย้ายกลุ่มไปไหนบ้าง</span><span class="t-en">Automate weekly segment refresh: run RFM scoring every Monday and push a diff report showing which members moved between segments.</span></span></li>
-          <li><span class="next-num" style="color:#818cf8">02</span><span><span class="t-th">เพิ่ม predicted next-purchase date ต่อสมาชิก โดยใช้ purchase frequency pattern ที่มีในระบบ</span><span class="t-en">Add predicted next-purchase date per member using existing purchase frequency patterns.</span></span></li>
-          <li><span class="next-num" style="color:#818cf8">03</span><span><span class="t-th">Export segment lists (แชมเปี้ยน, At-Risk) เป็น CSV/API สำหรับให้ทีม LINE broadcast targeting ดึงไปใช้โดยตรง</span><span class="t-en">Export Champions and At-Risk segment lists as CSV/API for the LINE broadcast team to use directly.</span></span></li>
-        </ul>
-      </div>
-      <div class="next-card" style="border-top:3px solid #10b981">
-        <div class="next-label" style="color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Sales Team</div>
-        <ul class="next-list">
-          <li><span class="next-num" style="color:#10b981">01</span><span><span class="t-th">แชมเปี้ยน ตอนนี้ → ส่ง VIP exclusive offer สัปดาห์นี้ ก่อนที่พวกเขาจะเลื่อนไปอยู่ At-Risk</span><span class="t-en">Champions now → send a VIP exclusive offer this week before they drift into the At-Risk group.</span></span></li>
-          <li><span class="next-num" style="color:#10b981">02</span><span><span class="t-th">At-Risk + ห้ามเสียเด็ดขาด → win-back offer ด่วน (bonus points, cashback) — กลุ่มนี้เคย Loyal มาก่อน re-engage ได้ง่ายกว่าหาสมาชิกใหม่ 5x</span><span class="t-en">At-Risk + Can't Lose Them → urgent win-back offer (bonus points, cashback) — these were once loyal; re-engaging them costs 5x less than new acquisition.</span></span></li>
-          <li><span class="next-num" style="color:#10b981">03</span><span><span class="t-th">สมาชิกใหม่ → trigger welcome onboarding ภายใน 48 ชั่วโมงหลังจากซื้อครั้งแรก — ช่วง 48h แรกคือ window ที่ engagement สูงที่สุด</span><span class="t-en">New Members → trigger welcome onboarding within 48 hours of first purchase — the first 48h window has the highest engagement rate.</span></span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Campaign Suggestions ── -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">แคมเปญที่แนะนำสำหรับลูกค้า · จาก RFM Analysis</span>
-      <span class="t-en">Client Campaign Recommendations · RFM Segment Playbook</span>
-    </div>
-    <div>
-      <div class="cmp-card">
-        <div class="cmp-header">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
-          <div>
-            <div class="cmp-name"><span class="t-th">รักษาสมาชิก Champions · VIP Program</span><span class="t-en">Champions Retention · VIP Program</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อ: กลุ่ม Champions — ซื้อบ่อย + มูลค่าสูง + ล่าสุด</span><span class="t-en">Trigger: Champions segment — high frequency, high value, recent purchase</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High ROI</span></span>
-        </div>
-        <div class="cmp-desc"><span class="t-th">แชมเปี้ยน คือ asset ที่แพงที่สุดที่จะหาใหม่ — ส่ง VIP recognition message + exclusive early access ก่อน campaign ทั่วไป 24 ชั่วโมง บวก tier renewal reminder ก่อน expire 30 วัน ใช้ภาษา "ลูกค้า VIP ของเรา" เพื่อ trigger หน้า (face/status) ที่สำคัญต่อผู้บริโภคไทย</span><span class="t-en">Champions are your most expensive to replace — send VIP recognition + exclusive early access 24 hours before general campaigns, plus tier renewal reminders 30 days before expiry. Use "ลูกค้า VIP ของเรา" framing to trigger Thai status/face (หน้า) sensitivity. Retention is 7x cheaper than acquisition.</span></div>
-        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE OA · Personal</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> รายเดือน / Monthly</span></div>
-      </div>
-      <div class="cmp-card">
-        <div class="cmp-header">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-          <div>
-            <div class="cmp-name"><span class="t-th">แคมเปญดึงลูกค้ากลับ</span><span class="t-en">Win-Back Campaign</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อ: กลุ่มเสี่ยง + กลุ่มห้ามเสีย</span><span class="t-en">Trigger: At-Risk and Can't Lose drop in recency</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
-        </div>
-        <div class="cmp-desc"><span class="t-th">กลุ่ม At-Risk + Can't Lose เคยเป็น Loyal มาก่อน — ใช้หลัก บุญคุณ ดำเนินตามลำดับ: <strong>วัน 45–60:</strong> "เราคิดถึงคุณ" + ส่วนลด 10% ไม่กดดัน · <strong>วัน 61–90:</strong> 15–20% หรือของแถมฟรี · <strong>วัน 91–180:</strong> ข้อเสนอสุดท้าย + แบบสอบถาม exit · <strong>180+ วัน:</strong> ย้ายไปรายการ inactive ไม่ส่งอีก LINE OA open rate 60–80% ดีกว่า email 4 เท่า win-back campaign ให้ ROI 3–5 เท่า เมื่อแบ่งกลุ่มถูกต้อง</span><span class="t-en">At-Risk + Can't Lose were once loyal — follow the tiered sequence: <strong>Day 45–60:</strong> "We miss you" + 10% soft offer, no urgency · <strong>Day 61–90:</strong> 15–20% or free gift · <strong>Day 91–180:</strong> Final best offer + exit survey · <strong>Day 180+:</strong> Move to inactive, suppress from active list. LINE OA 60–80% open rate — 4x better than email. Win-back campaigns deliver 3–5x ROI with proper segmentation.</span></div>
-        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE · Push</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ภายใน 7 วัน / Within 7 days</span></div>
-      </div>
-      <div class="cmp-card">
-        <div class="cmp-header">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
-          <div>
-            <div class="cmp-name"><span class="t-th">บรอดแคสต์กระตุ้นสมาชิก</span><span class="t-en">Reactivation Blast</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อ: สมาชิกพักยาว (ไม่ได้ใช้งาน 90+ วัน)</span><span class="t-en">Trigger: Hibernating members (90+ days inactive)</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium</span></span>
-        </div>
-        <div class="cmp-desc"><span class="t-th">ส่ง LINE broadcast ช่วง 19:00–21:00 (peak open time ของผู้ใช้ไทย) "เราคิดถึงพี่นะคะ" พร้อม exclusive offer ที่ expire ใน 7 วัน กลุ่ม สมาชิกพักยาว ใหญ่ — แค่ 5% conversion ก็ ROI คุ้ม ไม่ต้องซื้อ paid ads</span><span class="t-en">Send LINE broadcast at 7–9 PM — peak open time for Thai users. Lead with "We really miss you" + exclusive offer expiring in 7 days. The Hibernating pool is large — even 5% conversion delivers strong ROI. No paid ads needed.</span></div>
-        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE Broadcast</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> รายไตรมาส / Quarterly</span></div>
-      </div>
-      <div class="cmp-card">
-        <div class="cmp-header">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 19.28M14 8.5c-1.5 1.5-2.5 3.17-2.5 5C11.5 16 13 18 15 18.5 17 19 19 18 20 17c1.5-1.5 2.5-4 2-7-2.5 0-5.5 1-7 3.5"/></svg></span>
-          <div>
-            <div class="cmp-name"><span class="t-th">ชุดข้อความต้อนรับ</span><span class="t-en">Welcome Sequence</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อ: สมาชิกใหม่ (30 วันแรก)</span><span class="t-en">Trigger: New members (first 30 days)</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-low"><span class="t-th">แนะนำ</span><span class="t-en">Recommended</span></span>
-        </div>
-        <div class="cmp-desc"><span class="t-th">3 ข้อความ: ต้อนรับ → proof ว่าคุ้มค่า → incentive ซื้อครั้งแรก ป้องกัน early churn ได้ดีที่สุด</span><span class="t-en">3-message sequence: welcome → value proof → first-purchase incentive. Best tool for preventing early churn.</span></div>
-        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE OA</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> D+1, D+7, D+30</span></div>
-      </div>
-    </div>
-  </div>
 
   <!-- ── Sales Pitch Talking Points ── -->
   <div class="mb-32">
@@ -516,7 +433,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
 
 <script>
   let _data=null;
-  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  async function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const keys=Object.keys(rows[0]);const wb=new ExcelJS.Workbook();const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const ws=wb.addWorksheet(sn);ws.columns=keys.map(key=>({key,header:key,width:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws.getRow(1).eachCell(cell=>{cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}};cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(1).height=22;rows.forEach(row=>ws.addRow(row));ws.views=[{state:'frozen',ySplit:1}];const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;a.click();URL.revokeObjectURL(url)}
   function _dlRFM(){const s=_data.segments;const tot=Number(s.total)||1;const pct=n=>Math.round(Number(n)/tot*100)+'%';downloadXLSX('rfm_segment_breakdown.xlsx',[{segment:'Champions',count:s.champions,pct_of_total:pct(s.champions),criteria:'Recency≥4 AND Frequency≥4 (visited last 90d, 3+ purchases)'},{segment:'Loyal',count:s.loyal,pct_of_total:pct(s.loyal),criteria:'Recency≥3 AND Frequency≥4'},{segment:'Potential Loyalist',count:s.potential,pct_of_total:pct(s.potential),criteria:'Recency≥4 AND Frequency=2–3'},{segment:'New Member',count:s.new_members,pct_of_total:pct(s.new_members),criteria:'Recency≥4 AND Frequency=1'},{segment:'Needs Attention',count:s.needs_attention,pct_of_total:pct(s.needs_attention),criteria:'Recency=3 AND Frequency=2–3'},{segment:'At Risk',count:s.at_risk,pct_of_total:pct(s.at_risk),criteria:'Recency≤2 AND Frequency≥3 (frequent buyer going silent)'},{segment:'Cannot Lose',count:s.cant_lose,pct_of_total:pct(s.cant_lose),criteria:'Recency=1 AND Frequency≥4 (most loyal, now fully lapsed)'},{segment:'Hibernating',count:s.hibernating,pct_of_total:pct(s.hibernating),criteria:'Recency≤2 AND Frequency≤2 (last visit 180d+, 2 or fewer purchases)'}])}
   const el = id => document.getElementById(id);
   const fmt = n => Number(n).toLocaleString();
@@ -595,27 +512,21 @@ body.light th{background:rgba(255,255,255,.5)!important}
     el('conclusion').innerHTML=`
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
-        <div class="concl-title"><span class="t-th">แชมเปี้ยน: <span class="concl-highlight" data-csv data-tooltip="Recent visitors (last 90 days) with 3 or more purchases\nRFM scores 1–5: higher = better recency or frequency\nChampions = top tier in both dimensions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> คน → ปกป้องกลุ่มนี้ก่อน</span><span class="t-en">Champions: <span class="concl-highlight" data-csv data-tooltip="Recent visitors (last 90 days) with 3 or more purchases\nRFM scores 1–5: higher = better recency or frequency\nChampions = top tier in both dimensions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> → Protect This Group First</span></div>
-        <div class="concl-body"><span class="t-th">กลุ่ม แชมเปี้ยน ซื้อบ่อยและล่าสุดที่สุด ถ้า churn ROI หายทันที ส่ง VIP exclusive offer ก่อนที่พวกเขาจะกลายเป็น At-Risk</span><span class="t-en">Champions buy most recently and most often. If they churn, ROI drops fast. Send a VIP exclusive offer before they drift to At-Risk.</span></div>
-        <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
+        <div class="concl-title"><span class="t-th">แชมเปี้ยน: <span class="concl-highlight" data-csv data-tooltip="Recent visitors (last 90 days) with 3 or more purchases\nRFM scores 1–5: higher = better recency or frequency\nChampions = top tier in both dimensions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> คน</span><span class="t-en">Champions: <span class="concl-highlight" data-csv data-tooltip="Recent visitors (last 90 days) with 3 or more purchases\nRFM scores 1–5: higher = better recency or frequency\nChampions = top tier in both dimensions\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(champN)}</span> Members</span></div>
+        <div class="concl-body"><span class="t-th">กลุ่ม แชมเปี้ยน ซื้อบ่อยที่สุดและมาใช้บริการล่าสุดที่สุด — คะแนน RFM สูงสุดทั้ง Recency และ Frequency ในฐานข้อมูล</span><span class="t-en">Champions have the most recent visits and highest purchase frequency — top scores on both Recency and Frequency dimensions in the dataset.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มนี้</span><span class="t-en">This Segment</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-        <div class="concl-title"><span class="t-th">กลุ่มเสี่ยง + ห้ามเสีย: <span class="concl-highlight" data-csv data-tooltip="At-Risk: frequent buyers (3+ purchases) going silent (180+ days)\nCan't Lose: most loyal members (4+ purchases), now fully lapsed\nCombined — win back before it is too late\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> คน → Win-back ด่วน</span><span class="t-en">At-Risk + Can't Lose: <span class="concl-highlight" data-csv data-tooltip="At-Risk: frequent buyers (3+ purchases) going silent (180+ days)\nCan't Lose: most loyal members (4+ purchases), now fully lapsed\nCombined — win back before it is too late\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> → Win-Back Now</span></div>
-        <div class="concl-body"><span class="t-th">กลุ่มนี้เคยเป็นลูกค้าประจำมาก่อน การกระตุ้นกลับถูกกว่าหาสมาชิกใหม่ 5-10 เท่า ออก win-back offer (bonus coins, cashback) ภายใน 7 วัน</span><span class="t-en">These were once loyal. Re-engaging costs 5-10x less than new acquisition. Launch a win-back offer (bonus coins, cashback) within 7 days.</span></div>
-        <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
+        <div class="concl-title"><span class="t-th">กลุ่มเสี่ยง + ห้ามเสีย: <span class="concl-highlight" data-csv data-tooltip="At-Risk: frequent buyers (3+ purchases) going silent (180+ days)\nCan't Lose: most loyal members (4+ purchases), now fully lapsed\nCombined — win back before it is too late\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> คน</span><span class="t-en">At-Risk + Can't Lose: <span class="concl-highlight" data-csv data-tooltip="At-Risk: frequent buyers (3+ purchases) going silent (180+ days)\nCan't Lose: most loyal members (4+ purchases), now fully lapsed\nCombined — win back before it is too late\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(urgentN)}</span> Members</span></div>
+        <div class="concl-body"><span class="t-th">กลุ่มนี้เคยซื้อซ้ำในระดับสูง แต่ปัจจุบัน Recency score ต่ำลงอย่างมีนัยสำคัญ — Frequency สูงแต่ความถี่ล่าสุดลดลง</span><span class="t-en">This group had high repeat-purchase history but Recency score has dropped significantly — high historical Frequency but declining recent engagement.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มนี้</span><span class="t-en">This Segment</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
-        <div class="concl-title"><span class="t-th">สมาชิกพักยาว: <span class="concl-highlight" data-csv data-tooltip="Last visit over 180 days ago AND 2 or fewer lifetime purchases\nTried the service but never committed\nA strong first offer may be enough to revive them\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> คน → Re-engagement Pool</span><span class="t-en">Hibernating: <span class="concl-highlight" data-csv data-tooltip="Last visit over 180 days ago AND 2 or fewer lifetime purchases\nTried the service but never committed\nA strong first offer may be enough to revive them\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> → Re-engagement Pool</span></div>
-        <div class="concl-body"><span class="t-th">ยังไม่หายไปจากระบบ — ลอง low-cost LINE broadcast หรือ push notification แม้ convert แค่ 5% ก็ยังคุ้มค่า</span><span class="t-en">Not gone yet — try a low-cost LINE blast or push notification. Even 5% conversion on this pool is high ROI.</span></div>
-        <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
-      </div>
-      <div class="concl-card">
-        <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
-        <div class="concl-title"><span class="t-th">แนวทาง: แคมเปญตามกลุ่มสมาชิก</span><span class="t-en">Action: Segment-Specific Campaigns</span></div>
-        <div class="concl-body"><span class="t-th">ห้าม mass blast เหมือนกันทุกคน — แชมเปี้ยน ต้องการ exclusivity, New ต้องการ welcome bonus, สมาชิกพักยาว ต้องการ "กลับมาเถอะ" offer</span><span class="t-en">Never mass-blast all segments identically — Champions need exclusivity, New need welcome bonuses, Hibernating need a "come back" offer.</span></div>
-        <span class="concl-badge badge-low"><span class="t-th">แนวทาง</span><span class="t-en">Strategy</span></span>
+        <div class="concl-title"><span class="t-th">สมาชิกพักยาว: <span class="concl-highlight" data-csv data-tooltip="Last visit over 180 days ago AND 2 or fewer lifetime purchases\nTried the service but never committed\nA strong first offer may be enough to revive them\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> คน</span><span class="t-en">Hibernating: <span class="concl-highlight" data-csv data-tooltip="Last visit over 180 days ago AND 2 or fewer lifetime purchases\nTried the service but never committed\nA strong first offer may be enough to revive them\n↓ Click to download segment breakdown" onclick="_dlRFM()">${fmt(hibernatingN)}</span> Members</span></div>
+        <div class="concl-body"><span class="t-th">สมาชิกพักยาวเคยเข้าใช้บริการแต่ไม่ได้กลับมาเกิน 180 วัน — Recency score ต่ำที่สุด และมีจำนวน lifetime purchase 2 ครั้งหรือน้อยกว่า</span><span class="t-en">Hibernating members have visited before but not returned in over 180 days — lowest Recency score with 2 or fewer lifetime purchases.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มนี้</span><span class="t-en">This Segment</span></span>
       </div>
     `;
     el('last-updated').textContent=new Date(d.updated_at).toLocaleString(lang==='th'?'th-TH':'en-GB');
@@ -623,9 +534,10 @@ body.light th{background:rgba(255,255,255,.5)!important}
     setTimeout(()=>el('loading').style.display='none',400);
   }
 
+  function apiUrl(base,fresh){const ag=localStorage.getItem('crm_agent')||'';const p=[];if(fresh)p.push('refresh=1');if(ag)p.push('agent='+ag);return p.length?base+'?'+p.join('&'):base;}
   async function loadData(fresh=false){
     try{
-      const res=await fetch(fresh?'/api/rfm?refresh=1':'/api/rfm');
+      const res=await fetch(apiUrl('/api/rfm',fresh));
       if(!res.ok)throw new Error(res.statusText);
       populate(await res.json());
     }catch(err){el('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}

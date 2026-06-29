@@ -174,7 +174,7 @@ body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!i
 body.light th{background:rgba(255,255,255,.5)!important}
 
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
@@ -258,223 +258,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
     </div>
   </div>
 
-  
-  <!-- ══ NEXT STEPS ══ -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">การนำเสนอ · จุดขาย</span>
-      <span class="t-en">Sales Pitch · Present This Data</span>
-    </div>
-    <div class="pitch-card">
-      <div class="pitch-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span class="t-th">จุดนำเสนอสำคัญ</span><span class="t-en">Key Talking Points</span></div>
-      <ul class="pitch-list">
-        <li><span class="pitch-num">01</span><span><span class="t-th">OKR บอกว่ากำลังชนะหรือแพ้ตรงไหน — เปิดการนำเสนอด้วย KR ที่ score สูงสุด ให้เห็นว่ามีอะไรทำงานดีอยู่แล้ว</span><span class="t-en">OKR shows where you're winning and losing — open with your highest-scoring KR to anchor on what's already working well.</span></span></li>
-        <li><span class="pitch-num">02</span><span><span class="t-th">KR ที่ score ต่ำคือ action agenda ของ meeting — ใช้ KR สีแดงเพื่อ justify การขอ resource หรือ budget เพิ่มเติม</span><span class="t-en">Low-scoring KRs become the meeting's action agenda — use red KRs to justify requests for additional resources or budget.</span></span></li>
-        <li><span class="pitch-num">03</span><span><span class="t-th">Progress bar ทำให้เห็นภาพทันที — 1 slide ที่มี OKR 3 ข้อแทน report 10 หน้า ผู้บริหารตัดสินใจได้เร็วขึ้น</span><span class="t-en">Progress bars make status instantly visible — 3 OKRs on 1 slide replace a 10-page report and speed up executive decisions.</span></span></li>
-        <li><span class="pitch-num">04</span><span><span class="t-th">LINE connectivity KR คือข้อได้เปรียบที่สร้างได้ยาก — % สมาชิกที่เชื่อม LINE สูงแสดงว่ามีช่องทางตรงถึงลูกค้าที่คู่แข่งสร้างตามได้ยาก</span><span class="t-en">LINE connectivity KR is a moat — a high % of LINE-connected members shows a direct channel competitors can't easily replicate.</span></span></li>
-      </ul>
-    </div>
-  </div>
-<!-- ── Recommended Campaigns ── -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">แคมเปญที่แนะนำสำหรับลูกค้า · เชื่อมทุก Campaign กับ Key Results</span>
-      <span class="t-en">Client Campaign Recommendations · Tie Every Campaign to a Key Result</span>
-    </div>
-    <div class="preset-bar">
-      <button class="preset-btn active" data-preset="1"><span class="t-th">ภาพรวม KR</span><span class="t-en">All KRs</span></button>
-      <button class="preset-btn" data-preset="2"><span class="t-th">โหมดแก้ที่ตามหลัง</span><span class="t-en">Recovery Mode</span></button>
-      <button class="preset-btn" data-preset="3"><span class="t-th">โหมดต่อยอด</span><span class="t-en">Accelerate Mode</span></button>
-    </div>
-    <div class="campaign-grid" id="okr-campaign-grid">
-      <div class="cmp-card" data-preset="1" data-kr-type="active">
-        <div class="cmp-head">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
-          <div class="cmp-titles">
-            <div class="cmp-name"><span class="t-th">แคมเปญรักษาลูกค้าที่ผูกตรงกับ KR</span><span class="t-en">Retention Campaign Tied Directly to a Key Result</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: มี KR ที่เกี่ยวกับ Retention Rate หรือ Active Member Count</span><span class="t-en">Trigger: OKR includes a Key Result for retention rate or active member count</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
-        </div>
-        <div class="cmp-body">
-          <div class="cmp-desc"><span class="t-th">แคมเปญที่ไม่มี KR ผูกไว้คือแคมเปญที่ไม่มีใครรับผิดชอบ การผูกแคมเปญเข้ากับ KR โดยตรงทำให้ทีมรู้ชัดว่าต้องทำอะไร วัดอะไร และเมื่อไรถือว่า "สำเร็จ" แทนที่จะทำแคมเปญแล้วหวังว่าผลจะดี</span><span class="t-en">A campaign without a KR is a campaign with no owner. Tying campaigns directly to Key Results means the team knows exactly what to do, what to measure, and what success looks like — instead of running activities and hoping for the best.</span></div>
-          <div class="cmp-steps">
-            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">แปลง KR ด้านการรักษาสมาชิกให้เป็นแผนปฏิบัติ</span><span class="t-en">Translate Retention KR into Campaign Actions</span></div><div class="cmp-st-sub"><span class="t-th">ถ้า KR คือ "Retention 75% ใน Q3" ให้คำนวณว่าต้องรักษาสมาชิกกี่คนเพิ่มต่อสัปดาห์ แล้ว design campaign ที่ address ตัวเลขนั้นโดยตรง</span><span class="t-en">If KR is "75% retention in Q3", calculate how many additional members to retain weekly — then design campaigns that directly address that number.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ส่งแคมเปญรายสัปดาห์และติดตามผลเทียบ KR</span><span class="t-en">Run Weekly Campaigns and Track Against KR</span></div><div class="cmp-st-sub"><span class="t-th">ส่งแคมเปญรักษาสมาชิกทุกสัปดาห์ (บทความ, ข้อเสนอ, แจ้งเตือน) และอัปเดตความคืบหน้า KR ใน dashboard ทุกวันจันทร์เช้า ทำให้ทีมเห็น momentum</span><span class="t-en">Fire weekly retention campaigns (content, offers, reminders) and update KR progress in the dashboard every Monday morning — visible momentum keeps the team moving.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">แจ้งเตือนถ้า KR ต่ำกว่าความก้าวหน้าที่ควร</span><span class="t-en">Escalate If KR Falls Below Required Pace</span></div><div class="cmp-st-sub"><span class="t-th">ถ้าความคืบหน้าด้านการรักษาสมาชิกช้ากว่าที่ต้องการในสัปดาห์ที่ 4 ให้เพิ่มความเข้มข้นทันที (ติดต่อส่วนตัว, ข้อเสนอพิเศษ) อย่ารอสิ้นไตรมาส</span><span class="t-en">If retention pace falls short by week 4, escalate to stronger intervention immediately (personal outreach, special offer). Do not wait until end of quarter.</span></div></div></div>
-          </div>
-        </div>
-        <div class="cmp-foot">
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE OA</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุกสัปดาห์ / Weekly</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Retention rate เดินตาม KR pace ภายใน 6 สัปดาห์</span><span class="t-en">Expected: Retention rate tracking to KR pace within 6 weeks</span></span>
-        </div>
-      </div>
-      <div class="cmp-card" data-preset="1" data-kr-type="engagement">
-        <div class="cmp-head">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
-          <div class="cmp-titles">
-            <div class="cmp-name"><span class="t-th">กระตุ้น NPS ทั้ง 2 ด้านพร้อมกัน</span><span class="t-en">Drive NPS from Both Ends Simultaneously</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: มี KR ที่เกี่ยวกับ NPS Score หรือ Customer Satisfaction</span><span class="t-en">Trigger: OKR includes a Key Result for NPS improvement or customer satisfaction</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
-        </div>
-        <div class="cmp-body">
-          <div class="cmp-desc"><span class="t-th">วิธีที่เร็วที่สุดในการปรับ NPS คือ double-track: เพิ่ม ผู้แนะนำ + ลด กลุ่มไม่พอใจ พร้อมกัน Promoter referral: bilateral reward ช่วย activate ปากต่อปาก (Thai highest-trust channel) Detractor recovery: personal outreach ใน 48 ชั่วโมงจากเจ้าของ ไม่ใช่ automated message การทำพร้อมกันช่วย move NPS ใน 30–45 วัน</span><span class="t-en">Fastest way to move NPS: double-track simultaneously — increase Promoters + reduce Detractors. Promoter referral with bilateral rewards activates word-of-mouth (Thai highest-trust channel). Detractor recovery requires personal outreach within 48 hours from the owner, not automated messages. Double-tracking moves NPS within 30–45 days.</span></div>
-          <div class="cmp-steps">
-            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ติดตามโปรแกรมแนะนำของผู้แนะนำ</span><span class="t-en">Launch a Promoter Referral Program</span></div><div class="cmp-st-sub"><span class="t-th">ระบุ ผู้แนะนำ จากข้อมูล loyalty และส่ง "ชวนเพื่อน ได้รางวัลทั้งคู่" campaign ทาง LINE ผู้แนะนำ คือ word-of-mouth engine ที่ถูกที่สุด</span><span class="t-en">Identify Promoters from loyalty data and send a "bring a friend, both benefit" campaign via LINE. Promoters are your cheapest word-of-mouth engine.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ติดตามการฟื้นฟูกลุ่มไม่พอใจ</span><span class="t-en">Launch Detractor Personal Recovery</span></div><div class="cmp-st-sub"><span class="t-th">ส่ง personal message ถึง กลุ่มไม่พอใจ ภายใน 48 ชั่วโมงที่ระบุได้ว่า not satisfied ขอโทษ + เสนอ resolution ที่จับต้องได้ อย่าใช้ automated message เพราะ กลุ่มไม่พอใจ รู้สึกได้</span><span class="t-en">Send a personal message to identified Detractors within 48 hours: genuine apology + tangible resolution. Never use automated messages — Detractors can tell.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วัด NPS ทุกเดือนและ Report เทียบ KR</span><span class="t-en">Measure NPS Monthly and Report Against KR</span></div><div class="cmp-st-sub"><span class="t-th">วัด proxy NPS จากข้อมูลพฤติกรรม (recency, frequency, support tickets) ทุกเดือน และ report progress เทียบ KR ใน OKR review</span><span class="t-en">Measure proxy NPS from behavioral data (recency, frequency, support interactions) monthly. Report progress against the KR in your OKR review.</span></div></div></div>
-          </div>
-        </div>
-        <div class="cmp-foot">
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>LINE · Direct / Phone</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุก 2 สัปดาห์ / Bi-weekly</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: NPS ปรับขึ้น 10–20 points ใน 90 วัน</span><span class="t-en">Expected: NPS improves 10–20 points within 90 days</span></span>
-        </div>
-      </div>
-      <div class="cmp-card" data-preset="1" data-kr-type="revenue">
-        <div class="cmp-head">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-          <div class="cmp-titles">
-            <div class="cmp-name"><span class="t-th">แคมเปญรายได้ที่ปรับเทียบ KR รายเดือน</span><span class="t-en">Revenue Campaign Calibrated to Monthly KR Target</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: มี KR ที่เกี่ยวกับ Revenue Target หรือ ARPU</span><span class="t-en">Trigger: OKR includes a Key Result for revenue target or average revenue per user</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
-        </div>
-        <div class="cmp-body">
-          <div class="cmp-desc"><span class="t-th">Revenue campaign ที่ไม่มี target ที่ชัดเจนมักจบด้วยการทำ "กิจกรรม" แต่ไม่ได้ "ผลลัพธ์" การ calibrate campaign ให้ตรงกับ KR รายเดือนทำให้รู้ว่าต้องการ conversion กี่ราย ที่ AOV เท่าไร เพื่อให้ถึงเป้า</span><span class="t-en">Revenue campaigns without clear targets end up generating activity, not results. Calibrating campaigns to monthly KRs tells you exactly how many conversions you need at what average order value to hit the target.</span></div>
-          <div class="cmp-steps">
-            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">คำนวณ Conversion ที่ต้องการต่อสัปดาห์</span><span class="t-en">Calculate Required Weekly Conversions</span></div><div class="cmp-st-sub"><span class="t-th">แบ่ง monthly revenue KR เป็น weekly targets คำนวณว่าต้องการ conversion กี่ราย ที่ AOV เท่าไร แล้วออกแบบ campaign ให้ตรงกับตัวเลขนั้น</span><span class="t-en">Break the monthly revenue KR into weekly targets. Calculate how many conversions at what AOV are needed — then design campaigns to hit that specific number.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เปิด Upsell + Cross-sell Campaign พร้อมกัน</span><span class="t-en">Run Upsell and Cross-sell Campaigns in Parallel</span></div><div class="cmp-st-sub"><span class="t-th">Upsell ให้กลุ่มที่ใกล้จะ upgrade tier, Cross-sell ให้กลุ่มที่ใช้แค่ 1 บริการ ทำ 2 campaign พร้อมกันเพื่อ maximize revenue pipeline</span><span class="t-en">Upsell to members near a tier upgrade, cross-sell to members using only one service. Running both in parallel maximizes the revenue pipeline.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">Track Daily และ Adjust กลางเดือนถ้า Off-track</span><span class="t-en">Track Daily and Adjust Mid-Month If Off-Track</span></div><div class="cmp-st-sub"><span class="t-th">ดู conversion rate ทุกวัน ถ้าถึงสัปดาห์ที่ 2 แล้ว pace ต่ำกว่า 50% ของ target ให้ปรับ offer หรือเพิ่ม urgency ทันที อย่ารอสิ้นเดือน</span><span class="t-en">Check conversion rate daily. If by week 2 pace is below 50% of target, adjust the offer or add urgency immediately. Do not wait until month end.</span></div></div></div>
-          </div>
-        </div>
-        <div class="cmp-foot">
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>ทุกช่องทาง / All Channels</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุกเดือน / Monthly</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: Revenue KR hit rate เพิ่มจาก ad-hoc เป็น systematic</span><span class="t-en">Expected: Revenue KR hit rate improves from ad-hoc to systematic</span></span>
-        </div>
-      </div>
-      <div class="cmp-card" data-preset="1">
-        <div class="cmp-head">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-          <div class="cmp-titles">
-            <div class="cmp-name"><span class="t-th">รีเซ็ตปฏิทินแคมเปญทุกไตรมาสตาม OKR ใหม่</span><span class="t-en">Reset Campaign Calendar Every Quarter to Match New OKRs</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: สิ้นไตรมาส — เตรียม OKR ใหม่และ plan campaign สำหรับไตรมาสถัดไป</span><span class="t-en">Trigger: End of quarter — preparing new OKRs and campaign plan for the next quarter</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-low"><span class="t-th">วางแผน</span><span class="t-en">Planning</span></span>
-        </div>
-        <div class="cmp-body">
-          <div class="cmp-desc"><span class="t-th">แคมเปญที่วิ่งต่อเนื่องโดยไม่ทบทวนทุกไตรมาสมักกลายเป็น "นิสัยที่ไม่มีใครตั้งคำถาม" OKR quarterly sync บังคับให้ทีมถามว่า "campaign นี้ยังช่วย KR ปัจจุบันอยู่ไหม?" ถ้าไม่ ให้หยุดทันทีและเปลี่ยนมาทำสิ่งที่ตรงกับ OKR ใหม่</span><span class="t-en">Campaigns that run continuously without quarterly review become habits no one questions. OKR quarterly sync forces the team to ask "does this campaign still support the current KR?" If not, stop it immediately and replace it with what the new OKR needs.</span></div>
-          <div class="cmp-steps">
-            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ทบทวนผลแคมเปญของไตรมาสที่ผ่านมา</span><span class="t-en">Review Last Quarter Campaign Results</span></div><div class="cmp-st-sub"><span class="t-th">นำข้อมูลทั้งหมดมาวิเคราะห์: แคมเปญไหนบรรลุ KR ไหนพลาด ไหนสิ้นเปลืองงบโดยเปล่าประโยชน์ สิ่งเหล่านี้คือข้อมูลสำคัญสำหรับ OKR ไตรมาสหน้า</span><span class="t-en">Bring all campaign data to review: which campaigns hit their KR, which missed, which wasted budget. These are the critical inputs for the next quarter OKR.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">เชื่อมแคมเปญใหม่กับ KR ที่ตั้งไว้</span><span class="t-en">Map New Campaigns to Newly Set Key Results</span></div><div class="cmp-st-sub"><span class="t-th">สำหรับทุก KR ในไตรมาสหน้า ต้องมี campaign อย่างน้อย 1 ชิ้นที่ address มัน ถ้า KR ไหนไม่มี campaign รองรับ KR นั้นจะไม่ขยับ</span><span class="t-en">For every KR in the next quarter, there must be at least one campaign addressing it. If any KR has no campaign behind it, that KR will not move.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ปิด Campaign ที่ไม่ตรงกับ OKR ใหม่ทันที</span><span class="t-en">Shut Down Campaigns Misaligned with New OKRs Immediately</span></div><div class="cmp-st-sub"><span class="t-th">อย่าให้แคมเปญเดิมวิ่งต่อแค่เพราะ "เคยทำมาก่อน" ถ้าไม่ตรงกับ OKR ใหม่ให้หยุดและโยกงบไปที่แคมเปญที่ตรงกัน</span><span class="t-en">Never let old campaigns run just because "we have always done it." If they do not align with new OKRs, stop them and reallocate budget to aligned campaigns.</span></div></div></div>
-          </div>
-        </div>
-        <div class="cmp-foot">
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>ประชุมวางแผน / Planning Session</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>ทุก 3 เดือน / Quarterly</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ทุก Campaign มี KR รองรับ ไม่มี Budget รั่วไหลโดยไม่วัดผล</span><span class="t-en">Expected: Every campaign has a KR owner — no budget leaks without accountability</span></span>
-        </div>
-      </div>
-    </div>
-  </div>
-      <!-- preset 2: Recovery Mode -->
-      <div class="cmp-card" data-preset="2" style="display:none">
-        <div class="cmp-head">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
-          <div class="cmp-titles">
-            <div class="cmp-name"><span class="t-th">เร่งแก้ไข KR ที่ตามหลังด้วยการ Intervention เข้มข้น</span><span class="t-en">Intensive Intervention for Red KRs — Stop the Drift</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: KR ต่ำกว่า 50% ที่ mid-quarter หรือต่ำกว่า pace ที่ต้องการ 3 สัปดาห์ติด</span><span class="t-en">Trigger: KR below 50% at mid-quarter or below required pace for 3 consecutive weeks</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">เร่งแก้</span><span class="t-en">Urgent Fix</span></span>
-        </div>
-        <div class="cmp-body">
-          <div class="cmp-desc"><span class="t-th">KR ที่ตามหลังมากต้องการวิธีคิดที่ต่างจาก "ทำมากขึ้น" กุญแจคือระบุให้ชัดว่า bottleneck อยู่ที่ไหนในระบบ แล้วใส่ทรัพยากรตรงนั้น ไม่ใช่กระจายทั่ว — การรู้จุดที่ต้องแก้ไขเร็วที่สุดคือความต่างระหว่างทัน และ ไม่ทัน</span><span class="t-en">Red KRs need a different mindset than "do more." The key is identifying exactly where the bottleneck is and concentrating resources there — not spreading them. Speed of diagnosis is the difference between recovery and a missed quarter.</span></div>
-          <div class="cmp-steps">
-            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ระบุ Bottleneck ของ KR ที่ตามหลัง — Lead, Conversion หรือ Churn?</span><span class="t-en">Diagnose the KR Bottleneck — Lead, Conversion, or Churn?</span></div><div class="cmp-st-sub"><span class="t-th">วิเคราะห์ว่า KR ที่ตามหลังนั้นติดขัดตรงไหน: ยังไม่มีสมาชิกพอ (lead), สมาชิกมาแต่ไม่ซื้อ (conversion), หรือสมาชิกออกเร็วกว่าที่หาได้ (churn) แต่ละ bottleneck ต้องการแนวทางแก้ที่ต่างกัน</span><span class="t-en">Analyze where the KR is stuck: not enough leads, leads that don't convert, or churn exceeding acquisition pace. Each bottleneck requires a different fix.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ออกแบบ 2-สัปดาห์ Intervention โฟกัสที่ Bottleneck เดียว</span><span class="t-en">Design a 2-Week Intervention Focused on One Bottleneck</span></div><div class="cmp-st-sub"><span class="t-th">โฟกัสที่ bottleneck เดียวที่สำคัญที่สุด ออกแบบแคมเปญ/กิจกรรมที่แก้ตรงจุด วัดผลทุก 3 วัน ถ้าไม่ได้ผลให้ปรับทิศทางทันที ไม่ต้องรอครบ 2 สัปดาห์</span><span class="t-en">Focus on the single most critical bottleneck. Design a targeted intervention and measure every 3 days. Redirect if it is not working — do not wait 2 weeks for confirmation.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตัดสินใจ Scale หรือ Pivot หลัง 2 สัปดาห์</span><span class="t-en">Decision: Scale or Pivot After 2 Weeks</span></div><div class="cmp-st-sub"><span class="t-th">ถ้า KR เริ่มกลับมาเดินตาม pace → scale intervention ถ้ายังไม่ได้ผล → pivot strategy อย่าลงทุนซ้ำกับสิ่งที่พิสูจน์แล้วว่าไม่ทำงาน</span><span class="t-en">If KR starts tracking to pace → scale the intervention. If still not moving → pivot strategy. Do not reinvest in something already proven not to work.</span></div></div></div>
-          </div>
-        </div>
-        <div class="cmp-foot">
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>ตามช่องทางที่ระบุ / Channel TBD by diagnosis</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>2 สัปดาห์ / 2 weeks</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: KR กลับมาเดินตาม pace ภายใน 3 สัปดาห์</span><span class="t-en">Expected: KR back on pace within 3 weeks</span></span>
-        </div>
-      </div>
-      <div class="cmp-card" data-preset="2" style="display:none">
-        <div class="cmp-head">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
-          <div class="cmp-titles">
-            <div class="cmp-name"><span class="t-th">ปรับขอบเขต KR ถ้าเกินเยียวยาในไตรมาสนี้</span><span class="t-en">Rescope the KR If Recovery Is Impossible This Quarter</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: KR ตามหลังมากกว่า 60% ที่ mid-quarter และไม่มีทางทำถึงได้จริง</span><span class="t-en">Trigger: KR more than 60% behind at mid-quarter with no realistic path to completion</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-med"><span class="t-th">ปรับเป้า</span><span class="t-en">Rescope</span></span>
-        </div>
-        <div class="cmp-body">
-          <div class="cmp-desc"><span class="t-th">การปรับ scope ไม่ใช่การยอมแพ้ — เป็นการบริหารทรัพยากรอย่างชาญฉลาด KR ที่ตั้งไว้ไม่สมจริงและทีมรู้ดีว่าทำไม่ถึง จะทำให้ทุกคน disconnect และ disengaged เร็วกว่าที่คิด การ rescope พร้อม honesty ต่อทีมทำให้ momentum กลับมา</span><span class="t-en">Rescoping is not giving up — it is smart resource management. KRs that everyone knows are unreachable disconnect and disengage teams faster than expected. Honest rescoping with clear rationale restores momentum.</span></div>
-          <div class="cmp-steps">
-            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ประเมินอย่างตรงไปตรงมาว่าทำได้แค่ไหนจริงๆ</span><span class="t-en">Honestly Assess What Is Realistically Achievable This Quarter</span></div><div class="cmp-st-sub"><span class="t-th">ไม่ใช่ optimistic estimate ไม่ใช่ worst case — ใช้ actual pace ปัจจุบัน คำนวณว่าไตรมาสนี้จะถึงที่ X% จริงๆ แล้ว rescope ให้ตรงนั้น</span><span class="t-en">Not optimistic, not worst case — use actual current pace to project where you will actually end up. Rescope to that number.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">สื่อสารต่อทีมด้วยความโปร่งใสและ carry over plan</span><span class="t-en">Communicate Transparently and Present a Carry-Over Plan</span></div><div class="cmp-st-sub"><span class="t-th">อธิบายทีมว่าทำไมถึงปรับ scope + สิ่งที่เรียนรู้จากไตรมาสนี้ + แผน carry over ไปไตรมาสหน้า ทีมที่เข้าใจ "ทำไม" จะ re-engage ได้เร็วกว่า</span><span class="t-en">Explain to the team why scope is being adjusted + what was learned + the carry-over plan for next quarter. Teams that understand the "why" re-engage faster.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ใช้บทเรียนตั้งเป้า KR รอบหน้าให้สมจริงกว่าเดิม</span><span class="t-en">Use the Learning to Set More Realistic KRs Next Quarter</span></div><div class="cmp-st-sub"><span class="t-th">บันทึกชัดๆ ว่า KR นี้ตั้งผิดตรงไหน (scope, timing, dependency ที่ไม่ได้คิดถึง) เพื่อไม่ให้เกิดซ้ำในไตรมาสถัดไป</span><span class="t-en">Document clearly where this KR was set wrong (scope, timing, unforeseen dependencies) so the same mistake does not repeat next quarter.</span></div></div></div>
-          </div>
-        </div>
-        <div class="cmp-foot">
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>ประชุมทีม / Team Meeting</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>One-time · ช่วง mid-quarter</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ทีม re-engaged + KR ที่สมจริงสำหรับไตรมาสหน้า</span><span class="t-en">Expected: Team re-engaged + realistic KR set for next quarter</span></span>
-        </div>
-      </div>
-      <!-- preset 3: Accelerate Mode -->
-      <div class="cmp-card" data-preset="3" style="display:none">
-        <div class="cmp-head">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
-          <div class="cmp-titles">
-            <div class="cmp-name"><span class="t-th">ใช้ KR ที่ทำได้ดีเป็นหลักฐานขอทรัพยากรเพิ่ม</span><span class="t-en">Leverage Green KRs as Evidence to Request More Resources</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: KR อยู่เหนือ pace ที่ต้องการ 2 สัปดาห์ขึ้นไป</span><span class="t-en">Trigger: KR above required pace for 2+ consecutive weeks</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">ต่อยอด</span><span class="t-en">Accelerate</span></span>
-        </div>
-        <div class="cmp-body">
-          <div class="cmp-desc"><span class="t-th">ทีมที่ hit KR ต่อเนื่องมี credibility ที่เปลี่ยนเป็นงบประมาณได้จริง ใน accelerate mode ใช้ track record นี้เพื่อ pitch ขอทรัพยากรเพิ่ม — เพราะการแสดงหลักฐานว่า "เราทำได้จริง" น่าเชื่อถือกว่า "เราวางแผนจะทำ" มาก</span><span class="t-en">Teams that consistently hit KRs have credibility that converts into budget. In accelerate mode, use this track record to pitch for more resources — showing "we already do it" is far more persuasive than "we plan to."</span></div>
-          <div class="cmp-steps">
-            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">สร้าง OKR Win Report จาก KR ที่ทำได้ดี</span><span class="t-en">Build an OKR Win Report from High-Performing KRs</span></div><div class="cmp-st-sub"><span class="t-th">แสดง revenue impact, ต้นทุนต่อผลลัพธ์ และ ROI ที่ชัดเจน 1 หน้าที่มีตัวเลขจริงดีกว่า presentation 10 สไลด์ที่เต็มไปด้วยแผน</span><span class="t-en">Show revenue impact, cost per outcome, and clear ROI. One page with real numbers beats a 10-slide presentation full of plans.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">Pitch ขอทรัพยากรเพิ่มโดยใช้ report นี้เป็นหลักฐาน</span><span class="t-en">Pitch for More Resources Using the Win Report as Evidence</span></div><div class="cmp-st-sub"><span class="t-th">เชื่อมผล KR กับ business outcome จริง: "เพิ่มงบ 20% จะเพิ่มผลลัพธ์ X% ตาม pattern ที่เห็น" ผู้บริหารอนุมัติงบที่มีหลักฐาน ไม่ใช่งบที่มีแค่ความตั้งใจ</span><span class="t-en">Connect KR results to actual business outcomes: "20% more budget should deliver X% more results based on the pattern we see." Executives approve budgets with evidence, not budgets with intentions.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ระบุขั้นตอน scale ที่ชัดเจนถ้าได้ทรัพยากรเพิ่ม</span><span class="t-en">Define the Clear Scaling Playbook If Resources Are Approved</span></div><div class="cmp-st-sub"><span class="t-th">อย่าขอทรัพยากรโดยไม่มีแผน scale ที่ชัดเจน: "ถ้าได้ X เราจะทำ Y ใน Z วัน" ทำให้ผู้อนุมัติมั่นใจว่าทรัพยากรจะถูกใช้อย่างมีประสิทธิภาพจริง</span><span class="t-en">Do not request resources without a clear scaling playbook: "If we get X, we will do Y in Z days." Gives approvers confidence that resources will be used efficiently.</span></div></div></div>
-          </div>
-        </div>
-        <div class="cmp-foot">
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> <strong>Presentation · การประชุม</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>เมื่อ KR สีเขียว / When KR is green</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: ได้ทรัพยากรเพิ่มเพื่อ scale สิ่งที่พิสูจน์แล้วว่าทำงานได้</span><span class="t-en">Expected: Additional resources approved to scale what is already proven to work</span></span>
-        </div>
-      </div>
-      <div class="cmp-card" data-preset="3" style="display:none">
-        <div class="cmp-head">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-          <div class="cmp-titles">
-            <div class="cmp-name"><span class="t-th">ตั้งเป้า KR รอบหน้าสูงขึ้นด้วยข้อมูลจริงจากไตรมาสนี้</span><span class="t-en">Raise Next-Quarter KR Targets Using This Quarter's Actuals</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อไรใช้: ปลายไตรมาส — KR hit เกิน 90% + เตรียมวาง OKR รอบหน้า</span><span class="t-en">Trigger: End of quarter — KR exceeds 90% and preparing next cycle OKRs</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-med"><span class="t-th">ยกระดับ</span><span class="t-en">Level Up</span></span>
-        </div>
-        <div class="cmp-body">
-          <div class="cmp-desc"><span class="t-th">KR ที่ตั้งโดยไม่มีข้อมูลฐานมักเป็น "stretch goal แบบเดา" แต่ KR รอบหน้าสามารถตั้งได้อย่างมีหลักฐาน โดยใช้ actual performance ไตรมาสนี้เป็นฐาน — ทำให้เป้าหมายท้าทายแต่สมจริง ไม่ใช่ wishful thinking</span><span class="t-en">KRs set without baseline data are often guessed stretch goals. Next quarter's KRs can be set with evidence — using this quarter's actual performance as the foundation. Ambitious but achievable, not wishful thinking.</span></div>
-          <div class="cmp-steps">
-            <div class="cmp-step"><span class="cmp-sn">1</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">วิเคราะห์ Actual Rate ของ KR ที่ hit — เราทำได้ที่ Rate เท่าไร?</span><span class="t-en">Analyze the Actual Rate of Completed KRs — What Rate Did We Achieve?</span></div><div class="cmp-st-sub"><span class="t-th">ดูว่า KR ที่ทำได้นั้นทำได้ที่ rate เท่าไรจริงๆ (เช่น retention เพิ่ม 3% ต่อเดือน) และถ้าลงทุนเพิ่ม 20% จะเพิ่ม rate ได้อีกเท่าไรตาม pattern ที่เห็น</span><span class="t-en">See what rate the completed KR actually achieved (e.g. retention grew 3% per month). If investment increases 20%, how much more rate gain is reasonable based on the pattern seen?</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">2</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">ตั้ง KR รอบหน้าที่ 20–30% สูงกว่า Actual ปัจจุบัน</span><span class="t-en">Set Next-Quarter KR at 20–30% Above Current Actuals</span></div><div class="cmp-st-sub"><span class="t-th">ไม่ใช่ 2x ไม่ใช่ 1.05x — 20–30% สูงกว่า actual คือ zone ที่ท้าทายแต่สมจริง ทำให้ทีมต้องพัฒนาแต่ไม่รู้สึกว่าเป้าเป็นไปไม่ได้</span><span class="t-en">Not 2x, not 1.05x — 20–30% above actuals is the zone that is ambitious but achievable. The team must improve but does not feel the target is impossible.</span></div></div></div>
-            <div class="cmp-step"><span class="cmp-sn">3</span><div class="cmp-st"><div class="cmp-st-title"><span class="t-th">บันทึกว่าตั้งตัวเลขนี้จากข้อมูลอะไร</span><span class="t-en">Document the Rationale Behind Every Number You Set</span></div><div class="cmp-st-sub"><span class="t-th">ทุก KR ต้องมีเหตุผลที่จับต้องได้ว่าทำไมถึงตั้งตัวเลขนั้น เพื่อ defend ได้ในการ review และเพื่อให้ทีมเชื่อว่าเป้าหมายนั้นเป็นไปได้จริง</span><span class="t-en">Every KR must have a defensible rationale — so it can be explained in review and so the team believes the target is actually achievable.</span></div></div></div>
-          </div>
-        </div>
-        <div class="cmp-foot">
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4VP5z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> <strong>วางแผน OKR / OKR Planning Session</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <strong>สิ้นไตรมาส / End of quarter</strong></span>
-          <span class="cmp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> <span class="t-th">คาดการณ์: OKR ไตรมาสหน้าท้าทายกว่าเดิม + ทีม buy-in เพราะมีหลักฐาน</span><span class="t-en">Expected: Next quarter OKRs more ambitious + team buy-in because targets are evidence-based</span></span>
-        </div>
-      </div>
+
 </main>
 
 <footer>
@@ -488,7 +272,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
 <script>
   const fmt=n=>Number(n||0).toLocaleString();
   let _data=null;
-  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  async function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const keys=Object.keys(rows[0]);const wb=new ExcelJS.Workbook();const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const ws=wb.addWorksheet(sn);ws.columns=keys.map(key=>({key,header:key,width:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws.getRow(1).eachCell(cell=>{cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}};cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(1).height=22;rows.forEach(row=>ws.addRow(row));ws.views=[{state:'frozen',ySplit:1}];const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;a.click();URL.revokeObjectURL(url)}
   function _dlOKR(){downloadXLSX('okr_scorecard.xlsx',(_data.objectives||[]).flatMap(obj=>obj.krs.map(kr=>({'Objective':obj.name,'Key Result':kr.name,'Current Value':kr.current,'Target':kr.target,'Unit':kr.unit,'Score (%)':krScore(kr.current,kr.target)+'%'}))))}
   let lang=localStorage.getItem('crm_lang')||'th';
   document.body.classList.toggle('lang-en',lang==='en');
@@ -608,12 +392,13 @@ body.light th{background:rgba(255,255,255,.5)!important}
     });
   }
 
+  function apiUrl(base,fresh){const ag=localStorage.getItem('crm_agent')||'';const p=[];if(fresh)p.push('refresh=1');if(ag)p.push('agent='+ag);return p.length?base+'?'+p.join('&'):base;}
   const CACHE_KEY = 'okr_data';
   async function loadData(fresh=false){
     try{
       const cached = localStorage.getItem(CACHE_KEY);
       if(cached && !fresh){ render(JSON.parse(cached)); }
-      const res=await fetch(fresh?'/api/okr?refresh=1':'/api/okr');
+      const res=await fetch(apiUrl('/api/okr',fresh));
       if(!res.ok) throw new Error(res.statusText);
       const data = await res.json();
       localStorage.setItem(CACHE_KEY, JSON.stringify(data));

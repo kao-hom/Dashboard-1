@@ -176,7 +176,7 @@ body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!i
 body.light th{background:rgba(255,255,255,.5)!important}
 
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
@@ -305,36 +305,11 @@ body.light th{background:rgba(255,255,255,.5)!important}
   <!-- Conclusion -->
   <div class="mb-32">
     <div class="section-title">
-      <span class="t-th">สรุปผลและข้อเสนอแนะ</span><span class="t-en">Summary & Recommendations</span>
+      <span class="t-th">สรุปผลการวิเคราะห์</span><span class="t-en">Data Analysis Conclusion</span>
     </div>
     <div class="conclusion-grid" id="conclusion"></div>
   </div>
 
-  <!-- ══ NEXT STEPS ══ -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
-      <span class="t-en">Next Steps · Developer & Sales Team</span>
-    </div>
-    <div class="next-grid">
-      <div class="next-card" style="border-top:3px solid #818cf8">
-        <div class="next-label" style="color:#818cf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Developer</div>
-        <ul class="next-list">
-          <li><span class="next-num" style="color:#818cf8">01</span><span><span class="t-th">สร้าง real-time churn prediction API: score สมาชิกทุกวัน เปิด endpoint <code>/api/member/{id}/churn-risk</code> ให้ทีมเรียกใช้</span><span class="t-en">Build real-time churn prediction API: score every member daily, expose <code>/api/member/{id}/churn-risk</code> for the team.</span></span></li>
-          <li><span class="next-num" style="color:#818cf8">02</span><span><span class="t-th">เชื่อม churn score เข้า member profile page — AM เห็น risk level ก่อนโทรหาสมาชิกได้ทันที</span><span class="t-en">Integrate churn score into the member profile page — AM sees risk level before calling.</span></span></li>
-          <li><span class="next-num" style="color:#818cf8">03</span><span><span class="t-th">เชื่อม churn alert กับ LINE notification: เมื่อสมาชิกข้ามเกณฑ์ high-risk ให้ notify AM ที่ดูแลร้านนั้นโดยตรง</span><span class="t-en">Connect churn alert to LINE notification: when a member crosses the high-risk threshold, notify their account manager directly.</span></span></li>
-        </ul>
-      </div>
-      <div class="next-card" style="border-top:3px solid #10b981">
-        <div class="next-label" style="color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Sales Team</div>
-        <ul class="next-list">
-          <li><span class="next-num" style="color:#10b981">01</span><span><span class="t-th">โทรหา top 20 ร้านที่มีสมาชิก high-value เสี่ยง churn มากที่สุด ทันทีวันนี้ — ROI ต่อการโทรหนึ่งครั้งสูงมาก</span><span class="t-en">Call the top 20 shops with the most at-risk high-value members today — ROI per call is extremely high.</span></span></li>
-          <li><span class="next-num" style="color:#10b981">02</span><span><span class="t-th">สร้าง win-back offer เฉพาะสำหรับเดือนที่ churn rate พุ่งสูง (ดูจาก bar chart) — timing offer ให้ตรงกับ pattern จริง</span><span class="t-en">Create win-back offers timed to the highest-churn months (the bar chart spikes) — target the pattern, not random months.</span></span></li>
-          <li><span class="next-num" style="color:#10b981">03</span><span><span class="t-th">ระบุร้านที่ churn ต่ำที่สุด แล้ว interview หา "best practice" เพื่อสร้าง playbook ให้ร้านอื่นทำตาม</span><span class="t-en">Find the lowest-churn shops, interview them, and build a "best practice" playbook to share with higher-churn shops.</span></span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
 
   
 </main>
@@ -346,7 +321,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
 
 <script>
   let _data = null;
-  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  async function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const keys=Object.keys(rows[0]);const wb=new ExcelJS.Workbook();const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const ws=wb.addWorksheet(sn);ws.columns=keys.map(key=>({key,header:key,width:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws.getRow(1).eachCell(cell=>{cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}};cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(1).height=22;rows.forEach(row=>ws.addRow(row));ws.views=[{state:'frozen',ySplit:1}];const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;a.click();URL.revokeObjectURL(url)}
   function _dlRisk(){const tot=Number(_data.summary.total)||1;const pct=n=>Math.round(Number(n)/tot*100)+'%';downloadXLSX('churn_risk_breakdown.xlsx',[{risk_level:'At Risk (90-180d)',count:_data.summary.risk_90_180,pct_of_total:pct(_data.summary.risk_90_180)},{risk_level:'Critical (181-365d)',count:_data.summary.risk_180_365,pct_of_total:pct(_data.summary.risk_180_365)},{risk_level:'Total At Risk',count:Number(_data.summary.risk_90_180)+Number(_data.summary.risk_180_365),pct_of_total:pct(Number(_data.summary.risk_90_180)+Number(_data.summary.risk_180_365))},{risk_level:'Lost (365d+)',count:_data.summary.lost_365plus,pct_of_total:pct(_data.summary.lost_365plus)},{risk_level:'Grand Total',count:_data.summary.total,pct_of_total:'100%'}])}
   function _dlHighVal(){downloadXLSX('churn_high_value_at_risk.xlsx',(_data.top_risk||[]).map(r=>({'Member ID':r.member_id,'Days Since Last Visit':r.days_silent,'Total Purchases':r.tx_count,'Points Balance':r.points,'Shop':r.shop_name,'Risk Level':r.risk_level})))}
   function _dlShops(){downloadXLSX('churn_shops_at_risk.xlsx',(_data.by_shop||[]).map(r=>({'Shop Name':r.shop_name,'At-Risk Members':r.at_risk_count})))}
@@ -469,44 +444,45 @@ body.light th{background:rgba(255,255,255,.5)!important}
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
         <div class="concl-title"><span class="t-th">ขนาดของปัญหา</span><span class="t-en">Scale of the Problem</span></div>
         <div class="concl-body">
-          <span class="t-th">สมาชิก <span class="concl-highlight" data-csv data-tooltip="Silent 90–180 days + silent 181–365 days\nLast visit between 90 and 365 days ago\nStill recoverable — has not yet fully lapsed\n↓ Click to download breakdown CSV" onclick="_dlRisk()">${fmt(totalAtRisk)}</span> คน (${atRiskPct}%) กำลังจะหาย — ก่อนที่จะสาย ควรเริ่ม win-back campaign ทันที</span>
-          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Silent 90–180 days + silent 181–365 days\nLast visit between 90 and 365 days ago\nStill recoverable — has not yet fully lapsed\n↓ Click to download breakdown CSV" onclick="_dlRisk()">${fmt(totalAtRisk)}</span> members (${atRiskPct}%) are going silent. Launch a win-back campaign before they're gone.</span>
+          <span class="t-th">สมาชิก <span class="concl-highlight" data-csv data-tooltip="Silent 90–180 days + silent 181–365 days\nLast visit between 90 and 365 days ago\nStill recoverable — has not yet fully lapsed\n↓ Click to download breakdown CSV" onclick="_dlRisk()">${fmt(totalAtRisk)}</span> คน (${atRiskPct}%) ไม่มีกิจกรรมในช่วง 90–365 วัน — ยังอยู่ในระบบแต่ไม่ได้มาใช้บริการ</span>
+          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Silent 90–180 days + silent 181–365 days\nLast visit between 90 and 365 days ago\nStill recoverable — has not yet fully lapsed\n↓ Click to download breakdown CSV" onclick="_dlRisk()">${fmt(totalAtRisk)}</span> members (${atRiskPct}%) show no activity in the past 90–365 days — still in the system but not returning.</span>
         </div>
-        <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มนี้</span><span class="t-en">This Segment</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.4 2.4 0 0 0 0 3.41l7.56 7.57a2.4 2.4 0 0 0 3.41 0l7.57-7.57a2.4 2.4 0 0 0 0-3.41l-7.57-7.56a2.4 2.4 0 0 0-3.41 0L2.7 10.3"/></svg></span>
         <div class="concl-title"><span class="t-th">กู้คืน High-Value ก่อน</span><span class="t-en">Win Back High-Value First</span></div>
         <div class="concl-body">
-          <span class="t-th">มีสมาชิกที่เคยซื้อ ≥2 ครั้งและกำลังเงียบ <span class="concl-highlight" data-csv data-tooltip="Silent 90–365 days with at least 2 lifetime purchases\nProven repeat buyers — highest return to win back\nTop 100 by purchase count, then recency\n↓ Click to download member list" onclick="_dlHighVal()">${fmt(highVal)}</span> คน — กลุ่มนี้คุ้มค่าที่สุดที่จะลงทุนกู้คืน</span>
-          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Silent 90–365 days with at least 2 lifetime purchases\nProven repeat buyers — highest return to win back\nTop 100 by purchase count, then recency\n↓ Click to download member list" onclick="_dlHighVal()">${fmt(highVal)}</span> members with ≥2 purchases are going silent. These are your highest-ROI win-back targets.</span>
+          <span class="t-th">มีสมาชิกที่เคยซื้อ ≥2 ครั้งและไม่มีกิจกรรม 90–365 วัน <span class="concl-highlight" data-csv data-tooltip="Silent 90–365 days with at least 2 lifetime purchases\nProven repeat buyers — highest return to win back\nTop 100 by purchase count, then recency\n↓ Click to download member list" onclick="_dlHighVal()">${fmt(highVal)}</span> คน — กลุ่มนี้มีประวัติการซื้อซ้ำในระดับสูง</span>
+          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Silent 90–365 days with at least 2 lifetime purchases\nProven repeat buyers — highest return to win back\nTop 100 by purchase count, then recency\n↓ Click to download member list" onclick="_dlHighVal()">${fmt(highVal)}</span> members with ≥2 purchases show no activity in the past 90–365 days. This group has a proven repeat-purchase history.</span>
         </div>
-        <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มซื้อซ้ำ</span><span class="t-en">Repeat Buyers</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
         <div class="concl-title"><span class="t-th">ร้านที่ต้องเร่งแก้</span><span class="t-en">Shop Needing Attention</span></div>
         <div class="concl-body">
-          <span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Shop with the most at-risk members\nAt-risk = last visit 90–365 days ago with 2+ purchases\nTop 10 shops ranked by at-risk member count\n↓ Click to download all shops ranking" onclick="_dlShops()">${topShop}</span> มีสมาชิกเสี่ยงสูงสุด (${topShopCount} คน) — แจ้ง account manager ของร้านนี้ให้ดำเนินการ</span>
-          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Shop with the most at-risk members\nAt-risk = last visit 90–365 days ago with 2+ purchases\nTop 10 shops ranked by at-risk member count\n↓ Click to download all shops ranking" onclick="_dlShops()">${topShop}</span> has the most at-risk members (${topShopCount}). Flag the account manager to act now.</span>
+          <span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Shop with the most at-risk members\nAt-risk = last visit 90–365 days ago with 2+ purchases\nTop 10 shops ranked by at-risk member count\n↓ Click to download all shops ranking" onclick="_dlShops()">${topShop}</span> มีสมาชิกที่ไม่มีกิจกรรมมากที่สุด (${topShopCount} คน) — ร้านค้านี้มีสัดส่วน at-risk members สูงสุดในฐานข้อมูล</span>
+          <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Shop with the most at-risk members\nAt-risk = last visit 90–365 days ago with 2+ purchases\nTop 10 shops ranked by at-risk member count\n↓ Click to download all shops ranking" onclick="_dlShops()">${topShop}</span> has the highest count of inactive members (${topShopCount}). This shop has the largest share of at-risk members in the dataset.</span>
         </div>
-        <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
+        <span class="concl-badge badge-med"><span class="t-th">ร้านสูงสุด</span><span class="t-en">Top Shop</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
-        <div class="concl-title"><span class="t-th">แนวทาง Win-Back</span><span class="t-en">Win-Back Playbook</span></div>
+        <div class="concl-title"><span class="t-th">รูปแบบความเงียบตามระยะเวลา</span><span class="t-en">Silence Pattern by Duration</span></div>
         <div class="concl-body">
-          <span class="t-th">90–180 วัน: ส่ง coupon พิเศษ · 181–365 วัน: โทรหาหรือ LINE ส่วนตัว · 365+ วัน: ยอมรับและทำ re-acquisition แทน</span>
-          <span class="t-en">90–180 days: special coupon · 181–365 days: personal LINE/call · 365+ days: treat as re-acquisition, not win-back.</span>
+          <span class="t-th">90–180 วัน: สมาชิกยังอยู่ในระยะที่อาจฟื้นตัวได้ · 181–365 วัน: ห่างนานขึ้นและ engagement ลดลง · 365+ วัน: ห่างเกินกว่า 1 ปี</span>
+          <span class="t-en">90–180 days: member still within recoverable window · 181–365 days: extended absence with declining engagement · 365+ days: inactive for over 1 year.</span>
         </div>
-        <span class="concl-badge badge-low"><span class="t-th">แนวทาง</span><span class="t-en">Strategy</span></span>
+        <span class="concl-badge badge-low"><span class="t-th">รูปแบบข้อมูล</span><span class="t-en">Data Pattern</span></span>
       </div>
     `;
   }
 
+  function apiUrl(base,fresh){const ag=localStorage.getItem('crm_agent')||'';const p=[];if(fresh)p.push('refresh=1');if(ag)p.push('agent='+ag);return p.length?base+'?'+p.join('&'):base;}
   async function loadData(refresh = false) {
     try {
-      const r = await fetch('/api/churn' + (refresh ? '?refresh=1' : ''));
+      const r = await fetch(apiUrl('/api/churn',refresh));
       if (!r.ok) throw new Error(r.status);
       const d = await r.json();
       render(d);

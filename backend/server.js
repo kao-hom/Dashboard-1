@@ -22,6 +22,16 @@ const TTL    = 60 * 60 * 1000;
 function getCache(key)       { const c = caches[key]; return c && Date.now() - c.time < TTL ? c.data : null; }
 function setCache(key, data) { caches[key] = { data, time: Date.now() }; }
 
+// Agent filter helpers — A/B/C split members by member_id % 3
+function agentFilter(agent, alias = '') {
+  const col = alias ? `${alias}.member_id` : 'member_id';
+  if (agent === 'A') return `AND (${col} % 3) = 0`;
+  if (agent === 'B') return `AND (${col} % 3) = 1`;
+  if (agent === 'C') return `AND (${col} % 3) = 2`;
+  return '';
+}
+function agentSuffix(agent) { return ['A', 'B', 'C'].includes(agent) ? `_${agent}` : ''; }
+
 // ── Health ────────────────────────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.get('/health',     (_req, res) => res.json({ status: 'ok' }));
@@ -109,8 +119,11 @@ app.get('/api/race', async (req, res) => {
 // ── RFM ───────────────────────────────────────────────────────────────────────
 app.get('/api/rfm', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('rfm');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const cacheKey = `rfm${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[segs], [recDist], [freqDist]] = await Promise.all([
@@ -142,7 +155,7 @@ app.get('/api/rfm', async (req, res) => {
                  WHEN COALESCE(member_report_use_topupmoney_count,0)>=2 THEN 3
                  WHEN COALESCE(member_report_use_topupmoney_count,0)>=1 THEN 2
                  ELSE 1 END AS f
-          FROM member WHERE member_lastlogin IS NOT NULL
+          FROM member WHERE member_lastlogin IS NOT NULL ${af}
         ) t
       `),
 
@@ -154,7 +167,7 @@ app.get('/api/rfm', async (req, res) => {
           SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 91 AND 180 THEN 1 ELSE 0 END) AS d180,
           SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) BETWEEN 181 AND 365 THEN 1 ELSE 0 END) AS d365,
           SUM(CASE WHEN DATEDIFF(CURDATE(),member_lastlogin) > 365               THEN 1 ELSE 0 END) AS d365plus
-        FROM member WHERE member_lastlogin IS NOT NULL
+        FROM member WHERE member_lastlogin IS NOT NULL ${af}
       `),
 
       pool.execute(`
@@ -164,12 +177,12 @@ app.get('/api/rfm', async (req, res) => {
           SUM(CASE WHEN member_report_use_topupmoney_count=2                         THEN 1 ELSE 0 END) AS f2,
           SUM(CASE WHEN member_report_use_topupmoney_count BETWEEN 3 AND 5           THEN 1 ELSE 0 END) AS f3_5,
           SUM(CASE WHEN member_report_use_topupmoney_count > 5                       THEN 1 ELSE 0 END) AS f5plus
-        FROM member WHERE member_lastlogin IS NOT NULL
+        FROM member WHERE member_lastlogin IS NOT NULL ${af}
       `),
     ]);
 
     const data = { segments: segs[0], recency_dist: recDist[0], freq_dist: freqDist[0], updated_at: new Date().toISOString() };
-    setCache('rfm', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -177,8 +190,11 @@ app.get('/api/rfm', async (req, res) => {
 // ── COHORT ────────────────────────────────────────────────────────────────────
 app.get('/api/cohort', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('cohort');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const cacheKey = `cohort${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[yearlyRows], [monthlyRows]] = await Promise.all([
@@ -192,7 +208,7 @@ app.get('/api/cohort', async (req, res) => {
           SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 180 DAY) THEN 1 ELSE 0 END) AS active_180d,
           SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS active_365d
         FROM member
-        WHERE member_dateregister IS NOT NULL AND YEAR(member_dateregister) BETWEEN 2019 AND 2026
+        WHERE member_dateregister IS NOT NULL AND YEAR(member_dateregister) BETWEEN 2019 AND 2026 ${af}
         GROUP BY cohort_year ORDER BY cohort_year
       `),
 
@@ -203,13 +219,13 @@ app.get('/api/cohort', async (req, res) => {
           SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90  DAY) THEN 1 ELSE 0 END) AS active_90d,
           SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS active_365d
         FROM member
-        WHERE member_dateregister >= '2023-01-01'
+        WHERE member_dateregister >= '2023-01-01' ${af}
         GROUP BY cohort_month ORDER BY cohort_month
       `),
     ]);
 
     const data = { yearly: yearlyRows, monthly: monthlyRows, updated_at: new Date().toISOString() };
-    setCache('cohort', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -217,8 +233,11 @@ app.get('/api/cohort', async (req, res) => {
 // ── BCG ───────────────────────────────────────────────────────────────────────
 app.get('/api/bcg', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('bcg');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const afm      = agentFilter(agent, 'm');
+    const cacheKey = `bcg${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[shopRows]] = await Promise.all([
@@ -231,7 +250,7 @@ app.get('/api/bcg', async (req, res) => {
           SUM(CASE WHEN m.member_dateregister >= '2024-04-01' AND m.member_dateregister < '2025-04-01' THEN 1 ELSE 0 END)               AS prev_12m
         FROM shop s
         INNER JOIN member m ON s.shop_id = m.shop_id
-        WHERE (s.shop_disable IS NULL OR s.shop_disable != 'Y')
+        WHERE (s.shop_disable IS NULL OR s.shop_disable != 'Y') ${afm}
         GROUP BY s.shop_id, s.shop_name
         HAVING total_members >= 20
         ORDER BY total_members DESC
@@ -266,7 +285,7 @@ app.get('/api/bcg', async (req, res) => {
 
     const qc = shops.reduce((a, s) => { a[s.quadrant] = (a[s.quadrant]||0)+1; return a; }, {});
     const data = { shops, quadrant_counts: qc, avg_members: Math.round(avg), updated_at: new Date().toISOString() };
-    setCache('bcg', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -442,8 +461,12 @@ app.get('/api/bsc', async (req, res) => {
 // ── CHURN RISK ────────────────────────────────────────────────────────────────
 app.get('/api/churn', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('churn');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const afm      = agentFilter(agent, 'm');
+    const cacheKey = `churn${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[summaryRows], [byMonthRows], [topRiskRows], [byShopRows]] = await Promise.all([
@@ -457,13 +480,13 @@ app.get('/api/churn', async (req, res) => {
             AND COALESCE(member_report_use_topupmoney_count,0) >= 2                                                               THEN 1 ELSE 0 END) AS high_value_at_risk,
           SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)                                                 THEN 1 ELSE 0 END) AS active,
           COUNT(*) AS total
-        FROM member WHERE member_lastlogin IS NOT NULL
+        FROM member WHERE member_lastlogin IS NOT NULL ${af}
       `),
 
       pool.execute(`
         SELECT DATE_FORMAT(member_lastlogin,'%Y-%m') AS month, COUNT(*) AS count
         FROM member
-        WHERE member_lastlogin BETWEEN '2022-01-01' AND '2025-10-01'
+        WHERE member_lastlogin BETWEEN '2022-01-01' AND '2025-10-01' ${af}
         GROUP BY month ORDER BY month
       `),
 
@@ -484,7 +507,7 @@ app.get('/api/churn', async (req, res) => {
         WHERE m.member_lastlogin IS NOT NULL
           AND m.member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY)
           AND m.member_lastlogin <= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
-          AND COALESCE(m.member_report_use_topupmoney_count,0) >= 2
+          AND COALESCE(m.member_report_use_topupmoney_count,0) >= 2 ${afm}
         ORDER BY tx_count DESC, days_silent ASC
         LIMIT 100
       `),
@@ -498,7 +521,7 @@ app.get('/api/churn', async (req, res) => {
         WHERE m.member_lastlogin IS NOT NULL
           AND m.member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY)
           AND m.member_lastlogin <= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
-          AND COALESCE(m.member_report_use_topupmoney_count,0) >= 2
+          AND COALESCE(m.member_report_use_topupmoney_count,0) >= 2 ${afm}
         GROUP BY m.shop_id, s.shop_name
         ORDER BY at_risk_count DESC
         LIMIT 10
@@ -512,7 +535,7 @@ app.get('/api/churn', async (req, res) => {
       by_shop:    byShopRows,
       updated_at: new Date().toISOString(),
     };
-    setCache('churn', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -520,8 +543,11 @@ app.get('/api/churn', async (req, res) => {
 // ── TIME PATTERNS ─────────────────────────────────────────────────────────────
 app.get('/api/timepatterns', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('timepatterns');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const cacheKey = `timepatterns${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[heatmapRows], [byHourRows], [byDowRows], [monthlyRows]] = await Promise.all([
@@ -534,7 +560,7 @@ app.get('/api/timepatterns', async (req, res) => {
         FROM pointhistory
         WHERE pointhistory_datetime IS NOT NULL
           AND pointhistory_type = 'add'
-          AND pointhistory_datetime >= '2023-01-01'
+          AND pointhistory_datetime >= '2023-01-01' ${af}
         GROUP BY dow, hour ORDER BY dow, hour
       `),
 
@@ -543,7 +569,7 @@ app.get('/api/timepatterns', async (req, res) => {
         FROM pointhistory
         WHERE pointhistory_type = 'add'
           AND pointhistory_datetime IS NOT NULL
-          AND pointhistory_datetime >= '2023-01-01'
+          AND pointhistory_datetime >= '2023-01-01' ${af}
         GROUP BY hour ORDER BY hour
       `),
 
@@ -552,7 +578,7 @@ app.get('/api/timepatterns', async (req, res) => {
         FROM pointhistory
         WHERE pointhistory_type = 'add'
           AND pointhistory_datetime IS NOT NULL
-          AND pointhistory_datetime >= '2023-01-01'
+          AND pointhistory_datetime >= '2023-01-01' ${af}
         GROUP BY dow ORDER BY dow
       `),
 
@@ -560,7 +586,7 @@ app.get('/api/timepatterns', async (req, res) => {
         SELECT DATE_FORMAT(pointhistory_datetime,'%Y-%m') AS month, COUNT(*) AS events
         FROM pointhistory
         WHERE pointhistory_type = 'add'
-          AND pointhistory_datetime >= '2023-01-01'
+          AND pointhistory_datetime >= '2023-01-01' ${af}
         GROUP BY month ORDER BY month
       `),
     ]);
@@ -572,7 +598,7 @@ app.get('/api/timepatterns', async (req, res) => {
       monthly:    monthlyRows,
       updated_at: new Date().toISOString(),
     };
-    setCache('timepatterns', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -580,22 +606,26 @@ app.get('/api/timepatterns', async (req, res) => {
 // ── CLV (Customer Lifetime Value) ─────────────────────────────────────────────
 app.get('/api/clv', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('clv');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const afm      = agentFilter(agent, 'm');
+    const cacheKey = `clv${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[summaryRows], [memberSpendRows], [monthlyRows], [shopRows]] = await Promise.all([
-      pool.execute(`SELECT COUNT(*) AS total_members FROM member`),
+      pool.execute(`SELECT COUNT(*) AS total_members FROM member WHERE 1=1 ${af}`),
       pool.execute(`
         SELECT member_id, SUM(topupmoney_amount) AS total_spend, COUNT(*) AS tx_count
-        FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL
+        FROM topupmoney WHERE (topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) ${af}
         GROUP BY member_id
       `),
       pool.execute(`
         SELECT DATE_FORMAT(topupmoney_datetime,'%Y-%m') AS month,
                COUNT(*) AS transactions, ROUND(SUM(topupmoney_amount),0) AS revenue
         FROM topupmoney
-        WHERE (topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AND topupmoney_datetime >= '2023-01-01'
+        WHERE (topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AND topupmoney_datetime >= '2023-01-01' ${af}
         GROUP BY month ORDER BY month
       `),
       pool.execute(`
@@ -604,6 +634,7 @@ app.get('/api/clv', async (req, res) => {
                ROUND(AVG(t.topupmoney_amount),0) AS avg_topup
         FROM member m
         JOIN topupmoney t ON m.member_id=t.member_id AND (t.topupmoney_notcancel!='Y' OR t.topupmoney_notcancel IS NULL)
+        WHERE 1=1 ${afm}
         GROUP BY m.shop_id ORDER BY total_revenue DESC LIMIT 10
       `),
     ]);
@@ -635,7 +666,7 @@ app.get('/api/clv', async (req, res) => {
       ],
       monthly: monthlyRows, top_shops: shopRows, updated_at: new Date().toISOString(),
     };
-    setCache('clv', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -643,26 +674,29 @@ app.get('/api/clv', async (req, res) => {
 // ── FUNNEL ────────────────────────────────────────────────────────────────────
 app.get('/api/funnel', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('funnel');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const cacheKey = `funnel${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[stageRows], [regMonthlyRows], [convMonthlyRows]] = await Promise.all([
       pool.execute(`
         SELECT
-          (SELECT COUNT(*) FROM member) AS registered,
-          (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member')) AS activated,
-          (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve) AS promo_engaged,
-          (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS converted,
-          (SELECT COUNT(DISTINCT member_id) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS retained
+          (SELECT COUNT(*) FROM member WHERE 1=1 ${af}) AS registered,
+          (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member') ${af}) AS activated,
+          (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve WHERE 1=1 ${af}) AS promo_engaged,
+          (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE (topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) ${af}) AS converted,
+          (SELECT COUNT(DISTINCT member_id) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) ${af}) AS retained
       `),
       pool.execute(`
         SELECT DATE_FORMAT(member_dateregister,'%Y-%m') AS month, COUNT(*) AS registered
-        FROM member WHERE member_dateregister >= '2022-01-01' GROUP BY month ORDER BY month
+        FROM member WHERE member_dateregister >= '2022-01-01' ${af} GROUP BY month ORDER BY month
       `),
       pool.execute(`
         SELECT DATE_FORMAT(topupmoney_datetime,'%Y-%m') AS month, COUNT(DISTINCT member_id) AS new_payers
-        FROM topupmoney WHERE (topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AND topupmoney_datetime >= '2022-01-01'
+        FROM topupmoney WHERE (topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AND topupmoney_datetime >= '2022-01-01' ${af}
         GROUP BY month ORDER BY month
       `),
     ]);
@@ -687,7 +721,7 @@ app.get('/api/funnel', async (req, res) => {
       monthly_conversions: convMonthlyRows,
       updated_at: new Date().toISOString(),
     };
-    setCache('funnel', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -695,18 +729,21 @@ app.get('/api/funnel', async (req, res) => {
 // ── PARETO ────────────────────────────────────────────────────────────────────
 app.get('/api/pareto', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('pareto');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const cacheKey = `pareto${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[memberSpendRows], [shopMemberRows], [groupRows]] = await Promise.all([
       pool.execute(`
         SELECT member_id, SUM(topupmoney_amount) AS total_spend
-        FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL
+        FROM topupmoney WHERE (topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) ${af}
         GROUP BY member_id ORDER BY total_spend DESC
       `),
       pool.execute(`
-        SELECT shop_id, COUNT(member_id) AS member_count FROM member GROUP BY shop_id ORDER BY member_count DESC
+        SELECT shop_id, COUNT(member_id) AS member_count FROM member WHERE 1=1 ${af} GROUP BY shop_id ORDER BY member_count DESC
       `),
       pool.execute(`
         SELECT g.membergroup_name AS name, COUNT(mi.member_id) AS count
@@ -748,7 +785,7 @@ app.get('/api/pareto', async (req, res) => {
       top_groups: groupRows,
       updated_at: new Date().toISOString(),
     };
-    setCache('pareto', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -756,8 +793,11 @@ app.get('/api/pareto', async (req, res) => {
 // ── NPS PROXY ────────────────────────────────────────────────────────────────
 app.get('/api/nps', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('nps');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const cacheKey = `nps${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     const [[summaryRows], [trendRows], [groupRows]] = await Promise.all([
@@ -768,11 +808,11 @@ app.get('/api/nps', async (req, res) => {
                    AND COALESCE(member_report_use_topupmoney_count,0) >= 3 THEN 1 ELSE 0 END) AS promoters,
           SUM(CASE WHEN member_lastlogin IS NULL
                     OR member_lastlogin < DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS detractors
-        FROM member
+        FROM member WHERE 1=1 ${af}
       `),
       pool.execute(`
         SELECT DATE_FORMAT(member_dateregister,'%Y-%m') AS month, COUNT(*) AS new_members
-        FROM member WHERE member_dateregister >= '2022-01-01' GROUP BY month ORDER BY month
+        FROM member WHERE member_dateregister >= '2022-01-01' ${af} GROUP BY month ORDER BY month
       `),
       pool.execute(`
         SELECT g.membergroup_name AS name, COUNT(mi.member_id) AS count
@@ -795,7 +835,7 @@ app.get('/api/nps', async (req, res) => {
       },
       monthly_new: trendRows, groups: groupRows, updated_at: new Date().toISOString(),
     };
-    setCache('nps', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -883,8 +923,11 @@ app.get('/api/sevenpee', async (req, res) => {
 // ── OKR DASHBOARD ────────────────────────────────────────────────────────────
 app.get('/api/okr', async (req, res) => {
   try {
-    const fresh = req.query.refresh === '1';
-    const hit   = getCache('okr');
+    const fresh    = req.query.refresh === '1';
+    const agent    = req.query.agent;
+    const af       = agentFilter(agent);
+    const cacheKey = `okr${agentSuffix(agent)}`;
+    const hit      = getCache(cacheKey);
     if (hit && !fresh) return res.json({ ...hit, cached: true });
 
     // member scan covers all metrics — paying_members/repeat_buyers from pre-computed column
@@ -898,16 +941,16 @@ app.get('/api/okr', async (req, res) => {
           SUM(CASE WHEN member_linetoken IS NOT NULL THEN 1 ELSE 0 END) AS line_connected,
           SUM(CASE WHEN COALESCE(member_report_use_topupmoney_count,0) > 0 THEN 1 ELSE 0 END) AS paying_members,
           SUM(CASE WHEN COALESCE(member_report_use_topupmoney_count,0) >= 2 THEN 1 ELSE 0 END) AS repeat_buyers
-        FROM member
+        FROM member WHERE 1=1 ${af}
       `),
       pool.execute(`
         SELECT ROUND(AVG(topupmoney_amount),0) AS avg_topup
-        FROM topupmoney WHERE topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL
+        FROM topupmoney WHERE (topupmoney_notcancel != 'Y' OR topupmoney_notcancel IS NULL) ${af}
       `),
-      pool.execute(`SELECT COUNT(DISTINCT member_id) AS promo_users FROM promotionrecieve`),
+      pool.execute(`SELECT COUNT(DISTINCT member_id) AS promo_users FROM promotionrecieve WHERE 1=1 ${af}`),
       pool.execute(`
         SELECT DATE_FORMAT(member_dateregister,'%Y-%m') AS month, COUNT(*) AS members
-        FROM member WHERE member_dateregister >= '2025-01-01' GROUP BY month ORDER BY month
+        FROM member WHERE member_dateregister >= '2025-01-01' ${af} GROUP BY month ORDER BY month
       `),
     ]);
 
@@ -936,7 +979,7 @@ app.get('/api/okr', async (req, res) => {
       monthly_growth: trendRows,
       updated_at: new Date().toISOString(),
     };
-    setCache('okr', data);
+    setCache(cacheKey, data);
     res.json({ ...data, cached: false });
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
@@ -1063,8 +1106,10 @@ function sendCSV(res, filename, rows) {
 }
 
 // ── EXPORT: RFM ───────────────────────────────────────────────────────────────
-app.get('/api/export/rfm', async (_req, res) => {
+app.get('/api/export/rfm', async (req, res) => {
   try {
+    const af  = agentFilter(req.query.agent);
+    const afm = agentFilter(req.query.agent, 'm');
     const [rows] = await pool.execute(`
       SELECT
         m.member_id,
@@ -1106,8 +1151,9 @@ app.get('/api/export/rfm', async (_req, res) => {
                WHEN COALESCE(member_report_use_topupmoney_count,0)>=2 THEN 3
                WHEN COALESCE(member_report_use_topupmoney_count,0)>=1 THEN 2
                ELSE 1 END AS f_score
-        FROM member WHERE member_lastlogin IS NOT NULL
+        FROM member WHERE member_lastlogin IS NOT NULL ${af}
       ) rfm ON m.member_id = rfm.member_id
+      WHERE 1=1 ${afm}
       ORDER BY rfm.r_score DESC, rfm.f_score DESC
       LIMIT 100000
     `);
@@ -1116,8 +1162,9 @@ app.get('/api/export/rfm', async (_req, res) => {
 });
 
 // ── EXPORT: CHURN ─────────────────────────────────────────────────────────────
-app.get('/api/export/churn', async (_req, res) => {
+app.get('/api/export/churn', async (req, res) => {
   try {
+    const afm = agentFilter(req.query.agent, 'm');
     const [rows] = await pool.execute(`
       SELECT
         m.member_id,
@@ -1138,7 +1185,7 @@ app.get('/api/export/churn', async (_req, res) => {
       FROM member m
       LEFT JOIN shop s ON m.shop_id = s.shop_id
       WHERE m.member_lastlogin IS NOT NULL
-        AND DATEDIFF(CURDATE(), m.member_lastlogin) >= 90
+        AND DATEDIFF(CURDATE(), m.member_lastlogin) >= 90 ${afm}
       ORDER BY days_silent ASC
       LIMIT 100000
     `);
@@ -1147,8 +1194,9 @@ app.get('/api/export/churn', async (_req, res) => {
 });
 
 // ── EXPORT: CLV ───────────────────────────────────────────────────────────────
-app.get('/api/export/clv', async (_req, res) => {
+app.get('/api/export/clv', async (req, res) => {
   try {
+    const afm = agentFilter(req.query.agent, 'm');
     const [spendRows] = await pool.execute(`
       SELECT
         m.member_id,
@@ -1166,6 +1214,7 @@ app.get('/api/export/clv', async (_req, res) => {
       JOIN topupmoney t ON m.member_id = t.member_id
         AND (t.topupmoney_notcancel != 'Y' OR t.topupmoney_notcancel IS NULL)
       LEFT JOIN shop s ON m.shop_id = s.shop_id
+      WHERE 1=1 ${afm}
       GROUP BY m.member_id, m.member_name, m.member_surname, m.member_email3,
                m.member_linename, m.shop_id, s.shop_name,
                m.member_dateregister, m.member_lastlogin
@@ -1191,8 +1240,9 @@ app.get('/api/export/clv', async (_req, res) => {
 });
 
 // ── EXPORT: PARETO ────────────────────────────────────────────────────────────
-app.get('/api/export/pareto', async (_req, res) => {
+app.get('/api/export/pareto', async (req, res) => {
   try {
+    const afm = agentFilter(req.query.agent, 'm');
     const [spendRows] = await pool.execute(`
       SELECT
         m.member_id,
@@ -1206,6 +1256,7 @@ app.get('/api/export/pareto', async (_req, res) => {
       JOIN topupmoney t ON m.member_id = t.member_id
         AND (t.topupmoney_notcancel != 'Y' OR t.topupmoney_notcancel IS NULL)
       LEFT JOIN shop s ON m.shop_id = s.shop_id
+      WHERE 1=1 ${afm}
       GROUP BY m.member_id, m.member_name, m.member_surname, m.member_email3,
                m.member_linename, m.shop_id, s.shop_name
       ORDER BY total_spend DESC
@@ -1230,8 +1281,9 @@ app.get('/api/export/pareto', async (_req, res) => {
 });
 
 // ── EXPORT: NPS ───────────────────────────────────────────────────────────────
-app.get('/api/export/nps', async (_req, res) => {
+app.get('/api/export/nps', async (req, res) => {
   try {
+    const af = agentFilter(req.query.agent);
     const [memberRows] = await pool.execute(`
       SELECT
         m.member_id,
@@ -1248,7 +1300,7 @@ app.get('/api/export/nps', async (_req, res) => {
                member_linename, shop_id, member_dateregister, member_lastlogin,
                member_report_use_topupmoney_count
         FROM member
-        WHERE member_lastlogin IS NOT NULL
+        WHERE member_lastlogin IS NOT NULL ${af}
         ORDER BY member_lastlogin DESC
         LIMIT 100000
       ) m
@@ -1316,8 +1368,9 @@ app.get('/api/export/okr', async (_req, res) => {
 });
 
 // ── EXPORT: BCG ───────────────────────────────────────────────────────────────
-app.get('/api/export/bcg', async (_req, res) => {
+app.get('/api/export/bcg', async (req, res) => {
   try {
+    const afm = agentFilter(req.query.agent, 'm');
     const [shopRows] = await pool.execute(`
       SELECT
         s.shop_id,
@@ -1327,7 +1380,7 @@ app.get('/api/export/bcg', async (_req, res) => {
         SUM(CASE WHEN m.member_dateregister >= '2024-04-01' AND m.member_dateregister < '2025-04-01' THEN 1 ELSE 0 END) AS prev_12m
       FROM shop s
       INNER JOIN member m ON s.shop_id = m.shop_id
-      WHERE (s.shop_disable IS NULL OR s.shop_disable != 'Y')
+      WHERE (s.shop_disable IS NULL OR s.shop_disable != 'Y') ${afm}
       GROUP BY s.shop_id, s.shop_name
       HAVING total_members >= 20
       ORDER BY total_members DESC
@@ -1352,8 +1405,9 @@ app.get('/api/export/bcg', async (_req, res) => {
 });
 
 // ── EXPORT: COHORT ────────────────────────────────────────────────────────────
-app.get('/api/export/cohort', async (_req, res) => {
+app.get('/api/export/cohort', async (req, res) => {
   try {
+    const af = agentFilter(req.query.agent);
     const [rows] = await pool.execute(`
       SELECT
         YEAR(member_dateregister)                                                                       AS cohort_year,
@@ -1367,7 +1421,7 @@ app.get('/api/export/cohort', async (_req, res) => {
         ROUND(SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 180 DAY) THEN 1 ELSE 0 END) / COUNT(*) * 100, 1) AS retention_180d_pct,
         ROUND(SUM(CASE WHEN member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) / COUNT(*) * 100, 1) AS retention_365d_pct
       FROM member
-      WHERE member_dateregister IS NOT NULL AND YEAR(member_dateregister) BETWEEN 2019 AND 2026
+      WHERE member_dateregister IS NOT NULL AND YEAR(member_dateregister) BETWEEN 2019 AND 2026 ${af}
       GROUP BY cohort_year ORDER BY cohort_year
     `);
     sendCSV(res, 'cohort_retention.csv', rows);
@@ -1375,15 +1429,16 @@ app.get('/api/export/cohort', async (_req, res) => {
 });
 
 // ── EXPORT: FUNNEL ────────────────────────────────────────────────────────────
-app.get('/api/export/funnel', async (_req, res) => {
+app.get('/api/export/funnel', async (req, res) => {
   try {
+    const af = agentFilter(req.query.agent);
     const [[s]] = await pool.execute(`
       SELECT
-        (SELECT COUNT(*) FROM member) AS registered,
-        (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member')) AS activated,
-        (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve) AS promo_engaged,
-        (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) AS converted,
-        (SELECT COUNT(DISTINCT member_id) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS retained
+        (SELECT COUNT(*) FROM member WHERE 1=1 ${af}) AS registered,
+        (SELECT COUNT(DISTINCT member_id) FROM pointhistory WHERE pointhistory_type IN ('add','New member') ${af}) AS activated,
+        (SELECT COUNT(DISTINCT member_id) FROM promotionrecieve WHERE 1=1 ${af}) AS promo_engaged,
+        (SELECT COUNT(DISTINCT member_id) FROM topupmoney WHERE (topupmoney_notcancel!='Y' OR topupmoney_notcancel IS NULL) ${af}) AS converted,
+        (SELECT COUNT(DISTINCT member_id) FROM member WHERE member_lastlogin >= DATE_SUB(CURDATE(), INTERVAL 90 DAY) ${af}) AS retained
     `);
     const reg=Number(s.registered), act=Number(s.activated), promo=Number(s.promo_engaged), conv=Number(s.converted), ret=Number(s.retained);
     const rows = [

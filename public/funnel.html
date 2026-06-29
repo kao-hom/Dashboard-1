@@ -149,7 +149,7 @@ body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!i
 body.light th{background:rgba(255,255,255,.5)!important}
 
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
@@ -260,7 +260,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
 
   <!-- Conclusion -->
   <div class="mb-32">
-    <div class="section-title"><span class="t-th">สรุปผลและข้อเสนอแนะ</span><span class="t-en">Conclusion & Recommendations</span></div>
+    <div class="section-title"><span class="t-th">สรุปผลการวิเคราะห์</span><span class="t-en">Data Analysis Conclusion</span></div>
     <div class="conclusion-grid">
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
@@ -285,15 +285,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
     </div>
   </div>
 
-  <!-- Next Steps -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
-      <span class="t-en">Next Steps · Developer & Sales Team</span>
-    </div>
 
-  
-  </div>
 </main>
 
 <footer>
@@ -303,7 +295,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
 
 <script>
   let _data=null;
-  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  async function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const keys=Object.keys(rows[0]);const wb=new ExcelJS.Workbook();const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const ws=wb.addWorksheet(sn);ws.columns=keys.map(key=>({key,header:key,width:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws.getRow(1).eachCell(cell=>{cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}};cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(1).height=22;rows.forEach(row=>ws.addRow(row));ws.views=[{state:'frozen',ySplit:1}];const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;a.click();URL.revokeObjectURL(url)}
   function _dlFunnel(){const stages=_data.stages||[];downloadXLSX('funnel_stages.xlsx',stages.map((s,i)=>({stage:s.stage,count:s.count,members_lost:i===0?0:Number(stages[i-1].count)-Number(s.count),conversion_rate:s.rate+'%'})))}
   let chartReg, chartConv;
   const STAGE_COLORS = ['#a855f7','#3b82f6','#10b981','#f59e0b','#ef4444'];
@@ -321,8 +313,9 @@ body.light th{background:rgba(255,255,255,.5)!important}
     btn.classList.remove('btn-refreshing');btn.disabled=false;
   }
 
+  function apiUrl(base,fresh){const ag=localStorage.getItem('crm_agent')||'';const p=[];if(fresh)p.push('refresh=1');if(ag)p.push('agent='+ag);return p.length?base+'?'+p.join('&'):base;}
   async function loadData(fresh=false){
-    const d=await fetch('/api/funnel'+(fresh?'?refresh=1':'')).then(r=>r.json());
+    const d=await fetch(apiUrl('/api/funnel',fresh)).then(r=>r.json());
     render(d);
   }
 
@@ -366,17 +359,17 @@ body.light th{background:rgba(255,255,255,.5)!important}
     const promoConvRate=promo>0?Math.round(conv/promo*100):0;
 
     document.getElementById('concl-reg-act').innerHTML=
-      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Members who earned their first reward point ÷ total registered\nStep 2 in the 5-stage member funnel\nLow rate = simplify onboarding or send an immediate welcome\n↓ Click to download funnel stages" onclick="_dlFunnel()">${actRate}%</span> ของสมาชิกที่สมัครเริ่มใช้งานจริง ถ้าอัตรานี้ต่ำ → ปรับ onboarding flow ให้ง่ายขึ้น หรือส่ง welcome message ทันที</span>
-       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Members who earned their first reward point ÷ total registered\nStep 2 in the 5-stage member funnel\nLow rate = simplify onboarding or send an immediate welcome\n↓ Click to download funnel stages" onclick="_dlFunnel()">${actRate}%</span> of registered members activated. If this rate is low, simplify the onboarding flow or send an immediate welcome message.</span>`;
+      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Members who earned their first reward point ÷ total registered\nStep 2 in the 5-stage member funnel\nLow rate = simplify onboarding or send an immediate welcome\n↓ Click to download funnel stages" onclick="_dlFunnel()">${actRate}%</span> ของสมาชิกที่สมัครเริ่มใช้งานจริงในขั้นที่ 2 ของ funnel — อัตรา Registered→Activated วัดจากสมาชิกที่ได้รับ reward point ครั้งแรก</span>
+       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Members who earned their first reward point ÷ total registered\nStep 2 in the 5-stage member funnel\nLow rate = simplify onboarding or send an immediate welcome\n↓ Click to download funnel stages" onclick="_dlFunnel()">${actRate}%</span> of registered members reached Stage 2 (Activated) — the Registered-to-Activated rate measures members who earned their first reward point.</span>`;
     document.getElementById('concl-promo').innerHTML=
-      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Members who received at least 1 promotion\nStep 3 of 5 in the member funnel\nPromo recipients convert to paying at a much higher rate\n↓ Click to download funnel stages" onclick="_dlFunnel()">${fmt(promo)}</span> สมาชิกรับโปรโมชั่นแล้ว โปรโมชั่นคือ bridge ที่สำคัญ — สมาชิกที่รับโปรโมชั่นมีโอกาส convert สูงกว่ามาก</span>
-       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Members who received at least 1 promotion\nStep 3 of 5 in the member funnel\nPromo recipients convert to paying at a much higher rate\n↓ Click to download funnel stages" onclick="_dlFunnel()">${fmt(promo)}</span> members engaged with promotions. Promos are a critical bridge — members who use promotions convert at a significantly higher rate.</span>`;
+      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Members who received at least 1 promotion\nStep 3 of 5 in the member funnel\nPromo recipients convert to paying at a much higher rate\n↓ Click to download funnel stages" onclick="_dlFunnel()">${fmt(promo)}</span> สมาชิกเข้าถึงขั้นโปรโมชั่นในขั้นที่ 3 ของ funnel — กลุ่มนี้ผ่านขั้น Registered และ Activated แล้ว</span>
+       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Members who received at least 1 promotion\nStep 3 of 5 in the member funnel\nPromo recipients convert to paying at a much higher rate\n↓ Click to download funnel stages" onclick="_dlFunnel()">${fmt(promo)}</span> members reached Stage 3 (Promo Engaged) — this group has passed both Registration and Activation stages.</span>`;
     document.getElementById('concl-conv').innerHTML=
-      `<span class="t-th">ใน <span class="concl-highlight" data-csv data-tooltip="Members who received at least 1 promotion\nStep 3 of 5 in the member funnel\nPromo recipients convert to paying at a much higher rate\n↓ Click to download funnel stages" onclick="_dlFunnel()">${fmt(promo)}</span> ที่รับโปรโมชั่น มี <span class="concl-highlight" data-csv data-tooltip="Paying members ÷ promo recipients × 100\nOf everyone who got a promotion, how many actually paid\nLow % = promotion not translating to purchase\n↓ Click to download funnel stages" onclick="_dlFunnel()">${promoConvRate}%</span> ที่จ่ายเงิน กลุ่ม promo-not-converted คือ pool ที่มี ROI สูงที่สุดสำหรับ campaign ถัดไป</span>
-       <span class="t-en">Of <span class="concl-highlight" data-csv data-tooltip="Members who received at least 1 promotion\nStep 3 of 5 in the member funnel\nPromo recipients convert to paying at a much higher rate\n↓ Click to download funnel stages" onclick="_dlFunnel()">${fmt(promo)}</span> promo users, <span class="concl-highlight" data-csv data-tooltip="Paying members ÷ promo recipients × 100\nOf everyone who got a promotion, how many actually paid\nLow % = promotion not translating to purchase\n↓ Click to download funnel stages" onclick="_dlFunnel()">${promoConvRate}%</span> converted to paying. The promo-not-converted pool is the highest-ROI target for the next campaign.</span>`;
+      `<span class="t-th">ใน <span class="concl-highlight" data-csv data-tooltip="Members who received at least 1 promotion\nStep 3 of 5 in the member funnel\nPromo recipients convert to paying at a much higher rate\n↓ Click to download funnel stages" onclick="_dlFunnel()">${fmt(promo)}</span> สมาชิกที่รับโปรโมชั่น มี <span class="concl-highlight" data-csv data-tooltip="Paying members ÷ promo recipients × 100\nOf everyone who got a promotion, how many actually paid\nLow % = promotion not translating to purchase\n↓ Click to download funnel stages" onclick="_dlFunnel()">${promoConvRate}%</span> ที่แปลงเป็นสมาชิกชำระเงิน — อัตรา Promo→Converted วัดสัดส่วน conversion จากขั้นที่ 3 ไปยังขั้นที่ 4</span>
+       <span class="t-en">Of <span class="concl-highlight" data-csv data-tooltip="Members who received at least 1 promotion\nStep 3 of 5 in the member funnel\nPromo recipients convert to paying at a much higher rate\n↓ Click to download funnel stages" onclick="_dlFunnel()">${fmt(promo)}</span> promo users, <span class="concl-highlight" data-csv data-tooltip="Paying members ÷ promo recipients × 100\nOf everyone who got a promotion, how many actually paid\nLow % = promotion not translating to purchase\n↓ Click to download funnel stages" onclick="_dlFunnel()">${promoConvRate}%</span> converted to paying members — the Promo-to-Converted rate measures Stage 3 to Stage 4 conversion.</span>`;
     document.getElementById('concl-ret').innerHTML=
-      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Paying members still active 90 days after their first purchase\nMeasures how well the loyalty program retains buyers\nLow % = members buying once then disappearing\n↓ Click to download funnel stages" onclick="_dlFunnel()">${retRate}%</span> ของผู้จ่ายเงิน ยังคง active ใน 90 วัน retention rate นี้บอกว่า loyalty program ทำงานได้ดีแค่ไหนหลัง conversion</span>
-       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Paying members still active 90 days after their first purchase\nMeasures how well the loyalty program retains buyers\nLow % = members buying once then disappearing\n↓ Click to download funnel stages" onclick="_dlFunnel()">${retRate}%</span> of paying members remain active within 90 days. This retention rate reveals how well your loyalty program performs post-conversion.</span>`;
+      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Paying members still active 90 days after their first purchase\nMeasures how well the loyalty program retains buyers\nLow % = members buying once then disappearing\n↓ Click to download funnel stages" onclick="_dlFunnel()">${retRate}%</span> ของสมาชิกที่ชำระเงิน ยังคง active ภายใน 90 วันหลังซื้อครั้งแรก — นี่คืออัตรา Converted→Retained ขั้นสุดท้ายของ funnel</span>
+       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Paying members still active 90 days after their first purchase\nMeasures how well the loyalty program retains buyers\nLow % = members buying once then disappearing\n↓ Click to download funnel stages" onclick="_dlFunnel()">${retRate}%</span> of paying members remain active within 90 days of their first purchase — this is the Converted-to-Retained rate at the final stage of the funnel.</span>`;
 
     // Charts
     const months=(d.monthly_registrations||[]).map(r=>r.month);

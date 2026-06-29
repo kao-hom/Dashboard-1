@@ -157,7 +157,7 @@ body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!i
 body.light th{background:rgba(255,255,255,.5)!important}
 
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
@@ -325,114 +325,32 @@ body.light th{background:rgba(255,255,255,.5)!important}
 
   <!-- Conclusion -->
   <div class="mb-32">
-    <div class="section-title"><span class="t-th">สรุปผลและข้อเสนอแนะ</span><span class="t-en">Conclusion & Recommendations</span></div>
+    <div class="section-title"><span class="t-th">สรุปผลการวิเคราะห์</span><span class="t-en">Data Analysis Conclusion</span></div>
     <div class="conclusion-grid">
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 3 4 3 4-3 4-3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
-        <div class="concl-title"><span class="t-th">Promoters — รักษาความสัมพันธ์</span><span class="t-en">Promoters — Nurture the Relationship</span></div>
+        <div class="concl-title"><span class="t-th">Promoters</span><span class="t-en">Promoters</span></div>
         <div class="concl-body" id="concl-promoters"><span class="t-th">กำลังโหลด…</span></div>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
-        <div class="concl-title"><span class="t-th">Passives — เพิ่มความถี่</span><span class="t-en">Passives — Increase Frequency</span></div>
+        <div class="concl-title"><span class="t-th">Passives</span><span class="t-en">Passives</span></div>
         <div class="concl-body" id="concl-passives"><span class="t-th">กำลังโหลด…</span></div>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-3-4-3-4 3-4 3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
-        <div class="concl-title"><span class="t-th">Detractors — ดึงกลับทันที</span><span class="t-en">Detractors — Win-back Now</span></div>
+        <div class="concl-title"><span class="t-th">Detractors</span><span class="t-en">Detractors</span></div>
         <div class="concl-body" id="concl-detractors"><span class="t-th">กำลังโหลด…</span></div>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
         <div class="concl-title"><span class="t-th">เป้าหมาย NPS</span><span class="t-en">NPS Target</span></div>
-        <div class="concl-body"><span class="t-th">เป้าหมาย NPS > 0 คือ baseline ที่ดี NPS > 20 บ่งบอกว่า loyalty program ทำงานได้ดี ติดตาม trend รายเดือนมากกว่า absolute score เดี่ยวๆ</span><span class="t-en">NPS > 0 is a solid baseline. NPS > 20 signals a healthy loyalty program. Track the monthly trend more than any single absolute score.</span></div>
+        <div class="concl-body"><span class="t-th">NPS คำนวณจาก Promoter% ลบ Detractor% — ค่าเป็นบวกหมายความว่ามีสมาชิกที่ engage สูงกว่าที่ inactive NPS > 20 บ่งชี้ว่าสัดส่วน Promoters สูงกว่า Detractors อย่างมีนัยสำคัญ</span><span class="t-en">NPS is calculated as Promoter% minus Detractor% — a positive score means engaged members outnumber inactive ones. NPS > 20 indicates Promoters significantly outnumber Detractors in the member base.</span></div>
       </div>
     </div>
   </div>
 
-  <!-- Next Steps -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
-      <span class="t-en">Next Steps · Developer & Sales Team</span>
-    </div>
-    <div class="next-grid">
-      <div class="next-card" style="border-top:3px solid #818cf8">
-        <div class="next-label" style="color:#818cf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Developer</div>
-        <ul class="next-list">
-          <li><span class="next-num" style="color:#818cf8">01</span><span><span class="t-th">สร้าง monthly NPS snapshot: บันทึก score ทุกเดือนเพื่อ trend analysis ย้อนหลัง 12 เดือน</span><span class="t-en">Build a monthly NPS snapshot: record the score every month to enable 12-month trend analysis.</span></span></li>
-          <li><span class="next-num" style="color:#818cf8">02</span><span><span class="t-th">เพิ่ม in-app survey ง่ายๆ (1 คำถาม): "คุณจะแนะนำ loyalty program นี้ให้เพื่อนไหม?" เพื่อได้ true NPS จริงๆ</span><span class="t-en">Add a simple in-app survey (1 question): "Would you recommend this loyalty program to a friend?" to get a true NPS score.</span></span></li>
-          <li><span class="next-num" style="color:#818cf8">03</span><span><span class="t-th">NPS alert: ถ้า Detractor % สูงขึ้น >3% MoM → auto-trigger win-back campaign สำหรับกลุ่มนั้นทันที</span><span class="t-en">NPS alert: if Detractor % grows >3% month-over-month → auto-trigger a win-back campaign for that group immediately.</span></span></li>
-        </ul>
-      </div>
-      <div class="next-card" style="border-top:3px solid #10b981">
-        <div class="next-label" style="color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Sales Team</div>
-        <ul class="next-list">
-          <li><span class="next-num" style="color:#10b981">01</span><span><span class="t-th">Promoters → Referral program: สมาชิกกลุ่มนี้ satisfy มากพอที่จะ recommend ให้คนอื่น ใช้ refer-a-friend campaign ที่ให้ reward ทั้งคู่</span><span class="t-en">Promoters → Referral program: this group is satisfied enough to recommend others. Use a refer-a-friend campaign with dual rewards.</span></span></li>
-          <li><span class="next-num" style="color:#10b981">02</span><span><span class="t-th">Passives → Habit-building campaign: ส่ง personalized offer 1-2 ครั้ง/เดือน เพื่อสร้าง routine การซื้อ ไม่ใช่แค่ discount ครั้งเดียว</span><span class="t-en">Passives → Habit-building campaign: send personalized offers 1-2x/month to build a purchase routine — not just a one-time discount.</span></span></li>
-          <li><span class="next-num" style="color:#10b981">03</span><span><span class="t-th">Detractors → Win-back ด้วย high-value offer ภายใน 60 วัน: bonus coins หรือ exclusive gift ที่ทำให้รู้สึกว่าคุณเห็นคุณค่าพวกเขาอีกครั้ง</span><span class="t-en">Detractors → Win-back with a high-value offer within 60 days: bonus coins or an exclusive gift that makes them feel valued again.</span></span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
 
-  <!-- ── Campaign Suggestions ── -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">แคมเปญที่แนะนำสำหรับลูกค้า · จาก NPS Score</span>
-      <span class="t-en">Client Campaign Recommendations · NPS Segment Actions</span>
-    </div>
-    <div>
-      <div class="cmp-card">
-        <div class="cmp-header">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-          <div>
-            <div class="cmp-name"><span class="t-th">แคมเปญอ้างอิง Promoters · ชวนเพื่อน</span><span class="t-en">Promoter Referral · Bring a Friend</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อ: กลุ่ม Promoters — NPS score 9–10</span><span class="t-en">Trigger: Promoters — NPS score 9 or 10</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">ROI สูง</span><span class="t-en">High ROI</span></span>
-        </div>
-        <div class="cmp-desc"><span class="t-th">ชวนเฉพาะ Promoters คะแนน 9–10 เท่านั้น — ลูกค้าที่ถูกชักชวนมีมูลค่า LTV สูงกว่า 16% และ retention สูงกว่า 37% เทียบกับช่องทางอื่น (Shopify) ส่งผ่าน LINE Share เพื่อให้แชร์ใน LINE group ได้ง่ายที่สุด ทั้งคู่ได้รับรางวัล เช่น LINE credit ฿100 หรือของแถมฟรี <strong style="color:#ef4444;">⚠ อย่าส่ง referral ให้ Detractors</strong> — พวกเขาจะแชร์ประสบการณ์แย่แทนที่จะแนะนำ</span><span class="t-en">Gate referrals to Promoters (score 9–10) only — referred customers have 16% higher LTV and 37% higher retention than other channels (Shopify). Deliver via LINE Share — easiest path to group sharing. Both parties rewarded (e.g. ฿100 LINE credit or free sample). <strong style="color:#ef4444;">⚠ Never send referral asks to Detractors</strong> — they will share negative experience instead of recommendations.</span></div>
-        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE · App</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Ongoing</span></div>
-      </div>
-      <div class="cmp-card">
-        <div class="cmp-header">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-          <div>
-            <div class="cmp-name"><span class="t-th">สอนคุณค่าของบริการ</span><span class="t-en">Value Education</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อ: Passives (กลุ่มกลาง)</span><span class="t-en">Trigger: Passives — neutral group</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium</span></span>
-        </div>
-        <div class="cmp-desc"><span class="t-th">Passives ยังไม่ตัดสินใจ — ส่ง content "คุณค่าที่กำลัง miss" ทุก 2 สัปดาห์ via LINE OA ใช้ format: ก่อน/หลัง, ตัวเลขจริง, หรือ success story จากสมาชิกคนอื่น Social proof มีประสิทธิภาพมากกว่า discount สำหรับกลุ่มนี้ — Passive ที่เห็น social proof มักเปลี่ยนเป็น Promoter ใน 30–45 วัน</span><span class="t-en">Passives are undecided — send value content bi-weekly via LINE OA. Use before/after formats, real numbers, or member success stories. Social proof outperforms discounts for this group. Thai consumers who see peer validation (สังคม) convert from Passive to Promoter within 30–45 days.</span></div>
-        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> LINE OA</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ทุก 2 สัปดาห์ / Bi-weekly</span></div>
-      </div>
-      <div class="cmp-card">
-        <div class="cmp-header">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-          <div>
-            <div class="cmp-name"><span class="t-th">แก้ไขปัญหาบริการ</span><span class="t-en">Service Recovery</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อ: Detractors (เสี่ยง Churn)</span><span class="t-en">Trigger: Detractors — churn risk group</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
-        </div>
-        <div class="cmp-desc"><span class="t-th">Detractors ต้องได้รับ personal outreach ใน 48 ชั่วโมง — ไม่ใช่ automated message แต่เป็นข้อความจากเจ้าของ/หัวหน้าโดยตรง คนไทยให้คุณค่ากับ ความสัมพันธ์ สูงมาก ขอโทษด้วยความจริงใจ + แก้ไข + ชดเชยที่ fair ก่อนที่พวกเขาจะ share ประสบการณ์แย่ใน LINE group ครอบครัว</span><span class="t-en">Detractors need personal outreach within 48 hours — not automated messages, but a direct message from the owner. Thai consumers value ความสัมพันธ์ (relationships) deeply; a genuine personal apology changes outcomes. Resolve + compensate before they share negative experiences in family LINE groups.</span></div>
-        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Direct / Phone</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ภายใน 48 ชั่วโมง / Within 48hrs</span></div>
-      </div>
-      <div class="cmp-card">
-        <div class="cmp-header">
-          <span class="cmp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
-          <div>
-            <div class="cmp-name"><span class="t-th">วงจรข้อเสนอแนะ</span><span class="t-en">Feedback Loop</span></div>
-            <div class="cmp-trigger"><span class="t-th">เมื่อ: สมาชิกทั้งหมด / All members</span><span class="t-en">Trigger: All members — monthly pulse check</span></div>
-          </div>
-          <span class="cmp-badge cmp-badge-low"><span class="t-th">แนวทาง</span><span class="t-en">Strategy</span></span>
-        </div>
-        <div class="cmp-desc"><span class="t-th">1 คำถามใน app: "คุณจะแนะนำให้เพื่อนไหม?" feed ผลกลับเข้า NPS dashboard เพื่อ track trend</span><span class="t-en">One in-app question: "Would you recommend us?" Feed results back into NPS dashboard to track trends.</span></div>
-        <div class="cmp-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> App · LINE</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> รายเดือน / Monthly</span></div>
-      </div>
-    </div>
-  </div>
 </main>
 
 <footer>
@@ -442,7 +360,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
 
 <script>
   let _data=null;
-  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  async function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const keys=Object.keys(rows[0]);const wb=new ExcelJS.Workbook();const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const ws=wb.addWorksheet(sn);ws.columns=keys.map(key=>({key,header:key,width:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws.getRow(1).eachCell(cell=>{cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}};cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(1).height=22;rows.forEach(row=>ws.addRow(row));ws.views=[{state:'frozen',ySplit:1}];const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;a.click();URL.revokeObjectURL(url)}
   function _dlNPS(){downloadXLSX('nps_segment_breakdown.xlsx',[{nps_category:'Promoter',count:_data.summary.promoters,pct:_data.summary.promoter_pct+'%',criteria:'Active within 90 days AND 3+ purchases'},{nps_category:'Passive',count:_data.summary.passives,pct:_data.summary.passive_pct+'%',criteria:'Active within 90 days AND 1+ purchase or 2+ promotions'},{nps_category:'Detractor',count:_data.summary.detractors,pct:_data.summary.detractor_pct+'%',criteria:'No visit in over 1 year or never visited'},{nps_category:'NPS Score',count:_data.summary.proxy_nps,pct:'',criteria:'Promoter% minus Detractor%'}])}
   let chartTrend, chartGroups;
   function fmt(n){return Number(n||0).toLocaleString();}
@@ -457,8 +375,9 @@ body.light th{background:rgba(255,255,255,.5)!important}
     btn.classList.remove('btn-refreshing');btn.disabled=false;
   }
 
+  function apiUrl(base,fresh){const ag=localStorage.getItem('crm_agent')||'';const p=[];if(fresh)p.push('refresh=1');if(ag)p.push('agent='+ag);return p.length?base+'?'+p.join('&'):base;}
   async function loadData(fresh=false){
-    const d=await fetch('/api/nps'+(fresh?'?refresh=1':'')).then(r=>r.json());
+    const d=await fetch(apiUrl('/api/nps',fresh)).then(r=>r.json());
     render(d);
   }
 
@@ -492,14 +411,14 @@ body.light th{background:rgba(255,255,255,.5)!important}
     document.getElementById('p-detractors').textContent=s.detractor_pct+'% of total';
 
     document.getElementById('concl-promoters').innerHTML=
-      `<span class="t-th">คุณมี <span class="concl-highlight" data-csv data-tooltip="Visited in the last 90 days with 3 or more purchases\nActive + loyal — strongest word-of-mouth signal\nProxy for NPS: inferred from behaviour, not a survey\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.promoters)}</span> Promoters — กลุ่มนี้คือ word-of-mouth engine ที่ดีที่สุด ลงทุน referral program และ exclusive rewards เพื่อรักษาพวกเขาไว้</span>
-       <span class="t-en">You have <span class="concl-highlight" data-csv data-tooltip="Visited in the last 90 days with 3 or more purchases\nActive + loyal — strongest word-of-mouth signal\nProxy for NPS: inferred from behaviour, not a survey\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.promoters)}</span> Promoters — this is your best word-of-mouth engine. Invest in referral programs and exclusive rewards to keep them loyal.</span>`;
+      `<span class="t-th">มี <span class="concl-highlight" data-csv data-tooltip="Visited in the last 90 days with 3 or more purchases\nActive + loyal — strongest word-of-mouth signal\nProxy for NPS: inferred from behaviour, not a survey\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.promoters)}</span> Promoters — กลุ่มนี้มีกิจกรรมภายใน 90 วันและมีการซื้อ 3 ครั้งขึ้นไป เป็นกลุ่มที่มีความถี่การซื้อสูงสุดในฐานสมาชิก</span>
+       <span class="t-en">There are <span class="concl-highlight" data-csv data-tooltip="Visited in the last 90 days with 3 or more purchases\nActive + loyal — strongest word-of-mouth signal\nProxy for NPS: inferred from behaviour, not a survey\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.promoters)}</span> Promoters — active within 90 days with 3 or more purchases, representing the highest purchase frequency among all member segments.</span>`;
     document.getElementById('concl-passives').innerHTML=
-      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Visited in the last 90 days with 1+ purchase or 2+ promotions\nEngaged but not frequent enough to be a Promoter\nProxy: on-the-fence, improvable with regular offers\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.passives)}</span> Passives อยู่ตรงกลาง — เพิ่มความถี่ด้วย personalized offers ทุกเดือน การซื้อซ้ำ 3-5 ครั้งจะเปลี่ยนให้เป็น Promoter ได้</span>
-       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Visited in the last 90 days with 1+ purchase or 2+ promotions\nEngaged but not frequent enough to be a Promoter\nProxy: on-the-fence, improvable with regular offers\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.passives)}</span> Passives are on the fence — increase frequency with monthly personalized offers. 3-5 repeat purchases transforms them into Promoters.</span>`;
+      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="Visited in the last 90 days with 1+ purchase or 2+ promotions\nEngaged but not frequent enough to be a Promoter\nProxy: on-the-fence, improvable with regular offers\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.passives)}</span> Passives มีกิจกรรมภายใน 90 วัน และมีการซื้ออย่างน้อย 1 ครั้ง หรือรับโปรโมชั่น 2 ครั้งขึ้นไป — ความถี่ต่ำกว่า Promoters แต่ยังคง active อยู่ในระบบ</span>
+       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="Visited in the last 90 days with 1+ purchase or 2+ promotions\nEngaged but not frequent enough to be a Promoter\nProxy: on-the-fence, improvable with regular offers\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.passives)}</span> Passives are active within 90 days with at least 1 purchase or 2+ promotions — lower purchase frequency than Promoters but still engaged in the system.</span>`;
     document.getElementById('concl-detractors').innerHTML=
-      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="No visit in over 1 year, or never visited at all\nDisengaged members — Detractor proxy\nRecoverable with a high-value win-back campaign\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.detractors)}</span> Detractors inactive >1 ปี — ส่ง win-back campaign ที่มี high-value offer ทันที ทุกคนที่กลับมาซื้อคือ Revenue ที่กู้คืนได้โดยไม่ต้องหาลูกค้าใหม่</span>
-       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="No visit in over 1 year, or never visited at all\nDisengaged members — Detractor proxy\nRecoverable with a high-value win-back campaign\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.detractors)}</span> Detractors inactive >1 year — send a high-value win-back campaign now. Every returning member is revenue recovered without acquiring a new customer.</span>`;
+      `<span class="t-th"><span class="concl-highlight" data-csv data-tooltip="No visit in over 1 year, or never visited at all\nDisengaged members — Detractor proxy\nRecoverable with a high-value win-back campaign\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.detractors)}</span> Detractors ไม่มีกิจกรรมมากกว่า 1 ปี หรือไม่เคย visit เลย — เป็นกลุ่มที่มี engagement ต่ำที่สุดในฐานสมาชิก</span>
+       <span class="t-en"><span class="concl-highlight" data-csv data-tooltip="No visit in over 1 year, or never visited at all\nDisengaged members — Detractor proxy\nRecoverable with a high-value win-back campaign\n↓ Click to download NPS breakdown" onclick="_dlNPS()">${fmt(s.detractors)}</span> Detractors have had no activity for over 1 year or have never visited — representing the lowest engagement level in the member base.</span>`;
 
     // Trend chart
     const months=(d.monthly_new||[]).map(r=>r.month);

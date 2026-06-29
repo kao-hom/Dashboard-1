@@ -153,7 +153,7 @@ body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!i
 body.light th{background:rgba(255,255,255,.5)!important}
 
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
@@ -247,8 +247,8 @@ body.light th{background:rgba(255,255,255,.5)!important}
   <!-- ══ CONCLUSION ══ -->
   <div class="mb-32">
     <div class="section-title">
-      <span class="t-th">สรุปผลและข้อเสนอแนะ</span>
-      <span class="t-en">Summary & Recommendations</span>
+      <span class="t-th">สรุปผลการวิเคราะห์</span>
+      <span class="t-en">Data Analysis Conclusion</span>
     </div>
     <div class="conclusion-grid" id="conclusion"></div>
   </div>
@@ -285,31 +285,6 @@ body.light th{background:rgba(255,255,255,.5)!important}
     </div>
   </div>
 
-  <!-- ══ NEXT STEPS ══ -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
-      <span class="t-en">Next Steps · Developer & Sales Team</span>
-    </div>
-    <div class="next-grid">
-      <div class="next-card" style="border-top:3px solid #818cf8">
-        <div class="next-label" style="color:#818cf8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Developer</div>
-        <ul class="next-list">
-          <li><span class="next-num" style="color:#818cf8">01</span><span><span class="t-th">เพิ่ม revenue cohort view: แสดง avg spend per cohort เทียบกัน ไม่ใช่แค่ activity count เพื่อรู้มูลค่าแต่ละรุ่น</span><span class="t-en">Add revenue cohort view: track avg spend per cohort alongside retention %, not just activity count.</span></span></li>
-          <li><span class="next-num" style="color:#818cf8">02</span><span><span class="t-th">สร้างระบบแจ้งเตือนล่วงหน้า: แจ้งเมื่อ cohort ใดมี retention ใน 60 วันต่ำกว่าค่าเฉลี่ยที่ผ่านมา</span><span class="t-en">Build month-2 early-warning: alert when any cohort's 60-day retention falls below the historical average.</span></span></li>
-          <li><span class="next-num" style="color:#818cf8">03</span><span><span class="t-th">เพิ่มการ filter cohort ตามช่องทางที่สมาชิกมาสมัคร: ดูว่า channel ไหนให้สมาชิกที่อยู่นานที่สุด</span><span class="t-en">Add cohort filter by acquisition channel — see which channels produce the longest-retaining members.</span></span></li>
-        </ul>
-      </div>
-      <div class="next-card" style="border-top:3px solid #10b981">
-        <div class="next-label" style="color:#10b981"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Sales Team</div>
-        <ul class="next-list">
-          <li><span class="next-num" style="color:#10b981">01</span><span><span class="t-th">ระบุปีที่ cohort ดีที่สุด → วิเคราะห์ว่า campaign หรือ channel อะไรทำให้ recruitment คุณภาพสูงในปีนั้น แล้ว replicate</span><span class="t-en">Find the best-performing cohort year → analyze what campaign or channel drove that quality, then replicate it.</span></span></li>
-          <li><span class="next-num" style="color:#10b981">02</span><span><span class="t-th">ทุ่ม retention budget ที่เดือน 2-3 หลังสมัคร — นั่นคือช่วง drop-off สูงสุดในทุก cohort อยู่แล้ว</span><span class="t-en">Focus retention budget on months 2-3 post-signup — that's the steepest drop-off window across every cohort.</span></span></li>
-          <li><span class="next-num" style="color:#10b981">03</span><span><span class="t-th">ให้รางวัล tier upgrade หรือ exclusive offer กับสมาชิกที่อยู่ครบ 6 เดือน+ — กลุ่มนี้คือ core base ที่ stable ที่สุด</span><span class="t-en">Reward tier upgrade or exclusive offer to 6-month+ retainers — they are your most stable core base.</span></span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
 
   
 </main>
@@ -325,7 +300,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
 <script>
   const el=id=>document.getElementById(id);
   let _data=null;
-  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  async function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const keys=Object.keys(rows[0]);const wb=new ExcelJS.Workbook();const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const ws=wb.addWorksheet(sn);ws.columns=keys.map(key=>({key,header:key,width:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws.getRow(1).eachCell(cell=>{cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}};cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(1).height=22;rows.forEach(row=>ws.addRow(row));ws.views=[{state:'frozen',ySplit:1}];const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;a.click();URL.revokeObjectURL(url)}
   function _dlCohort(){downloadXLSX('cohort_retention_breakdown.xlsx',(_data.yearly||[]).map(r=>({'Enrollment Year':r.cohort_year,'Members Enrolled':r.cohort_size,'Active at 90 Days':r.active_90d,'Active at 1 Year':r.active_365d,'90-Day Retention Rate':Number(r.cohort_size)>0?Math.round(Number(r.active_90d)/Number(r.cohort_size)*100)+'%':'0%','1-Year Retention Rate':Number(r.cohort_size)>0?Math.round(Number(r.active_365d)/Number(r.cohort_size)*100)+'%':'0%'})))}
   const fmt=n=>Number(n).toLocaleString();
   let lang=localStorage.getItem('crm_lang')||'th',dark=localStorage.getItem('crm_theme')!=='light';
@@ -411,26 +386,26 @@ body.light th{background:rgba(255,255,255,.5)!important}
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></span>
         <div class="concl-title"><span class="t-th">กลุ่มโคฮอร์ตดีที่สุด: <span class="concl-highlight" data-csv data-tooltip="Year where the most members stayed active 90 days after joining\nMeasures early retention — a leading indicator of long-term loyalty\nHigher % = stronger onboarding and first-month engagement\n↓ Click to download cohort breakdown" onclick="_dlCohort()">${bestC?.cohort_year||'—'}</span> (90d Retention ${bestRet}%)</span><span class="t-en">Best Cohort: <span class="concl-highlight" data-csv data-tooltip="Year where the most members stayed active 90 days after joining\nMeasures early retention — a leading indicator of long-term loyalty\nHigher % = stronger onboarding and first-month engagement\n↓ Click to download cohort breakdown" onclick="_dlCohort()">${bestC?.cohort_year||'—'}</span> (${bestRet}% 90d Retention)</span></div>
-        <div class="concl-body"><span class="t-th">วิเคราะห์ว่า channel หรือ campaign อะไรทำให้ cohort ปี ${bestC?.cohort_year||'—'} มีคุณภาพดี แล้ว replicate ในปีต่อไป</span><span class="t-en">Find what channel or campaign drove the ${bestC?.cohort_year||'—'} cohort quality — then replicate it in the next cycle.</span></div>
-        <span class="concl-badge badge-low"><span class="t-th">แนวทาง</span><span class="t-en">Strategy</span></span>
+        <div class="concl-body"><span class="t-th">Cohort ปี ${bestC?.cohort_year||'—'} มีอัตราการรักษาสมาชิกที่ 90 วันสูงสุดในบรรดาทุก cohort ที่มีข้อมูล</span><span class="t-en">The ${bestC?.cohort_year||'—'} cohort achieved the highest 90-day retention rate among all enrollment years in the dataset.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">Cohort นี้</span><span class="t-en">This Cohort</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></span>
         <div class="concl-title"><span class="t-th">เดือน 2-3: จุด Drop-off สำคัญ</span><span class="t-en">Month 2-3: Critical Drop-off Window</span></div>
-        <div class="concl-body"><span class="t-th">ทุก cohort ร่วง retention มากที่สุดในช่วง 60-90 วันแรก ลงทุนใน re-engagement campaign ก่อนที่สมาชิกจะเงียบในช่วง onboarding</span><span class="t-en">Every cohort loses the most members in the first 60-90 days. Invest in re-engagement before members go silent during the onboarding window.</span></div>
-        <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
+        <div class="concl-body"><span class="t-th">ทุก cohort แสดงการลดลงของ retention สูงสุดในช่วง 60-90 วันแรกหลังสมัคร — นี่คือรูปแบบที่สอดคล้องกันในทุกปี</span><span class="t-en">Every cohort shows its steepest retention drop in the first 60-90 days post-signup — a consistent pattern across all enrollment years.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">รูปแบบข้อมูล</span><span class="t-en">Data Pattern</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.4 2.4 0 0 0 0 3.41l7.56 7.57a2.4 2.4 0 0 0 3.41 0l7.57-7.57a2.4 2.4 0 0 0 0-3.41l-7.57-7.56a2.4 2.4 0 0 0-3.41 0L2.7 10.3"/></svg></span>
         <div class="concl-title"><span class="t-th">ระยะยาว: <span class="concl-highlight" data-csv data-tooltip="Members still active 1 year after joining ÷ total enrolled\nAveraged across all enrollment years\nBenchmark: 20%+ is considered strong for loyalty programs\n↓ Click to download cohort breakdown" onclick="_dlCohort()">${ret365}%</span> ยังอยู่ที่ 365 วัน</span><span class="t-en">Long-Term: <span class="concl-highlight" data-csv data-tooltip="Members still active 1 year after joining ÷ total enrolled\nAveraged across all enrollment years\nBenchmark: 20%+ is considered strong for loyalty programs\n↓ Click to download cohort breakdown" onclick="_dlCohort()">${ret365}%</span> Retained at 365 Days</span></div>
-        <div class="concl-body"><span class="t-th">สมาชิกที่อยู่ครบ 1 ปีคือ core base ที่มั่นคง ให้รางวัล tier upgrade หรือ exclusive offer เพื่อ lock in loyalty ระยะยาว</span><span class="t-en">Members who survive 1 year are your stable core base. Reward them with tier upgrades or exclusive offers to lock in long-term loyalty.</span></div>
-        <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
+        <div class="concl-body"><span class="t-th">สมาชิกที่ผ่านปีแรกคิดเป็น ${ret365}% ของสมาชิกทั้งหมดที่เคยสมัคร — กลุ่มนี้แสดงพฤติกรรมการใช้งานที่ต่อเนื่องยาวนาน</span><span class="t-en">Members who remain active past the first year represent ${ret365}% of all enrolled members — this group demonstrates sustained long-term engagement.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มระยะยาว</span><span class="t-en">Long-Term Group</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
         <div class="concl-title"><span class="t-th">โคฮอร์ตล่าสุด (${latestC?.cohort_year||'—'}): ${latestRet}% Retention</span><span class="t-en">Latest Cohort (${latestC?.cohort_year||'—'}): ${latestRet}% Retention</span></div>
-        <div class="concl-body"><span class="t-th">ถ้า latest cohort retention ต่ำกว่า historical average แสดงว่า acquisition quality ลดลง ต้องแก้ที่ channel ไม่ใช่แค่เพิ่ม volume</span><span class="t-en">If latest cohort retention is below the historical average, acquisition quality is declining — fix the channel strategy, not just the volume.</span></div>
-        <span class="concl-badge badge-med"><span class="t-th">ติดตาม</span><span class="t-en">Monitor</span></span>
+        <div class="concl-body"><span class="t-th">Cohort ล่าสุด (${latestC?.cohort_year||'—'}) มี 90-day retention อยู่ที่ ${latestRet}% — เปรียบเทียบกับ cohort ที่ดีที่สุด (${bestRet}%) เพื่อวัดคุณภาพการสมัครสมาชิกล่าสุด</span><span class="t-en">The latest cohort (${latestC?.cohort_year||'—'}) has a 90-day retention of ${latestRet}%. Compare to the best cohort (${bestRet}%) to assess recent member acquisition quality.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">Cohort ล่าสุด</span><span class="t-en">Latest Cohort</span></span>
       </div>
     `;
     el('last-updated').textContent=new Date(d.updated_at).toLocaleString(lang==='th'?'th-TH':'en-GB');
@@ -438,8 +413,9 @@ body.light th{background:rgba(255,255,255,.5)!important}
     setTimeout(()=>el('loading').style.display='none',400);
   }
 
+  function apiUrl(base,fresh){const ag=localStorage.getItem('crm_agent')||'';const p=[];if(fresh)p.push('refresh=1');if(ag)p.push('agent='+ag);return p.length?base+'?'+p.join('&'):base;}
   async function loadData(fresh=false){
-    try{const res=await fetch(fresh?'/api/cohort?refresh=1':'/api/cohort');if(!res.ok)throw new Error(res.statusText);populate(await res.json())}
+    try{const res=await fetch(apiUrl('/api/cohort',fresh));if(!res.ok)throw new Error(res.statusText);populate(await res.json())}
     catch(err){el('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}
   }
   async function refreshData(){const btn=el('refresh-btn');btn.disabled=true;btn.classList.add('btn-refreshing');el('loading').style.display='flex';el('loading').classList.remove('hide');await loadData(true);btn.disabled=false;btn.classList.remove('btn-refreshing')}

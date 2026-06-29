@@ -143,7 +143,7 @@ body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!i
 body.light th{background:rgba(255,255,255,.5)!important}
 
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
@@ -286,40 +286,32 @@ body.light th{background:rgba(255,255,255,.5)!important}
 
   <!-- Conclusion -->
   <div class="mb-32">
-    <div class="section-title"><span class="t-th">สรุปผลและข้อเสนอแนะ</span><span class="t-en">Conclusion & Recommendations</span></div>
+    <div class="section-title"><span class="t-th">สรุปผลการวิเคราะห์</span><span class="t-en">Data Analysis Conclusion</span></div>
     <div class="conclusion-grid">
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
         <div class="concl-title"><span class="t-th">ปกป้อง Revenue Core</span><span class="t-en">Protect the Revenue Core</span></div>
-        <div class="concl-body"><span class="t-th">สมาชิก <span class="concl-highlight" id="c-members-for-80" data-tooltip="Members ranked by lifetime spend, counted until they cover 80% of total revenue\nFewer members = more concentrated top spenders\nClick to download the full Pareto breakdown">—</span> คน สร้าง 80% รายได้ — นี่คือ core ที่ต้องรักษาไว้ก่อนทุกอย่าง ใช้ exclusive tier + dedicated service สำหรับกลุ่มนี้โดยเฉพาะ</span><span class="t-en">Just <span class="concl-highlight" id="c-members-for-802" data-tooltip="Members ranked by lifetime spend, counted until they cover 80% of total revenue\nFewer members = more concentrated top spenders\nClick to download the full Pareto breakdown">—</span> members generate 80% of revenue — protect this core above all else. Exclusive tier + dedicated service for this group specifically.</span></div>
+        <div class="concl-body"><span class="t-th">สมาชิก <span class="concl-highlight" id="c-members-for-80" data-tooltip="Members ranked by lifetime spend, counted until they cover 80% of total revenue\nFewer members = more concentrated top spenders\nClick to download the full Pareto breakdown">—</span> คน สร้าง 80% รายได้ — นี่คือ core group ของฐานสมาชิกที่มีความเข้มข้นของรายได้สูงสุด</span><span class="t-en">Just <span class="concl-highlight" id="c-members-for-802" data-tooltip="Members ranked by lifetime spend, counted until they cover 80% of total revenue\nFewer members = more concentrated top spenders\nClick to download the full Pareto breakdown">—</span> members generate 80% of revenue — this is the core group with the highest revenue concentration in the member base.</span></div>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
         <div class="concl-title"><span class="t-th">ร้านค้าชั้นนำ</span><span class="t-en">High-Performer Shops</span></div>
-        <div class="concl-body"><span class="t-th">ร้านส่วนน้อยสร้างสมาชิกส่วนใหญ่ ใช้ data นี้ระบุ top shops แล้วนำ best practice ของพวกเขามาสร้างเป็น playbook สำหรับร้านอื่น</span><span class="t-en">A minority of shops generate most members. Use this data to identify top shops and turn their best practices into a playbook for lower-performing shops.</span></div>
+        <div class="concl-body"><span class="t-th">ร้านค้าส่วนน้อยสร้างสมาชิกส่วนใหญ่ — แสดงให้เห็น Pareto pattern ในมิติ shop performance เช่นเดียวกับ member spending</span><span class="t-en">A minority of shops generate most members — demonstrating the same Pareto pattern in the shop-performance dimension as in member spending.</span></div>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
         <div class="concl-title"><span class="t-th">ขยายกลุ่มกลาง</span><span class="t-en">Grow the Middle</span></div>
-        <div class="concl-body"><span class="t-th">สมาชิกใน 20-60th percentile คือ next tier ที่สามารถยกให้กลายเป็น top earners ได้ Upsell campaigns + spending milestones ช่วย move curve ขึ้น</span><span class="t-en">Members in the 20-60th percentile are the next tier that can be elevated into top earners. Upsell campaigns + spending milestones help move the curve up.</span></div>
+        <div class="concl-body"><span class="t-th">สมาชิกใน 20-60th percentile มี spending volume ที่ต่ำกว่า top group อย่างมีนัยสำคัญ — ช่องว่างนี้สะท้อนความลาดชันของ Pareto curve</span><span class="t-en">Members in the 20-60th percentile have significantly lower spending volume than the top group — this gap reflects the steepness of the Pareto curve.</span></div>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
         <div class="concl-title"><span class="t-th">ตรวจสอบ Concentration Risk</span><span class="t-en">Check Concentration Risk</span></div>
-        <div class="concl-body"><span class="t-th">ถ้า Pareto ratio แคบมาก (เช่น 5% สร้าง 80%) → concentration risk สูง การสูญเสียสมาชิกกลุ่มเล็กนี้จะกระทบรายได้อย่างหนัก ต้องกระจาย base ให้กว้างขึ้น</span><span class="t-en">If the Pareto ratio is very narrow (e.g. 5% → 80%) → high concentration risk. Losing this small group would severely impact revenue. Broaden the contributing base.</span></div>
+        <div class="concl-body"><span class="t-th">ถ้า Pareto ratio แคบมาก (เช่น 5% สร้าง 80%) → concentration risk สูง การสูญเสียสมาชิกกลุ่มเล็กนี้จะกระทบรายได้ทั้งหมดอย่างมีนัยสำคัญ</span><span class="t-en">When the Pareto ratio is very narrow (e.g. 5% → 80%) the revenue base is highly concentrated — losing a small number of top members has a disproportionate impact on total revenue.</span></div>
       </div>
     </div>
   </div>
 
-  <!-- Next Steps -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">ขั้นตอนต่อไป · Developer & ทีมขาย</span>
-      <span class="t-en">Next Steps · Developer & Sales Team</span>
-    </div>
 
-  
-  </div>
 </main>
 
 <footer>
@@ -329,7 +321,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
 
 <script>
   let _data=null;
-  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  async function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const keys=Object.keys(rows[0]);const wb=new ExcelJS.Workbook();const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const ws=wb.addWorksheet(sn);ws.columns=keys.map(key=>({key,header:key,width:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws.getRow(1).eachCell(cell=>{cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}};cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(1).height=22;rows.forEach(row=>ws.addRow(row));ws.views=[{state:'frozen',ySplit:1}];const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;a.click();URL.revokeObjectURL(url)}
   let chartPareto, chartGroups;
   function fmt(n){return Number(n||0).toLocaleString();}
   function fmtB(n){return '฿'+Number(n||0).toLocaleString();}
@@ -344,8 +336,9 @@ body.light th{background:rgba(255,255,255,.5)!important}
     btn.classList.remove('btn-refreshing');btn.disabled=false;
   }
 
+  function apiUrl(base,fresh){const ag=localStorage.getItem('crm_agent')||'';const p=[];if(fresh)p.push('refresh=1');if(ag)p.push('agent='+ag);return p.length?base+'?'+p.join('&'):base;}
   async function loadData(fresh=false){
-    const d=await fetch('/api/pareto'+(fresh?'?refresh=1':'')).then(r=>r.json());
+    const d=await fetch(apiUrl('/api/pareto',fresh)).then(r=>r.json());
     render(d);
   }
 

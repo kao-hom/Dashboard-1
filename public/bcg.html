@@ -196,7 +196,7 @@ body.light table,body.light th,body.light td{border-color:rgba(130,80,200,.15)!i
 body.light th{background:rgba(255,255,255,.5)!important}
 
   </style>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx-js-style.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
 <script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
@@ -318,8 +318,8 @@ body.light th{background:rgba(255,255,255,.5)!important}
   <!-- ══ CONCLUSION ══ -->
   <div class="mb-32">
     <div class="section-title">
-      <span class="t-th">สรุปผลและข้อเสนอแนะ</span>
-      <span class="t-en">Summary & Recommendations</span>
+      <span class="t-th">สรุปผลการวิเคราะห์</span>
+      <span class="t-en">Data Analysis Conclusion</span>
     </div>
     <div class="conclusion-grid" id="conclusion"></div>
   </div>
@@ -356,13 +356,9 @@ body.light th{background:rgba(255,255,255,.5)!important}
     </div>
   </div>
 
-  
-  <!-- ══ NEXT STEPS ══ -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">การนำเสนอ · จุดขาย</span>
-      <span class="t-en">Sales Pitch · Present This Data</span>
-    </div>
+
+  <!-- removed -->
+  <div class="mb-32" style="display:none">
     <div class="pitch-card">
       <div class="pitch-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span class="t-th">จุดนำเสนอสำคัญ</span><span class="t-en">Key Talking Points</span></div>
       <ul class="pitch-list">
@@ -375,13 +371,9 @@ body.light th{background:rgba(255,255,255,.5)!important}
       </ul>
     </div>
   </div>
-<!-- ── Recommended Campaigns ── -->
-  <div class="mb-32">
-    <div class="section-title">
-      <span class="t-th">แคมเปญที่แนะนำสำหรับลูกค้า · จาก BCG Matrix</span>
-      <span class="t-en">Client Campaign Recommendations · Derived from BCG Matrix</span>
-    </div>
-    <div class="preset-bar">
+<!-- removed campaign recommendations -->
+  <div class="mb-32" style="display:none">
+    <div class="preset-bar-placeholder">
       <button class="preset-btn active" data-preset="1"><span class="t-th">ภาพรวม 4 กลุ่ม</span><span class="t-en">All Quadrants</span></button>
       <button class="preset-btn" data-preset="2"><span class="t-th">โหมดเร่งโต</span><span class="t-en">Growth Sprint</span></button>
       <button class="preset-btn" data-preset="3"><span class="t-th">โหมดรักษาฐาน</span><span class="t-en">Defensive Mode</span></button>
@@ -959,7 +951,7 @@ body.light th{background:rgba(255,255,255,.5)!important}
   const el=id=>document.getElementById(id);
   const fmt=n=>Number(n).toLocaleString();
   let _data=null;
-  function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const H={font:{bold:true,color:{rgb:'FFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'1E293B'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{bottom:{style:'medium',color:{rgb:'818CF8'}}}};const ws=XLSXStyle.utils.json_to_sheet(rows);const keys=Object.keys(rows[0]);keys.forEach((_,i)=>{const ref=XLSXStyle.utils.encode_cell({r:0,c:i});if(ws[ref])ws[ref].s=H});ws['!cols']=keys.map(key=>({wch:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws['!freeze']={xSplit:0,ySplit:1};const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const wb=XLSXStyle.utils.book_new();XLSXStyle.utils.book_append_sheet(wb,ws,sn);XLSXStyle.writeFile(wb,fn)}
+  async function downloadXLSX(fn,rows,sheetName){if(!rows||!rows.length)return;const keys=Object.keys(rows[0]);const wb=new ExcelJS.Workbook();const raw=sheetName||fn.replace(/\.[^.]+$/,'').replace(/_/g,' ');const sn=raw.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,31);const ws=wb.addWorksheet(sn);ws.columns=keys.map(key=>({key,header:key,width:Math.max(key.length+2,...rows.map(r=>String(r[key]??'').length+1),12)}));ws.getRow(1).eachCell(cell=>{cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}};cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getRow(1).height=22;rows.forEach(row=>ws.addRow(row));ws.views=[{state:'frozen',ySplit:1}];const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fn;a.click();URL.revokeObjectURL(url)}
   function _dlBCG(q){downloadXLSX('bcg_'+q+'_shops.xlsx',(_data.shops||[]).filter(s=>s.quadrant===q).map(s=>({'Shop ID':s.shop_id,'Shop Name':s.shop_name,'Total Members':s.total_members,'New Members (Last 12 Months)':s.new_12m,'New Members (Prior 12 Months)':s.prev_12m,'Member Growth Rate (%)':s.growth_rate,'Relative Market Share':s.rel_share,'BCG Quadrant':s.quadrant})))}
   let lang=localStorage.getItem('crm_lang')||'th',dark=localStorage.getItem('crm_theme')!=='light';
   document.body.classList.toggle('lang-en',lang==='en');
@@ -1040,26 +1032,26 @@ body.light th{background:rgba(255,255,255,.5)!important}
     el('conclusion').innerHTML=`
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
-        <div class="concl-title"><span class="t-th">ดาวรุ่ง: <span class="concl-highlight" data-csv data-tooltip="Above-average member count AND member count is growing\nThreshold: the average across all 947 shops\nHigh share + positive growth = invest aggressively\n↓ Click to download Star shops" onclick="_dlBCG('star')">${starN}</span> ร้าน → ลงทุนเพิ่มทันที</span><span class="t-en">Stars: <span class="concl-highlight" data-csv data-tooltip="Above-average member count AND member count is growing\nThreshold: the average across all 947 shops\nHigh share + positive growth = invest aggressively\n↓ Click to download Star shops" onclick="_dlBCG('star')">${starN}</span> Shops → Invest Now</span></div>
-        <div class="concl-body"><span class="t-th">ร้าน ดาวรุ่ง โตเร็วและมีฐานสมาชิกดี AM ควร visit ทุกร้านภายใน 30 วัน ถามว่าต้องการ support อะไรเพิ่มเพื่อ scale</span><span class="t-en">Star shops grow fast with strong member bases. Account managers should visit every Star within 30 days — ask what support they need to scale.</span></div>
-        <span class="concl-badge badge-high"><span class="t-th">เร่งด่วน</span><span class="t-en">Urgent</span></span>
+        <div class="concl-title"><span class="t-th">ดาวรุ่ง: <span class="concl-highlight" data-csv data-tooltip="Above-average member count AND member count is growing\nThreshold: the average across all 947 shops\nHigh share + positive growth = invest aggressively\n↓ Click to download Star shops" onclick="_dlBCG('star')">${starN}</span> ร้าน (Share สูง + Growth เป็นบวก)</span><span class="t-en">Stars: <span class="concl-highlight" data-csv data-tooltip="Above-average member count AND member count is growing\nThreshold: the average across all 947 shops\nHigh share + positive growth = invest aggressively\n↓ Click to download Star shops" onclick="_dlBCG('star')">${starN}</span> Shops (High Share + Positive Growth)</span></div>
+        <div class="concl-body"><span class="t-th">ร้าน ดาวรุ่ง มีจำนวนสมาชิกสูงกว่าค่าเฉลี่ยและยังคงเติบโตต่อเนื่อง — เป็นกลุ่มที่มี market share สูงและ growth rate เป็นบวก</span><span class="t-en">Star shops have above-average member counts and are still growing — the only quadrant with both high share and positive growth rate.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มนี้</span><span class="t-en">This Group</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-        <div class="concl-title"><span class="t-th">Cash Cow: <span class="concl-highlight" data-csv data-tooltip="Above-average member count BUT member count is declining\nLarge, established shops losing momentum\nFocus: protect existing members and slow the decline\n↓ Click to download Cash Cow shops" onclick="_dlBCG('cash_cow')">${cashN}</span> ร้าน → ปกป้อง Retention</span><span class="t-en">Cash Cows: <span class="concl-highlight" data-csv data-tooltip="Above-average member count BUT member count is declining\nLarge, established shops losing momentum\nFocus: protect existing members and slow the decline\n↓ Click to download Cash Cow shops" onclick="_dlBCG('cash_cow')">${cashN}</span> Shops → Protect Retention</span></div>
-        <div class="concl-body"><span class="t-th">Cash Cow คือ revenue backbone ไม่จำเป็นต้องโตแต่ต้อง retain ไว้ สูญ Cash Cow หนึ่งร้านหมายถึง member หายไปจำนวนมากทันที</span><span class="t-en">Cash Cows are the revenue backbone. They don't need to grow — they need to stay. Losing one Cash Cow means an immediate large member loss.</span></div>
-        <span class="concl-badge badge-high"><span class="t-th">สำคัญสูง</span><span class="t-en">High Priority</span></span>
+        <div class="concl-title"><span class="t-th">Cash Cow: <span class="concl-highlight" data-csv data-tooltip="Above-average member count BUT member count is declining\nLarge, established shops losing momentum\nFocus: protect existing members and slow the decline\n↓ Click to download Cash Cow shops" onclick="_dlBCG('cash_cow')">${cashN}</span> ร้าน (Share สูง + Growth เป็นลบ)</span><span class="t-en">Cash Cows: <span class="concl-highlight" data-csv data-tooltip="Above-average member count BUT member count is declining\nLarge, established shops losing momentum\nFocus: protect existing members and slow the decline\n↓ Click to download Cash Cow shops" onclick="_dlBCG('cash_cow')">${cashN}</span> Shops (High Share + Declining Growth)</span></div>
+        <div class="concl-body"><span class="t-th">Cash Cow มีฐานสมาชิกใหญ่กว่าค่าเฉลี่ยแต่จำนวนสมาชิกกำลังลดลง — market share สูงแต่ growth rate เป็นลบ</span><span class="t-en">Cash Cows have above-average member counts but declining member numbers — high market share with a negative growth rate.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มนี้</span><span class="t-en">This Group</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-        <div class="concl-title"><span class="t-th">Question Mark: <span class="concl-highlight" data-csv data-tooltip="Member count is growing BUT still below average shop size\nSmall shops with momentum — potential future Stars\nInvest now to accelerate them toward Star status\n↓ Click to download Question Mark shops" onclick="_dlBCG('question')">${questN}</span> ร้าน → 90-Day Intensive</span><span class="t-en">Question Marks: <span class="concl-highlight" data-csv data-tooltip="Member count is growing BUT still below average shop size\nSmall shops with momentum — potential future Stars\nInvest now to accelerate them toward Star status\n↓ Click to download Question Mark shops" onclick="_dlBCG('question')">${questN}</span> Shops → 90-Day Intensive</span></div>
-        <div class="concl-body"><span class="t-th">โตเร็วแต่ยังเล็ก คือ ดาวรุ่ง ในอนาคต ใส่ intensive support 90 วัน: dedicated AM และ special promotions เพื่อผลักให้ข้ามเส้นไปยัง ดาวรุ่ง</span><span class="t-en">Growing fast but still small — tomorrow's Stars. Run a 90-day intensive: dedicated AM and special promotions to push them into the Star quadrant.</span></div>
-        <span class="concl-badge badge-med"><span class="t-th">สำคัญกลาง</span><span class="t-en">Medium Priority</span></span>
+        <div class="concl-title"><span class="t-th">Question Mark: <span class="concl-highlight" data-csv data-tooltip="Member count is growing BUT still below average shop size\nSmall shops with momentum — potential future Stars\nInvest now to accelerate them toward Star status\n↓ Click to download Question Mark shops" onclick="_dlBCG('question')">${questN}</span> ร้าน (Share ต่ำ + Growth เป็นบวก)</span><span class="t-en">Question Marks: <span class="concl-highlight" data-csv data-tooltip="Member count is growing BUT still below average shop size\nSmall shops with momentum — potential future Stars\nInvest now to accelerate them toward Star status\n↓ Click to download Question Mark shops" onclick="_dlBCG('question')">${questN}</span> Shops (Low Share + Positive Growth)</span></div>
+        <div class="concl-body"><span class="t-th">Question Mark มีจำนวนสมาชิกต่ำกว่าค่าเฉลี่ยแต่กำลังเติบโต — market share ต่ำแต่ growth rate เป็นบวก</span><span class="t-en">Question Marks have below-average member counts but are growing — low market share with a positive growth rate.</span></div>
+        <span class="concl-badge badge-med"><span class="t-th">กลุ่มนี้</span><span class="t-en">This Group</span></span>
       </div>
       <div class="concl-card">
         <span class="concl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
-        <div class="concl-title"><span class="t-th">Dog: <span class="concl-highlight" data-csv data-tooltip="Below-average member count AND member count is declining\nSmall AND shrinking — lowest strategic priority\nReview whether dedicated resources are justified\n↓ Click to download Dog shops" onclick="_dlBCG('dog')">${dogN}</span> ร้าน → ทบทวนกลยุทธ์</span><span class="t-en">Dogs: <span class="concl-highlight" data-csv data-tooltip="Below-average member count AND member count is declining\nSmall AND shrinking — lowest strategic priority\nReview whether dedicated resources are justified\n↓ Click to download Dog shops" onclick="_dlBCG('dog')">${dogN}</span> Shops → Strategy Review</span></div>
-        <div class="concl-body"><span class="t-th">ไม่โตและ member น้อย action plan ชัด: re-activate ด้วย special program ภายใน 60 วัน หรือ redirect resource ไปที่ ดาวรุ่ง/Question Mark</span><span class="t-en">Not growing, few members. Clear action: re-activate with a special program within 60 days, or redirect AM resources to Stars and Question Marks.</span></div>
+        <div class="concl-title"><span class="t-th">Dog: <span class="concl-highlight" data-csv data-tooltip="Below-average member count AND member count is declining\nSmall AND shrinking — lowest strategic priority\nReview whether dedicated resources are justified\n↓ Click to download Dog shops" onclick="_dlBCG('dog')">${dogN}</span> ร้าน (Share ต่ำ + Growth เป็นลบ)</span><span class="t-en">Dogs: <span class="concl-highlight" data-csv data-tooltip="Below-average member count AND member count is declining\nSmall AND shrinking — lowest strategic priority\nReview whether dedicated resources are justified\n↓ Click to download Dog shops" onclick="_dlBCG('dog')">${dogN}</span> Shops (Low Share + Declining Growth)</span></div>
+        <div class="concl-body"><span class="t-th">Dog มีจำนวนสมาชิกต่ำกว่าค่าเฉลี่ยและยังลดลงต่อเนื่อง — market share ต่ำและ growth rate เป็นลบ คือกลุ่มที่อยู่ใน quadrant ต่ำสุดทั้ง 2 มิติ</span><span class="t-en">Dogs have below-average member counts and are declining — both low share and negative growth rate. They sit in the lowest position on both dimensions.</span></div>
         <span class="concl-badge badge-low"><span class="t-th">ทบทวน</span><span class="t-en">Review</span></span>
       </div>
     `;
@@ -1068,12 +1060,13 @@ body.light th{background:rgba(255,255,255,.5)!important}
     setTimeout(()=>el('loading').style.display='none',400);
   }
 
+  function apiUrl(base,fresh){const ag=localStorage.getItem('crm_agent')||'';const p=[];if(fresh)p.push('refresh=1');if(ag)p.push('agent='+ag);return p.length?base+'?'+p.join('&'):base;}
   const BCG_CACHE='bcg_data';
   async function loadData(fresh=false){
     try{
       const cached=localStorage.getItem(BCG_CACHE);
       if(cached&&!fresh)populate(JSON.parse(cached));
-      const res=await fetch(fresh?'/api/bcg?refresh=1':'/api/bcg');if(!res.ok)throw new Error(res.statusText);
+      const res=await fetch(apiUrl('/api/bcg',fresh));if(!res.ok)throw new Error(res.statusText);
       const data=await res.json();localStorage.setItem(BCG_CACHE,JSON.stringify(data));populate(data);
     }catch(err){if(!localStorage.getItem(BCG_CACHE))el('loading').innerHTML=`<p style="color:#ef4444">Error: ${err.message}</p>`}
   }
