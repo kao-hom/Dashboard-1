@@ -1467,6 +1467,58 @@ app.get('/api/export/timepatterns', async (_req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
 });
 
+// ── REFERENCE: shop list with member stats ────────────────────────────────────
+app.get('/api/reference', async (req, res) => {
+  try {
+    const afm = agentFilter(req.query.agent, 'm');
+    const [rows] = await pool.execute(`
+      SELECT
+        s.shop_id,
+        COALESCE(NULLIF(TRIM(s.shop_name),''), CONCAT('Shop #', s.shop_id)) AS shop_name,
+        s.shop_datestart,
+        s.shop_contactlink,
+        COUNT(m.member_id)                                                                                AS total_members,
+        SUM(CASE WHEN m.member_dateregister >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) THEN 1 ELSE 0 END) AS new_12m,
+        SUM(CASE WHEN m.member_dateregister >= DATE_SUB(CURDATE(), INTERVAL 24 MONTH)
+                  AND m.member_dateregister <  DATE_SUB(CURDATE(), INTERVAL 12 MONTH) THEN 1 ELSE 0 END) AS prev_12m,
+        MAX(m.member_lastlogin)                                                                           AS last_activity
+      FROM shop s
+      INNER JOIN member m ON s.shop_id = m.shop_id
+      WHERE (s.shop_disable IS NULL OR s.shop_disable != 'Y') ${afm}
+      GROUP BY s.shop_id, s.shop_name, s.shop_datestart, s.shop_contactlink
+      ORDER BY total_members DESC
+      LIMIT 500
+    `);
+
+    const avg = rows.length ? rows.reduce((s, r) => s + Number(r.total_members), 0) / rows.length : 1;
+
+    const shops = rows.map(r => {
+      const total  = Number(r.total_members);
+      const newN   = Number(r.new_12m);
+      const prevN  = Number(r.prev_12m);
+      const growth = prevN > 0 ? Math.round((newN - prevN) / prevN * 1000) / 10 : (newN > 0 ? 100 : 0);
+      const rel    = total / avg;
+      const quadrant = rel >= 1
+        ? (growth >= 0 ? 'star'      : 'cash_cow')
+        : (growth >= 0 ? 'question'  : 'dog');
+      return {
+        shop_id:      Number(r.shop_id),
+        shop_name:    r.shop_name,
+        date_joined:  r.shop_datestart ? r.shop_datestart.toISOString().slice(0, 10) : null,
+        contact:      r.shop_contactlink || null,
+        total_members: total,
+        new_12m:      newN,
+        prev_12m:     prevN,
+        growth_pct:   growth,
+        quadrant,
+        last_activity: r.last_activity ? r.last_activity.toISOString().slice(0, 10) : null,
+      };
+    });
+
+    res.json({ shops, total_shops: shops.length, updated_at: new Date().toISOString() });
+  } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }
+});
+
 async function warmupCache() {
   const paths = ['/api/okr','/api/bcg','/api/rfm','/api/churn','/api/cohort','/api/clv','/api/pareto','/api/nps'];
   for (const path of paths) {

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop Reference — CRM Analytics Hub</title>
+<style>
+  :root{--bg:#0f0f1a;--card:rgba(255,255,255,.06);--border:rgba(255,255,255,.1);--text:#e2e8f0;--muted:#94a3b8;--accent:#818cf8}
+  body.light{--bg:#f0edf8;--card:rgba(255,255,255,.7);--border:rgba(130,80,200,.15);--text:#1e1b4b;--muted:#6d4a9a;--accent:#6d28d9}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+
+  /* ── sidebar (identical to index.html) ── */
+  .glass-sidebar{width:200px;min-height:100vh;background:rgba(255,255,255,.05);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}
+  body.light .glass-sidebar{background:rgba(255,255,255,.55);border-right-color:rgba(130,80,200,.15)}
+  .glass-logo{padding:20px 14px 14px;font-size:15px;font-weight:800;letter-spacing:-.3px;border-bottom:1px solid var(--border)}
+  .glass-logo span{font-size:11px;font-weight:500;color:var(--muted);display:block;margin-top:2px}
+  nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:3px}
+  .glass-ni{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--text);font-size:13px;font-weight:500;opacity:.7;transition:all .15s}
+  .glass-ni:hover,.glass-ni.active{background:rgba(255,255,255,.1);opacity:1}
+  body.light .glass-ni.active{background:rgba(255,255,255,.6)!important;opacity:1!important}
+  .glass-nd{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .glass-foot{padding:12px 10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px}
+  .agent-row{display:flex;gap:4px;padding:4px 0}
+  .agent-pill{flex:1;padding:5px 0;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;opacity:.6;font-size:11px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;text-align:center;transition:all .15s}
+  .agent-pill.active{background:#818cf8;border-color:#818cf8;color:#fff;opacity:1}
+  .agent-pill:hover:not(.active){opacity:1;border-color:#818cf8}
+  body.light .glass-foot{border-top-color:rgba(130,80,200,.12)!important}
+  .glass-fbtn{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;opacity:.7;font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s;width:100%;text-align:left}
+  .glass-fbtn:hover{opacity:1}
+  .glass-livdot{width:7px;height:7px;border-radius:50%;background:#22d3ee;display:inline-block;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* ── main content ── */
+  .main{flex:1;padding:28px 32px;max-width:1200px}
+  .page-header{margin-bottom:24px}
+  .page-header h1{font-size:22px;font-weight:800;letter-spacing:-.5px}
+  .page-header p{color:var(--muted);font-size:13px;margin-top:4px}
+
+  /* controls */
+  .controls{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+  .search-box{flex:1;min-width:200px;padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:13px;font-family:inherit;outline:none}
+  .search-box:focus{border-color:var(--accent)}
+  .filter-btns{display:flex;gap:6px;flex-wrap:wrap}
+  .fbtn{padding:7px 13px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+  .fbtn.active,.fbtn:hover{border-color:var(--accent);color:var(--accent);background:rgba(129,140,248,.1)}
+  .count-label{color:var(--muted);font-size:12px;margin-left:auto;align-self:center}
+
+  /* table */
+  .tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{padding:11px 14px;text-align:left;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);background:rgba(255,255,255,.03);border-bottom:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap}
+  thead th:hover{color:var(--text)}
+  thead th .sort-icon{margin-left:4px;opacity:.4}
+  thead th.sorted .sort-icon{opacity:1;color:var(--accent)}
+  tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .12s}
+  tbody tr:last-child{border-bottom:none}
+  tbody tr:hover{background:rgba(255,255,255,.04)}
+  td{padding:10px 14px;vertical-align:middle}
+  .shop-name{font-weight:600;color:var(--text)}
+  .shop-id{font-size:11px;color:var(--muted);margin-top:1px}
+  .num{font-variant-numeric:tabular-nums;text-align:right}
+  .growth-pos{color:#34d399;font-weight:700}
+  .growth-neg{color:#f87171;font-weight:700}
+  .growth-neu{color:var(--muted)}
+  .quadrant-tag{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.3px}
+  .q-star{background:rgba(250,204,21,.15);color:#fbbf24}
+  .q-cash_cow{background:rgba(52,211,153,.15);color:#34d399}
+  .q-dog{background:rgba(248,113,113,.15);color:#f87171}
+  .q-question{background:rgba(167,139,250,.15);color:#a78bfa}
+  .contact-link{color:var(--accent);text-decoration:none;font-size:12px}
+  .contact-link:hover{text-decoration:underline}
+  .no-contact{color:var(--muted);font-size:12px}
+
+  /* loading/empty */
+  .state-msg{text-align:center;padding:60px 20px;color:var(--muted);font-size:14px}
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(max-width:700px){.main{padding:16px}.controls{flex-direction:column}}
+</style>
+<script>if(localStorage.getItem('crm_theme')==='light')document.body.classList.add('light');</script>
+</head>
+<body>
+
+<aside class="glass-sidebar">
+  <div class="glass-logo">CRM Analytics<span>Analytics Hub</span></div>
+  <nav>
+    <a href="index.html"     class="glass-ni"><span class="glass-nd" style="background:#818cf8"></span>Hub</a>
+    <a href="rfm.html"       class="glass-ni"><span class="glass-nd" style="background:#22d3ee"></span>RFM Segments</a>
+    <a href="clv.html"       class="glass-ni"><span class="glass-nd" style="background:#f59e0b"></span>CLV</a>
+    <a href="churn.html"     class="glass-ni"><span class="glass-nd" style="background:#f87171"></span>Churn Risk</a>
+    <a href="cohort.html"    class="glass-ni"><span class="glass-nd" style="background:#34d399"></span>Cohort</a>
+    <a href="funnel.html"    class="glass-ni"><span class="glass-nd" style="background:#fb923c"></span>Funnel</a>
+    <a href="pareto.html"    class="glass-ni"><span class="glass-nd" style="background:#e879f9"></span>Pareto</a>
+    <a href="timepatterns.html" class="glass-ni"><span class="glass-nd" style="background:#38bdf8"></span>Time Patterns</a>
+    <a href="bcg.html"       class="glass-ni"><span class="glass-nd" style="background:#a3e635"></span>BCG Matrix</a>
+    <a href="nps.html"       class="glass-ni"><span class="glass-nd" style="background:#f472b6"></span>NPS</a>
+    <a href="okr.html"       class="glass-ni"><span class="glass-nd" style="background:#a855f7"></span>OKR Scorecard</a>
+    <a href="reference.html" class="glass-ni active"><span class="glass-nd" style="background:#facc15"></span>Shop Reference</a>
+  </nav>
+  <div class="glass-foot">
+    <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.5;padding:0 2px">View As</div>
+    <div class="agent-row">
+      <button class="agent-pill" data-agent="">All</button>
+      <button class="agent-pill" data-agent="A">A</button>
+      <button class="agent-pill" data-agent="B">B</button>
+      <button class="agent-pill" data-agent="C">C</button>
+    </div>
+    <button class="glass-fbtn" onclick="toggleTheme()">&#9728; Light / Dark</button>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="page-header">
+    <h1 id="page-title">Shop Reference</h1>
+    <p id="page-sub">Member count, growth, and join date for every active shop</p>
+  </div>
+
+  <div class="controls">
+    <input class="search-box" id="search" type="text" placeholder="Search shop name or ID…" oninput="applyFilters()">
+    <div class="filter-btns">
+      <button class="fbtn active" data-q="" onclick="setQ(this)">All</button>
+      <button class="fbtn" data-q="star"      onclick="setQ(this)">⭐ Star</button>
+      <button class="fbtn" data-q="cash_cow"  onclick="setQ(this)">🐄 Cash Cow</button>
+      <button class="fbtn" data-q="question"  onclick="setQ(this)">❓ Question</button>
+      <button class="fbtn" data-q="dog"       onclick="setQ(this)">🐕 Dog</button>
+    </div>
+    <span class="count-label" id="count-label"></span>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('shop_name')">Shop <span class="sort-icon">↕</span></th>
+          <th class="num" onclick="sortBy('total_members')">Members <span class="sort-icon">↕</span></th>
+          <th class="num" onclick="sortBy('new_12m')">New (12m) <span class="sort-icon">↕</span></th>
+          <th class="num" onclick="sortBy('growth_pct')">Growth % <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('quadrant')">BCG <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('date_joined')">Joined <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('last_activity')">Last Activity <span class="sort-icon">↕</span></th>
+        </tr>
+      </thead>
+      <tbody id="tbl-body">
+        <tr><td colspan="7" class="state-msg"><span class="spinner"></span>Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function toggleTheme(){
+    document.body.classList.toggle('light');
+    localStorage.setItem('crm_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  }
+
+  let allShops = [], activeQ = '', sortKey = 'total_members', sortDir = -1;
+
+  const QUAD_LABEL = { star:'Star', cash_cow:'Cash Cow', question:'Question Mark', dog:'Dog' };
+  const QUAD_CLASS = { star:'q-star', cash_cow:'q-cash_cow', question:'q-question', dog:'q-dog' };
+
+  function fmt(n){ return Number(n).toLocaleString(); }
+  function fmtDate(d){ return d ? d.slice(0,7) : '—'; }
+  function fmtGrowth(g){
+    if(g === 0) return '<span class="growth-neu">0%</span>';
+    const cls = g > 0 ? 'growth-pos' : 'growth-neg';
+    const sign = g > 0 ? '+' : '';
+    return `<span class="${cls}">${sign}${g}%</span>`;
+  }
+
+  function applyFilters(){
+    const q = document.getElementById('search').value.toLowerCase();
+    let rows = allShops.filter(s =>
+      (!activeQ || s.quadrant === activeQ) &&
+      (!q || s.shop_name.toLowerCase().includes(q) || String(s.shop_id).includes(q))
+    );
+    rows.sort((a,b) => {
+      const av = a[sortKey] ?? '', bv = b[sortKey] ?? '';
+      return av < bv ? -sortDir : av > bv ? sortDir : 0;
+    });
+    renderTable(rows);
+  }
+
+  function setQ(btn){
+    document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeQ = btn.dataset.q;
+    applyFilters();
+  }
+
+  function sortBy(key){
+    if(sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = -1; }
+    document.querySelectorAll('thead th').forEach(th => {
+      const icon = th.querySelector('.sort-icon');
+      if(!icon) return;
+      th.classList.remove('sorted');
+      icon.textContent = '↕';
+    });
+    const ths = document.querySelectorAll('thead th');
+    const keys = ['shop_name','total_members','new_12m','growth_pct','quadrant','date_joined','last_activity'];
+    const idx = keys.indexOf(key);
+    if(idx >= 0){
+      ths[idx].classList.add('sorted');
+      ths[idx].querySelector('.sort-icon').textContent = sortDir === 1 ? '↑' : '↓';
+    }
+    applyFilters();
+  }
+
+  function renderTable(rows){
+    document.getElementById('count-label').textContent = `${rows.length.toLocaleString()} shops`;
+    if(!rows.length){
+      document.getElementById('tbl-body').innerHTML = '<tr><td colspan="7" class="state-msg">No shops found</td></tr>';
+      return;
+    }
+    document.getElementById('tbl-body').innerHTML = rows.map(s => `
+      <tr>
+        <td>
+          <div class="shop-name">${s.shop_name}</div>
+          <div class="shop-id">#${s.shop_id}</div>
+        </td>
+        <td class="num">${fmt(s.total_members)}</td>
+        <td class="num">${fmt(s.new_12m)}</td>
+        <td class="num">${fmtGrowth(s.growth_pct)}</td>
+        <td><span class="quadrant-tag ${QUAD_CLASS[s.quadrant]}">${QUAD_LABEL[s.quadrant]}</span></td>
+        <td>${fmtDate(s.date_joined)}</td>
+        <td>${fmtDate(s.last_activity)}</td>
+      </tr>`).join('');
+  }
+
+  function apiUrl(base){
+    const agent = localStorage.getItem('crm_agent') || '';
+    return agent ? `${base}?agent=${agent}` : base;
+  }
+
+  async function loadData(){
+    try {
+      const d = await fetch(apiUrl('/api/reference'), { signal: AbortSignal.timeout(15000) }).then(r => r.json());
+      allShops = d.shops || [];
+      const agent = localStorage.getItem('crm_agent') || '';
+      document.getElementById('page-title').textContent = agent ? `Shop Reference — Agent ${agent}` : 'Shop Reference';
+      document.getElementById('page-sub').textContent = `${(d.total_shops||0).toLocaleString()} active shops${agent ? ` · Agent ${agent}` : ''}`;
+      applyFilters();
+    } catch(e){
+      document.getElementById('tbl-body').innerHTML = '<tr><td colspan="7" class="state-msg">Failed to load data</td></tr>';
+    }
+  }
+
+  // Agent pills
+  (function(){
+    const pills = document.querySelectorAll('.agent-pill');
+    const cur   = localStorage.getItem('crm_agent') || '';
+    pills.forEach(btn => {
+      if(btn.dataset.agent === cur) btn.classList.add('active');
+      btn.addEventListener('click', () => {
+        localStorage.setItem('crm_agent', btn.dataset.agent);
+        pills.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadData();
+      });
+    });
+  })();
+
+  loadData();
+</script>
+</body>
+</html>
