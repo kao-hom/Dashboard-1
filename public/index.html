@@ -180,6 +180,10 @@ body.light .glass-ni.active{background:rgba(255,255,255,.6)!important;opacity:1!
 .glass-nd{width:7px;height:7px;border-radius:50%;flex-shrink:0}
 
 .glass-foot{padding:12px 10px;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:7px}
+.agent-row{display:flex;gap:4px;padding:4px 0}
+.agent-pill{flex:1;padding:5px 0;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;opacity:.6;font-size:11px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;text-align:center;transition:all .15s}
+.agent-pill.active{background:#818cf8;border-color:#818cf8;color:#fff;opacity:1}
+.agent-pill:hover:not(.active){opacity:1;border-color:#818cf8}
 body.light .glass-foot{border-top-color:rgba(130,80,200,.12)!important}
 .glass-fbtn{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;opacity:.7;font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s;width:100%;text-align:left}
 .glass-fbtn:hover{opacity:1}
@@ -229,6 +233,13 @@ body.light th{background:rgba(255,255,255,.5)!important}
 <a href="okr.html" class="glass-ni"><span class="glass-nd" style="background:#a855f7"></span>OKR Scorecard</a>
   </nav>
   <div class="glass-foot">
+    <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.5;padding:0 2px">View As</div>
+    <div class="agent-row">
+      <button class="agent-pill" data-agent="">All</button>
+      <button class="agent-pill" data-agent="A">A</button>
+      <button class="agent-pill" data-agent="B">B</button>
+      <button class="agent-pill" data-agent="C">C</button>
+    </div>
     <button class="glass-fbtn" onclick="toggleTheme()">&#9728; Light / Dark</button>
     <button class="glass-fbtn" onclick="if(typeof toggleLang==='function')toggleLang()">&#127760; TH / EN</button>
     <div class="glass-fbtn" style="cursor:default"><span class="glass-livdot"></span>&nbsp;API Live</div>
@@ -743,15 +754,15 @@ body.light th{background:rgba(255,255,255,.5)!important}
   }
   switchTab(localStorage.getItem('crm_tab') || 'analytics');
 
-  // Agent selector
+  // Agent selector (sidebar pills)
   (function(){
-    const btns = document.querySelectorAll('.agent-btn');
-    const cur  = localStorage.getItem('crm_agent') || '';
-    btns.forEach(btn => {
+    const pills = document.querySelectorAll('.agent-pill');
+    const cur   = localStorage.getItem('crm_agent') || '';
+    pills.forEach(btn => {
       if(btn.dataset.agent === cur) btn.classList.add('active');
       btn.addEventListener('click', () => {
         localStorage.setItem('crm_agent', btn.dataset.agent);
-        btns.forEach(b => b.classList.remove('active'));
+        pills.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
       });
     });

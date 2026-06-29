@@ -22,12 +22,12 @@ const TTL    = 60 * 60 * 1000;
 function getCache(key)       { const c = caches[key]; return c && Date.now() - c.time < TTL ? c.data : null; }
 function setCache(key, data) { caches[key] = { data, time: Date.now() }; }
 
-// Agent filter helpers — A/B/C split members by member_id % 3
+// Agent filter helpers — A/B/C split by member_id % 10 (A≈50%, B≈30%, C≈20%)
 function agentFilter(agent, alias = '') {
   const col = alias ? `${alias}.member_id` : 'member_id';
-  if (agent === 'A') return `AND (${col} % 3) = 0`;
-  if (agent === 'B') return `AND (${col} % 3) = 1`;
-  if (agent === 'C') return `AND (${col} % 3) = 2`;
+  if (agent === 'A') return `AND (${col} % 10) IN (0,1,2,3,4)`;
+  if (agent === 'B') return `AND (${col} % 10) IN (5,6,7)`;
+  if (agent === 'C') return `AND (${col} % 10) IN (8,9)`;
   return '';
 }
 function agentSuffix(agent) { return ['A', 'B', 'C'].includes(agent) ? `_${agent}` : ''; }
