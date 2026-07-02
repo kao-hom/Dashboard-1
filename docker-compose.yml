@@ -46,10 +46,6 @@ services:
       dockerfile: nginx/Dockerfile
     container_name: john_nginx
     restart: unless-stopped
-    ports:
-      - "80:80"
-    volumes:
-      - ./public:/usr/share/nginx/html
     depends_on:
       - backend
 
